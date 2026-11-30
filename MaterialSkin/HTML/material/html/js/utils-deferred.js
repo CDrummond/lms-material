@@ -366,7 +366,8 @@ function removeDuplicates(playistId, items) {
     }
 }
 
-function openServerSettings(serverName, showHome, path) {
+// subPage: page to show on top of path, e.g. a plugin's settings page from the address bar
+function openServerSettings(serverName, showHome, path, subPage) {
     if (lmsOptions.useDefaultForSettings==2 && window.innerWidth>=MIN_DEF_SETTINGS_WIDTH) {
         openWindow("/"+(LMS_DARK_LOGIC==1 && bus.$store.state.darkUi ? "DarkLogic" : "Default")+"/settings/index.html" + (bus.$store.state.player ? "?player=" + bus.$store.state.player.id : ""));
         return;
@@ -380,7 +381,7 @@ function openServerSettings(serverName, showHome, path) {
         actions.push(DIVIDER);
         actions.push({title:i18n("Configuration"), text:i18n("Configuration")+(serverName ? SEPARATOR+serverName : ""), icon:'build', link:"http://"+location.hostname});
     }
-    bus.$emit('dlg.open', 'iframe', pathToUse, TB_SERVER_SETTINGS.title+(serverName ? SEPARATOR+serverName : ""), actions, showHome);
+    bus.$emit('dlg.open', 'iframe', pathToUse, TB_SERVER_SETTINGS.title+(serverName ? SEPARATOR+serverName : ""), actions, showHome, undefined, undefined, subPage);
 }
 
 function getYear(text) {

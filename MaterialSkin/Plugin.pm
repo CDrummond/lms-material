@@ -556,14 +556,18 @@ sub registerCustomAction {
 
 sub registerPluginCSS {
     my $css = shift;
-    main::DEBUGLOG && $log->debug("Registering CSS ${css}");
-    push(@PLUGIN_CSS, $css);
+    if (_startsWith($css, "plugins/")) {
+        main::DEBUGLOG && $log->debug("Registering CSS ${css}");
+        push(@PLUGIN_CSS, $css);
+    }
 }
 
 sub registerPluginJS {
     my $js = shift;
-    main::DEBUGLOG && $log->debug("Registering JS ${js}");
-    push(@PLUGIN_JS, $js);
+    if (_startsWith($js, "plugins/")) {
+        main::DEBUGLOG && $log->debug("Registering JS ${js}");
+        push(@PLUGIN_JS, $js);
+    }
 }
 
 sub getPluginCSS {

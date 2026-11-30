@@ -559,6 +559,8 @@ sub registerPluginCSS {
     if (_startsWith($css, "plugins/")) {
         main::DEBUGLOG && $log->debug("Registering CSS ${css}");
         push(@PLUGIN_CSS, $css);
+    } else {
+        $log->error("IGNORING CS ${css} - does not start plugins/");
     }
 }
 
@@ -567,6 +569,8 @@ sub registerPluginJS {
     if (_startsWith($js, "plugins/")) {
         main::DEBUGLOG && $log->debug("Registering JS ${js}");
         push(@PLUGIN_JS, $js);
+    } else {
+        $log->error("IGNORING JS ${js} - does not start plugins/");
     }
 }
 

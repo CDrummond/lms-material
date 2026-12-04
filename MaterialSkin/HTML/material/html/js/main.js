@@ -415,7 +415,7 @@ var app = new Vue({
                     if (store.state.unlockAll) {
                         lmsCommand("", ["material-skin", "server"]).then(({data}) => {
                             if (data && data.result) {
-                                openServerSettings(data.result.libraryname, 0, undefined, a);
+                                openServerSettings(data.result.libraryname, IFRAME_HOME_NAVIGATES_BROWSE_HOME, undefined, a);
                             }
                         }).catch(err => {
                         });

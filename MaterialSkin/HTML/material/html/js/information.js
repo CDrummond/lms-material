@@ -29,7 +29,7 @@ Vue.component('lms-information-dialog', {
     <ul>
      <template v-for="(info, index) in server"><li>{{info.label}}: {{info.text}}</li></template>
     </ul>
-    <v-btn @click="openServerSettings(serverName, 2)" v-if="unlockAll" flat><img class="btn-icon svg-img" :src="TB_SERVER_SETTINGS.svg | svgIcon(darkUi)"></img>{{TB_SERVER_SETTINGS.title}}</v-btn>
+    <v-btn @click="openServerSettings(serverName, IFRAME_HOME_CLOSES_DIALOGS)" v-if="unlockAll" flat><img class="btn-icon svg-img" :src="TB_SERVER_SETTINGS.svg | svgIcon(darkUi)"></img>{{TB_SERVER_SETTINGS.title}}</v-btn>
     <v-btn v-if="updates.server" @click="showUpdateInfo"><img class="btn-icon svg-img" :src="'update' | svgIcon(darkUi)"></img>{{i18n('New version available')}}</v-btn>
     <div class="dialog-padding"></div>
    </div>
@@ -401,7 +401,7 @@ Vue.component('lms-information-dialog', {
             bus.$emit('dlg.open', 'playersettings', player, undefined, 2);
         },
         openPluginSettings() {
-            openServerSettings(this.serverName, 0, '/material/plugins/Extensions/settings/basic.html');
+            openServerSettings(this.serverName, IFRAME_HOME_CLOSES_DIALOGS, '/material/plugins/Extensions/settings/basic.html');
             this.close();
         },
         openHelp() {
@@ -420,7 +420,7 @@ Vue.component('lms-information-dialog', {
                       i18n('Update information'), undefined, IFRAME_HOME_CLOSES_DIALOGS, undefined, true);
         },
         showScanDetails() {
-            openServerSettings(this.serverName, 0, '/material/settings/server/status.html');
+            openServerSettings(this.serverName, IFRAME_HOME_CLOSES_DIALOGS, '/material/settings/server/status.html');
         },
         mouseDown(ev) {
             toolbarMouseDown(ev);

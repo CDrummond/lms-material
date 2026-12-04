@@ -415,7 +415,7 @@ var app = new Vue({
                     if (store.state.unlockAll) {
                         lmsCommand("", ["material-skin", "server"]).then(({data}) => {
                             if (data && data.result) {
-                                openServerSettings(data.result.libraryname, 0);
+                                openServerSettings(data.result.libraryname, 0, undefined, a);
                             }
                         }).catch(err => {
                         });
@@ -430,6 +430,17 @@ var app = new Vue({
                 setTimeout(function() { bus.$emit('dlg.open', name, a, b, c, d, e, f, g, h)}, 50);
             }
         }.bind(this));
+        // Re-open server settings page shown in the address bar - see setSettingsUrlHash in iframe-dialog.js
+        if (window.location.hash.startsWith(SETTINGS_URL_HASH)) {
+            let path = undefined;
+            try {
+                path = decodeURIComponent(window.location.hash.substring(SETTINGS_URL_HASH.length));
+            } catch (e) {
+            }
+            if (undefined!=path && path.startsWith("/") && !path.startsWith("//")) {
+                bus.$emit('dlg.open', 'serversettings', path);
+            }
+        }
         if (queryParams.actions.length>0) {
             this.$nextTick(function () {
                 this.doQueryActions(false);

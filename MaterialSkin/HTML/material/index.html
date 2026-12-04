@@ -53,6 +53,10 @@
   }
   print("  <link href=\"html/css/covers/round.css?r=$version\" rel=\"stylesheet\" id=\"covercss\">\n");
   print("  <link href=\"html/css/variant/standard.css?r=$version\" rel=\"stylesheet\" id=\"variantcss\">\n");
+  my $pcss = Plugins::MaterialSkin::Plugin->getPluginCSS();
+  foreach my $css (@{$pcss}) {
+    print("  <link href=\"$css\" rel=\"stylesheet\">\n");
+  }
   print("  <title>${windowTitle}</title>\n");
   print("  <meta name=\"apple-mobile-web-app-title\" content=\"${windowTitle}\">\n");
   print("  <meta name=\"application-name\" content=\"${windowTitle}\">\n");
@@ -278,6 +282,10 @@
   my $useDndPolyfill = (index($ua, 'Android') != -1 && index($query, 'dndPolyfill=0') == -1 ) || index($query, 'dndPolyfill=1') != -1 ? 1 : 0;
   if ($useDndPolyfill ==1 ) {
     print("  <script>MobileDragDrop.polyfill({ forceApply:true, holdToDrag:250 });</script>\n");
+  }
+  my $pjs = Plugins::MaterialSkin::Plugin->getPluginJS();
+  foreach my $js (@{$pjs}) {
+    print("  <script src=\"$js\"></script>");
   }
   [% END %]
   <script src="material/custom.js"></script>

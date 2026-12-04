@@ -1407,7 +1407,7 @@ div.v-subheader {
 }
 
 .lms-toolbar .vol-full-slider {
- padding-top:var(--top-pad);
+ padding-top:0;
 }
 
 .vol-btn-label {
@@ -1525,7 +1525,7 @@ div.v-subheader {
  margin-top:8px!important;
 }
 .vol-control-1 .layout {
- height:var(--main-toolbar-height);
+ height:calc(var(--main-toolbar-height) - var(--top-pad));
 }
 
 .group-vol {

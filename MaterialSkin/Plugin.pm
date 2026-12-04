@@ -167,6 +167,8 @@ my $CATEGORIES_MAP = {
 
 my $HOME_EXTRAS = {};
 my $PLUGIN_CUSTOM_ACTIONS = {};
+my @PLUGIN_JS = ();
+my @PLUGIN_CSS = ();
 
 sub initPlugin {
     my $class = shift;
@@ -550,6 +552,34 @@ sub registerCustomAction {
     # $action is optional. Registering a section with no action declares an EMPTY category,
     # which is how a plugin suppresses the generic "online-*" actions on its own items.
     push(@{$PLUGIN_CUSTOM_ACTIONS->{$section}}, $action) if defined $action;
+}
+
+sub registerPluginCSS {
+    my $css = shift;
+    if (_startsWith($css, "plugins/")) {
+        main::DEBUGLOG && $log->debug("Registering CSS ${css}");
+        push(@PLUGIN_CSS, $css);
+    } else {
+        $log->error("IGNORING CS ${css} - does not start plugins/");
+    }
+}
+
+sub registerPluginJS {
+    my $js = shift;
+    if (_startsWith($js, "plugins/")) {
+        main::DEBUGLOG && $log->debug("Registering JS ${js}");
+        push(@PLUGIN_JS, $js);
+    } else {
+        $log->error("IGNORING JS ${js} - does not start plugins/");
+    }
+}
+
+sub getPluginCSS {
+    return \@PLUGIN_CSS;
+}
+
+sub getPluginJS {
+    return \@PLUGIN_JS;
 }
 
 sub getHomeExtra {

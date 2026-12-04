@@ -431,10 +431,10 @@ var app = new Vue({
             }
         }.bind(this));
         // Re-open server settings page shown in the address bar - see setSettingsUrlHash in iframe-dialog.js
-        if (window.location.hash.startsWith(SETTINGS_URL_HASH)) {
+        if (window.location.hash.startsWith(URL_HASH)) {
             let path = undefined;
             try {
-                path = decodeURIComponent(window.location.hash.substring(SETTINGS_URL_HASH.length));
+                path = decodeURIComponent(window.location.hash.substring(URL_HASH.length));
             } catch (e) {
             }
             if (undefined!=path && path.startsWith("/") && !path.startsWith("//")) {

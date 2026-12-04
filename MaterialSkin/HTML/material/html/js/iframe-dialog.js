@@ -26,7 +26,7 @@ function iframeLocalUrl(url) {
 // reloading the page (or a bookmark) opens it again - see 'serversettings' in main.js
 function setSettingsUrlHash(path) {
     let base = window.location.pathname+window.location.search;
-    let url = base+(undefined==path ? "" : SETTINGS_URL_HASH+path);
+    let url = base+(undefined==path ? "" : URL_HASH+path);
     if (url!=base+window.location.hash) {
         try {
             window.history.replaceState(window.history.state, '', url);
@@ -1109,7 +1109,7 @@ Vue.component('lms-iframe-dialog', {
             this.src = undefined;
             this.current = undefined;
             this.browserEntries = 0;
-            if (window.location.hash.startsWith(SETTINGS_URL_HASH)) {
+            if (window.location.hash.startsWith(URL_HASH)) {
                 setSettingsUrlHash(undefined);
             }
             iframeInfo.content=undefined;

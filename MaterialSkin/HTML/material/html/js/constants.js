@@ -263,7 +263,7 @@ const MULTI_DISC_ALBUM = 2;
 const ALWAYS_GROUP_HEADING = 2;
 
 const MIN_DEF_SETTINGS_WIDTH = 800;
-const SETTINGS_URL_HASH = "#settings=";
+const URL_HASH = "#page=";
 const GRID_STANDARD = 0;
 const GRID_TEXT_ONLY = 1;
 const GRID_ICON_ONLY_ONLY = 2;

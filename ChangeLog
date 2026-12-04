@@ -6,6 +6,8 @@
 3. Ask which disc or work to use for multi-disc plugin albums - thanks to Ari.
 4. Allow plugins to register CSS and JS files to be loaded.
 5. Fix issues with volume slider and top padding - thanks to mtxmiller.
+6. Keep the server settings page in the URL, and step back within the settings
+   dialog - thanks to Nenad.
 
 6.5.0
 -----

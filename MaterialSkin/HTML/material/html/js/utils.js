@@ -758,6 +758,10 @@ function isNull(v) {
     return undefined==v || null==v;
 }
 
+function isString(v) {
+    return typeof v === 'string' || v instanceof String;
+}
+
 function msgIsEmpty(msg) {
     return msg=='Empty' || msg==i18n('Empty') || msg=='Empty.' || msg==(i18n('Empty')+'.');
 }

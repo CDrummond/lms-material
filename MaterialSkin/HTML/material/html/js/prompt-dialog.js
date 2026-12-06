@@ -128,7 +128,8 @@ var lmsPromptDialog = Vue.component("lms-prompt-dialog", {
 
 function confirm(text, positiveButton, negativeButton, otherButton) {
     return new Promise(function(response) {
-        bus.$emit('dlg.open', 'prompt', 'confirm', undefined, text, undefined, positiveButton, negativeButton, otherButton);
+        bus.$emit('dlg.open', 'prompt', 'confirm', undefined, text, undefined, positiveButton, negativeButton,
+            undefined==otherButton || !isString(otherButton) ? otherButton : [{short:otherButton}]);
         bus.$once('prompt.resp', function(resp) {
             response(resp);
         });

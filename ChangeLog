@@ -8,6 +8,8 @@
 5. Fix issues with volume slider and top padding - thanks to mtxmiller.
 6. Keep the server settings page in the URL, and step back within the settings
    dialog - thanks to Nenad.
+7. Fix error with "confirmation" dialogs with three buttons - as used when
+   pining home screen items if virtual libraries present.
 
 6.5.0
 -----
@@ -26,7 +28,7 @@
     (optionally reloaded at an interval) in place of the clock - thanks to
     Jeremy Daalder.
 11. Make multi-artist values in toolbar clickable - thanks to Ari.
-12. MAke work in from of track title clickable - thanks tro Ari.
+12. Make work in from of track title clickable - thanks tro Ari.
 13. Try to use Material's album view for more SlimBrowse items - thanks to Ari.
 14. Add monochrome LyrionJS icon.
 15. Don't allow plugins to specify custom pinned actions - these are for users

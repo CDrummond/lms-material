@@ -220,7 +220,7 @@ Vue.component('lms-ui-settings', {
     <div style="padding-left:12px">{{i18n('Scrollable lists')}} <v-btn @click.stop="showDetailedHomeDialog($event)" flat icon class="settings-list-checkbox-action"><v-icon>settings</v-icon></v-btn></div>
     <div v-if="haveScrollableLists">
      <v-template v-for="(item, index) in detailedHomeItems">
-      <v-list-tile v-if="'std_favorites'!=item || !sortFavorites" class="settings-list-thin-item" @dragstart.native="dragStart(index, $event)" @dragenter.prevent="" @dragend.native="dragEnd()" @dragover.native="dragOver(index, $event)" @drop.native="drop(index, $event)" draggable v-bind:class="{'highlight-drop':dropIndex==index, 'highlight-drag':dragIndex==index}">
+      <v-list-tile v-if="detailedHomeValues[item]!=undefined && ('std_favorites'!=item || !sortFavorites)" class="settings-list-thin-item" @dragstart.native="dragStart(index, $event)" @dragenter.prevent="" @dragend.native="dragEnd()" @dragover.native="dragOver(index, $event)" @drop.native="drop(index, $event)" draggable v-bind:class="{'highlight-drop':dropIndex==index, 'highlight-drag':dragIndex==index}">
        <v-avatar>
         <v-icon v-if="undefined!=detailedHomeValues[item].icon">{{detailedHomeValues[item].icon}}</v-icon>
         <img v-else-if="detailedHomeValues[item].svg" class="svg-img" :src="detailedHomeValues[item].svg | svgIcon(darkUi)"></img>
@@ -782,7 +782,9 @@ Vue.component('lms-ui-settings', {
                             {id: TOP_EXTRAS_ID, name:i18n("Extras"), show:!this.hidden.has(TOP_EXTRAS_ID)}];
             this.detailedHomeItems=[];
             for (let i=0, loop=this.$store.state.detailedHomeItems, len=loop.length; i<len; ++i) {
-                this.detailedHomeItems.push(loop[i]);
+                if (undefined!=this.detailedHomeValues[loop[i]]) {
+                    this.detailedHomeItems.push(loop[i]);
+                }
             }
         },
         initItems() {

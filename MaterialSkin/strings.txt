@@ -6,6 +6,7 @@ MATERIAL_SKIN
 	ES	Material Skin
 	IT	Material Skin
 	NL	Material Skin
+	SK	Material Skin
 	ZH_TW	Material Skin
 	ZH_CN	Material主题
 	HU	Material Skin
@@ -20,6 +21,7 @@ PLUGIN_MATERIAL_SKIN
 	IT	Skin a tema Material, adatta per dispositivi mobili.
 	FR	Thème "Material Skin", adapté à une utilisation mobile.
 	NL	Material Skin, geschikt voor mobiel gebruik.
+	SK	Vzhľad v štýle Material, vhodný na používanie v mobilných zariadeniach.
 	ZH_TW	Material 風格的外觀套件，更適合行動裝置使用。
 	ZH_CN	Material 主题皮肤，适合移动设备使用。
 	HU	Material Skin, mobil felhasználásra alkalmas.
@@ -34,6 +36,7 @@ PLUGIN_MATERIAL_SKIN_GENRES_LIST_NOTE
 	IT	NOTA: Nell'elenco dei generi qui sotto, per assegnare a tutti i generi utilizzare un singolo asterisco (*). Per assegnare a nessun genere utilizzare qualunque testo che non corrisponde a nessun testo dei generi presenti (es. 'N/A').
 	FR	REMARQUE : Dans les listes de genres ci-dessous, pour cibler tous les genres, utiliser le caractère générique astérisque (*). Pour ne cibler aucun genre, saisir une chaîne de caractères qui ne correspond à aucun de vos genres (par exemple, "N/A").
 	NL	OPMERKING: Gebruik in de genrelijsten hieronder een enkele asterisk (*) om op alle genres van toepassing te zijn. Om op geen enkel genre toe te passen, gebruik een tekenreeks (bijv. 'N/A') die niet overeenkomt met een van de genres.
+	SK	POZNÁMKA: Ak chcete, aby sa nižšie uvedené zoznamy žánrov vzťahovali na všetky žánre, použite jednu hviezdičku (*). Ak sa nemajú vzťahovať na žiadny žáner, použite ľubovoľný reťazec (napr. „N/A“), ktorý sa nezhoduje so žiadnym z vašich žánrov.
 	ZH_TW	注意：在下面的音樂風格列表中，如要應用所有音樂風格，請使用星號 (*)。要應用於任何音樂風格，請使用與您的任何音樂風格都不匹配的任何字串（例如"N/A"）。
 	ZH_CN	注意：在下列流派列表中，如要应用于所有流派，请使用星号(*)。要应用于未知流派，请使用与您的所有流派均不匹配的任意字符（例如"N/A"）。
 	HU	MEGJEGYZÉS: Az alábbi műfajlistába az összes műfajra szűrhet egyetlen csillagal (*). A műfajok nélküli lekéréshez használjon olyan karakterláncokat (például 'n/a'), amely nem felel meg egyik műfajnak sem.
@@ -48,6 +51,7 @@ PLUGIN_MATERIAL_SKIN_BAND_GENRES
 	IT	Generi per il tag "band" (gruppo/orchestra)
 	FR	Genres concernés par le tag "band" (groupe/orchestre)
 	NL	Band genres
+	SK	Žánre skupín
 	ZH_TW	樂團音樂風格
 	ZH_CN	乐团流派
 	HU	Zenekar műfajok
@@ -62,6 +66,7 @@ PLUGIN_MATERIAL_SKIN_BAND_GENRES_DESC
 	IT	Lista separata da virgola dei generi che supportano il tag "band".
 	FR	Liste des genres concernés, séparés par des virgules.
 	NL	Komma gescheiden lijst van band genres.
+	SK	Zoznam žánrov oddelených čiarkami, pri ktorých sa zobrazuje skupina.
 	ZH_TW	以逗號來將支援的樂團音樂風格作分隔。
 	ZH_CN	支持乐团流派列表，以逗号分隔。
 	HU	Vesszővel elválasztott lista a műfajt támogató zenekarnak.
@@ -76,6 +81,7 @@ PLUGIN_MATERIAL_SKIN_COMPOSER_GENRES
 	IT	Generi per il tag "composer" (compositore)
 	FR	Genres concernés par le tag "composer" (compositeur)
 	NL	Componist genres
+	SK	Žánre skladateľov
 	ZH_TW	作曲家音樂風格
 	ZH_CN	作曲家流派
 	HU	Zeneszerző műfajok
@@ -90,6 +96,7 @@ PLUGIN_MATERIAL_SKIN_COMPOSER_GENRES_DESC
 	IT	Lista separata da virgola dei generi che supportano il tag "composer".
 	FR	Liste des genres concernés, séparés par des virgules.
 	NL	Komma gescheiden lijst van componist genres.
+	SK	Zoznam žánrov oddelených čiarkami, pri ktorých sa zobrazujú skladatelia.
 	ZH_TW	以逗號來將支援的作曲家音樂風格作分隔。
 	ZH_CN	支持作曲家流派列表，以逗号分隔。
 	HU	Vesszővel elválasztott lista a műfajt támogató zeneszerzőhöz.
@@ -104,6 +111,7 @@ PLUGIN_MATERIAL_SKIN_CONDUCTOR_GENRES
 	IT	Generi per il tag "conductor" (direttore d'orchestra)
 	FR	Genres concernés par le tag "conductor" (chef d'orchestre)
 	NL	Dirigent genres
+	SK	Žánre dirigentov
 	ZH_TW	指揮家音樂風格
 	ZH_CN	指挥家流派
 	HU	Karmester műfajok
@@ -118,6 +126,7 @@ PLUGIN_MATERIAL_SKIN_CONDUCTOR_GENRES_DESC
 	IT	Lista separata da virgola dei generi che supportano il tag "conductor".
 	FR	Liste des genres concernés, séparés par des virgules.
 	NL	Komma gescheiden lijst van dirigent genres.
+	SK	Zoznam žánrov oddelených čiarkami, pri ktorých sa zobrazujú dirigenti.
 	ZH_TW	以逗號來將支援的指揮家音樂風格作分隔。
 	ZH_CN	支持指挥家流派列表，以逗号分隔。
 	HU	Vesszővel elválasztott lista a műfajt támogató karmesterhez.
@@ -132,6 +141,7 @@ PLUGIN_MATERIAL_SKIN_DEFAULT_COMPOSER_GENRES
 	IT	Classica, Avant-Garde, Barocco, Musica da camera, A capella, Corali, Classica Crossover, Musica antica, High Classical, Impressionist, Jazz, Medievale, Minimalista, Composizioni Moderne, Opera Lirica, Orchestrale, Rinascimentale, Romantica, Musica Sinfonica, Musica da matrimonio, Sinfonie
 	FR	Jazz, Musique de film, Classique, Musique concertante, Musique de chambre, Musique symphonique, Musique vocale, Opéra, Opérette, Musique de l'Antiquité, Musique du Moyen-Age, Musique de la Renaissance, Musique baroque, Musique classique, Musique romantique, Musique moderne, Musique contemporaine, Musique électronique ou concrète
 	NL	Klassiek, Avant-Garde, Barok, Kamermuziek, Zang, Koor, Klassieke Crossover, Oude muziek, Hoogklassiek, Impressionistisch, Jazz, Middeleeuws, Minimalisme, Moderne compositie, Opera, Orkest, Renaissance, Romantisch, Symfonie, Bruiloftsmuziek
+	SK	Klasická hudba, Avantgarda, Baroko, Komorná hudba, Chorál, Zborová hudba, Klasický crossover, Stará hudba, Vrcholný klasicizmus, Impresionizmus, Jazz, Stredovek, Minimalizmus, Moderná kompozícia, Opera, Orchestrálna hudba, Renesancia, Romantizmus, Symfónia, Svadobná hudba, Symfónie, Classical, Avant-Garde, Baroque, Chamber Music, Chant, Choral, Classical Crossover, Early Music, High Classical, Impressionist, Jazz, Medieval, Minimalism, Modern Composition, Opera, Orchestral, Renaissance, Romantic, Symphony, Wedding Music, Symphonies
 	ZH_TW	古典、前衛、巴洛克、室內樂、聖歌、合唱、古典跨界、早期音樂、高級古典、印象派、爵士樂、中世紀、極簡主義、現代作曲、歌劇、管弦樂、文藝復興、浪漫主義、交響樂、婚禮音樂、交響樂
 	ZH_CN	古典、前卫、巴洛克、室内乐、圣歌、合唱、古典跨界、早期音乐、高级古典、印象派、爵士乐、中世纪、极简主义、现代作曲、歌剧、管弦乐、文艺复兴、浪漫主义、交响乐、婚礼音乐、交响乐
 	HU	Klasszikus, Avantgard, Barokk, Kamarazene, Ének, Kórus, Klasszikus imoesszionista, Korai zene, Magas klasszikus, Impresszionista, Jazz, Középkori, Minimalista, Modern, Opera, Zenekar, Reneszánsz, Romantikus, Szimfónia, Esküvői zene, Szimfóniák
@@ -145,6 +155,7 @@ PLUGIN_MATERIAL_SKIN_DEFAULT_CONDUCTOR_GENRES
 	ES	Clásica, Vanguardista, Barroca, Música de Cámara, Canto, Coral, Crossover Clásico, Música Antigua, Clasicismo, Impresionista, Medieval, Minimalismo, Composición Moderna, Ópera, Orquestal, Renacentista, Romántica, Sinfonía, Música para Bodas, Sinfonías
 	FR	Musique de film, Classique, Musique concertante, Musique de chambre, Musique symphonique, Musique vocale, Opéra, Opérette, Musique de l'Antiquité, Musique du Moyen-Age, Musique de la Renaissance, Musique baroque, Musique classique, Musique romantique, Musique moderne, Musique contemporaine, Musique électronique ou concrète
 	NL	Klassiek, Avant-Garde, Barok, Kamermuziek, Zang, Koor, Klassieke Crossover, Oude muziek, Hoogklassiek, Impressionistisch, Jazz, Middeleeuws, Minimalisme, Moderne compositie, Opera, Orkest, Renaissance, Romantisch, Symfonie, Bruiloftsmuziek
+	SK	Klasická hudba, Avantgarda, Baroko, Komorná hudba, Chorál, Zborová hudba, Klasický crossover, Stará hudba, Vrcholný klasicizmus, Impresionizmus, Stredovek, Minimalizmus, Moderná kompozícia, Opera, Orchestrálna hudba, Renesancia, Romantizmus, Symfónia, Svadobná hudba, Symfónie, Classical, Avant-Garde, Baroque, Chamber Music, Chant, Choral, Classical Crossover, Early Music, High Classical, Impressionist, Medieval, Minimalism, Modern Composition, Opera, Orchestral, Renaissance, Romantic, Symphony, Wedding Music, Symphonies
 	ZH_TW	古典、前衛、巴洛克、室內樂、聖歌、合唱、古典跨界、早期音樂、高級古典、印象派、中世紀、極簡主義、現代作曲、歌劇、管弦樂、文藝復興、浪漫、交響樂、婚禮音樂、交響樂
 	ZH_CN	古典、前卫、巴洛克、室内乐、圣歌、合唱、古典跨界、早期音乐、高级古典、印象派、中世纪、极简主义、现代作曲、歌剧、管弦乐、文艺复兴、浪漫、交响乐、婚礼音乐、交响乐
 	HU	Klasszikus, Avantgard, Barokk, Kamarazene, Ének, Kórus, Klasszikus imoesszionista, Korai zene, Magas klasszikus, Impresszionista, Jazz, Középkori, Minimalista, Modern, Opera, Zenekar, Reneszánsz, Romantikus, Szimfónia, Esküvői zene, Szimfóniák
@@ -159,6 +170,7 @@ PLUGIN_MATERIAL_SKIN_DEFAULT_BAND_GENRES
 	IT	N/A
 	FR	N/A
 	NL	N/A
+	SK	N/A
 	ZH_TW	N/A
 	ZH_CN	N/A
 	HU	N/A
@@ -173,6 +185,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER
 	IT	Mostra compositore
 	FR	Afficher le compositeur
 	NL	Toon componist
+	SK	Zobraziť skladateľa
 	ZH_TW	顯示作曲家
 	ZH_CN	显示作曲家
 	HU	Zeneszerző megjelenítése
@@ -187,6 +200,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_DESC
 	IT	Mostra il compositore se il genere del brano corrisponde ad una voce dell'elenco sopra e possiede un tag "composer".
 	FR	Si le tag "composer" est renseigné, afficher le compositeur lorsque le tag "genre" du morceau correspond à un élément de la liste ci-dessus.
 	NL	Als het genre van een nummer overeenkomt met de bovenstaande lijst en het nummer heeft een componist tag, toon dit bij het afspelen en in de afspeellijst.
+	SK	Zobraziť skladateľa, ak sa žáner skladby zhoduje s položkou v zozname vyššie a skladba má tag skladateľa.
 	ZH_TW	如果歌曲的音樂風格與上面列表中的項目匹配並且具有作曲家標籤，則顯示作曲家。
 	ZH_CN	如果曲目的流派与上面列表中的项目匹配并具有作曲家标识，则显示作曲家。
 	HU	Zeneszerző megjelenítése, ha egy dal műfaja megegyezik a fenti listában szereplő műfajjal, és van zeneszerző adat.
@@ -199,6 +213,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_DESC_LMS9
 	ES	Muestra el compositor de la canción si su género está en la configuración "%s" de Lyrion, o para todos los géneros.
 	FR	Afficher le compositeur du morceau systématiquement ou uniquement si le genre est mentionné dans le réglage "%s" de Lyrion.
 	NL	Toon de componist van het nummer voor alle genres of alleen als het genre is geconfigureerd in de "%s"-instelling van Lyrion.
+	SK	Zobraziť skladateľa skladby, ak je jej žáner v nastavení Lyrionu „%s“, alebo pre všetky žánre.
 	SV	Visa spårets kompositör om dess genre är i Lyrions "%s" inställning, eller för alla genrer.
 
 PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_CLASSICAL
@@ -208,6 +223,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_CLASSICAL
 	ES	Solo para géneros configurados
 	FR	Pour les genres configurés seulement
 	NL	Alleen voor geconfigureerde genres
+	SK	Len pre nastavené žánre
 	SV	Bara för konfigurerade genrer
 
 PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_ALL
@@ -217,6 +233,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMPOSER_ALL
 	ES	Para todos los géneros
 	FR	Pour tous les genres
 	NL	Voor alle genres
+	SK	Pre všetky žánre
 	SV	För alla genrer
 
 PLUGIN_MATERIAL_SKIN_USE_COMPOSER_MAI
@@ -227,6 +244,7 @@ PLUGIN_MATERIAL_SKIN_USE_COMPOSER_MAI
 	ES	Mostrar compositor en vista de 'Información'
 	FR	Afficher le compositeur dans la vue "Informations"
 	NL	Toon componist in 'Informatie' weergave
+	SK	Zobraziť skladateľa v zobrazení „Informácie“
 	ZH_CN	在“信息”视图显示作曲家
 	HU	Zeneszerző megjelenítése az információ nézetben
 	SV	Visa kompositören i vyn 'Information".
@@ -240,6 +258,7 @@ PLUGIN_MATERIAL_SKIN_USE_COMPOSER_MAI_DESC
 	FR	Selon le genre du morceau, afficher le compositeur plutôt que l'artiste  dans la vue "Informations".
 	NL	Afhankelijk van het genre van het nummer, wordt de componist in plaats van de artiest getoond in de "Informatie" weergave.
 	HU	A megfelelő műsorszámokhoz a zeneszerző, és nem az előadó megjelenítése az „Információ” nézetben.
+	SK	Pri vhodných skladbách zobraziť v zobrazení „Informácie“ informácie o skladateľovi namiesto interpreta.
 	ZH_CN	对于合适的曲目，在“信息”视图中显示作曲家而非艺术家的信息。
 	SV	Beroende på spårets genre visa kompositören istället för artisten i informationsvyn.
 
@@ -252,6 +271,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_CONDUCTOR
 	IT	Mostra direttore d'orchestra
 	FR	Afficher le chef d'orchestre
 	NL	Toon dirigent
+	SK	Zobraziť dirigenta
 	ZH_TW	顯示指揮家
 	ZH_CN	显示指挥家
 	HU	Karmester megjelenítése
@@ -266,6 +286,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_CONDUCTOR_DESC
 	IT	Mostra il direttore d'orchestra se il genere del brano corrisponde ad una voce dell'elenco sopra e possiede un tag "conductor".
 	FR	Si le tag "conductor" est renseigné, afficher le chef d'orchestre lorsque le tag "genre" du morceau correspond à un élément de la liste ci-dessus.
 	NL	Als het genre van een nummer overeenkomt met de bovenstaande lijst en het nummer heeft een dirigent tag, toon dit bij het afspelen en in de afspeellijst.
+	SK	Zobraziť dirigenta, ak sa žáner skladby zhoduje s položkou v zozname vyššie a skladba má tag dirigenta.
 	ZH_TW	如果歌曲的音樂風格與上面列表中的項目匹配並且具有指揮家標籤，則顯示指揮家。
 	ZH_CN	如果曲目的流派与上面列表中的项目匹配并具有指挥家标识，则显示指挥家。
 	HU	A karmester megjelenítése, ha egy dal műfaja megegyezik a fenti listában szereplő műfajjal, és van karmester adat.
@@ -278,6 +299,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_CONDUCTOR_DESC_LMS9
 	ES	Mostrar director de la canción si su género está en la configuración "%s" de Lyrion.
 	FR	Si le tag "genre" du morceau est inclus dans le paramètre "%s" de Lyrion, afficher le chef d'orchestre.
 	NL	Toon de dirigent van het nummer als het genre is geconfigureerd in de "%s"-instelling van Lyrion.
+	SK	Zobraziť dirigenta skladby, ak je jej žáner v nastavení Lyrionu „%s“.
 	SV	Visa spårets dirigent om dess genre är i Lyrions "%s" inställning, eller för alla genrer.
 
 PLUGIN_MATERIAL_SKIN_SHOW_BAND
@@ -289,6 +311,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_BAND
 	IT	Mostra gruppo/orchestra
 	FR	Afficher le groupe/orchestre
 	NL	Toon band/orkest
+	SK	Zobraziť skupinu/orchester
 	ZH_TW	顯示樂團
 	ZH_CN	显示乐团
 	HU	Együttes/Zenekar megjelenítése
@@ -303,6 +326,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_BAND_DESC
 	IT	Mostra band o orchestra se il genere del brano corrisponde ad una voce dell'elenco sopra e possiede un tag "band".
 	FR	Si le tag "band" est renseigné, afficher le groupe/orchestre lorsque le tag "genre" du morceau correspond à un élément de la liste ci-dessus.
 	NL	Als het genre van een nummer overeenkomt met de bovenstaande lijst en het nummer heeft een band tag, toon dit bij het afspelen en in de afspeellijst.
+	SK	Zobraziť skupinu, ak sa žáner skladby zhoduje s položkou v zozname vyššie a skladba má tag skupiny.
 	ZH_TW	如果歌曲的音樂風格與上面列表中的項目匹配並且具有樂團標籤，則顯示樂團。
 	ZH_CN	如果曲目的流派与上面列表中的项目匹配并具有乐团标识，则显示乐团。
 	HU	A zenekar megjelenítése, ha egy dal műfaja megegyezik a fenti listában szereplő műfajjal, és van zenekar adat.
@@ -315,6 +339,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_BAND_DESC_LMS9
 	ES	Mostrar banda/orquesta de la canción si su género está en la configuración "%s" de Lyrion.
 	FR	Si le tag "genre" du morceau est inclus dans le paramètre "%s" de Lyrion, afficher le groupe/orchestre.
 	NL	Toon de band van het nummer als het genre is geconfigureerd in de "%s"-instelling van Lyrion.
+	SK	Zobraziť skupinu/orchester skladby, ak je jej žáner v nastavení Lyrionu „%s“.
 	SV	Visa spårets orkester om dess genre är i Lyrions "%s" inställning, eller för alla genrer.
 
 PLUGIN_MATERIAL_SKIN_PASSWORD
@@ -326,6 +351,7 @@ PLUGIN_MATERIAL_SKIN_PASSWORD
 	IT	Password
 	FR	Mot de passe
 	NL	Wachtwoord
+	SK	Heslo
 	ZH_TW	密碼
 	ZH_CN	密码
 	HU	Jelszó
@@ -340,6 +366,7 @@ PLUGIN_MATERIAL_SKIN_PASSWORD_DESC
 	IT	Imposta una password per l'accesso ad allarmi ed impostazioni del server.
 	FR	Définir un mot de passe pour contrôler l'accès aux alarmes et aux paramètres du serveur.
 	NL	Stel een wachtwoord in om de toegang tot wekkers en serverinstellingen te regelen.
+	SK	Nastavte heslo na kontrolu prístupu k budíkom a nastaveniam servera.
 	ZH_TW	設定密碼來控制鬧鐘或是調整伺服器設定。
 	ZH_CN	设置密码以控制对闹钟和服务器设置的访问。
 	HU	Állítson be egy jelszót a riasztásokhoz és a szerver beállításaihoz való hozzáféréshez.
@@ -354,6 +381,7 @@ PLUGIN_MATERIAL_SKIN_FIXED_VOL
 	IT	Dispositivo di riproduzione a volume fisso
 	FR	Platines à volume fixe
 	NL	Vast volume muziekspelers
+	SK	Prehrávače s pevnou hlasitosťou
 	ZH_TW	固定音量播放器
 	ZH_CN	固定音量播放器
 	HU	Rögzített hangerejű lejátszók
@@ -368,6 +396,7 @@ PLUGIN_MATERIAL_SKIN_FIXED_VOL_DESC
 	IT	Come devono essere gestiti i dispositivi di riproduzione con volume fisso?
 	FR	Comment contrôler les platines à volume fixe ?
 	NL	Hoe moet een muziekspeler met een vast volume worden geregeld?
+	SK	Ako sa majú ovládať prehrávače s pevnou hlasitosťou?
 	ZH_TW	該如何控制固定音量的播放器？
 	ZH_CN	如何控制固定音量的播放器？
 	HU	Hogyan kell irányítani a rögzített hangerővel rendelkező lejátszókt?
@@ -382,6 +411,7 @@ PLUGIN_MATERIAL_SKIN_FIXED_VOL_A_NORMAL
 	IT	Mostra controllo di volume standard
 	FR	Afficher et permettre le contrôle du volume
 	NL	Toon standaard volumeregeling
+	SK	Zobraziť štandardné ovládanie hlasitosti
 	ZH_TW	顯示標準音量
 	ZH_CN	显示标准音量控制
 	HU	Megjeleníti a szabványos hangerőszabályozást
@@ -396,6 +426,7 @@ PLUGIN_MATERIAL_SKIN_FIXED_VOL_B_SPECIAL
 	IT	Disabilita il cursore del volume e nascondi l'indicatore del volume
 	FR	Désactiver le curseur du volume et masquer le niveau du volume
 	NL	Volumeregelaar uitschakelen en volumeniveau verbergen
+	SK	Vypnúť posuvník hlasitosti a skryť úroveň hlasitosti
 	ZH_TW	關閉音量調節欄且將音量隱藏
 	ZH_CN	关闭音量调节栏，隐藏音量
 	HU	A hangerő csúszka letiltása és a hangerő érték elrejtése
@@ -411,6 +442,7 @@ PLUGIN_MATERIAL_SKIN_FIXED_VOL_C_HIDE
 	IT	Nascondi il controlle del volume
 	FR	Masquer le contrôle du volume
 	NL	Verberg volumeregeling
+	SK	Skryť ovládanie hlasitosti
 	ZH_TW	隱藏音量控制
 	ZH_CN	隐藏音量控制
 	HU	A hangerő csúszka elrejtése
@@ -425,6 +457,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FIRST
 	IT	Mostra prima l'artista in In riproduzione e nella coda di riproduzione 
 	FR	Afficher l'artiste en premier dans la vue "lecture en cours" et la liste de lecture
 	NL	Toon artiest als eerste in 'Speelt nu' en afspeellijst
+	SK	Zobraziť interpreta ako prvého v Práve hrá a v poradí prehrávania
 	ZH_TW	在目前播放和佇列中首先顯示演出者
 	ZH_CN	在正在播放和队列中优先显示艺术家
 	HU	Elsőnek jelenjen meg a most játszott előadó a lejátszási listában
@@ -439,6 +472,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FIRST_DESC
 	IT	Se un brano ha i tag "composer", "conductor" o "band" e questi sono configurati per essere visualizzati, mostra artista prima, altrimenti dopo.
 	FR	Si un morceau a un compositeur, un chef d'orchestre ou un groupe/orchestre et que ceux-ci sont configurés pour être affichés, choisir de montrer l'artiste en premier ou pas.
 	NL	Als een nummer een componist, dirigent of band tag heeft, en deze zijn geconfigureerd om te worden getoond, toon dan eerst de artiest, anders erna.
+	SK	Ak má skladba skladateľa, dirigenta alebo skupinu a ich zobrazovanie je zapnuté, zobrazí sa interpret pred nimi, inak až za nimi.
 	ZH_TW	如果曲目有作曲家、指揮家或樂團，並且都被設定為顯示，則在這些之前顯示演出者，否則在之後顯示。
 	ZH_CN	如果曲目有作曲家、指挥家或乐团标签，并且这些都设置为显示，则在这些之前显示艺术家，否则在之后显示。
 	HU	Ha egy zeneszámnak van zeneszerzője, karmestere vagy zenekara, és ezek be vanak állítva, hogy megjelenjenek, akkor elsőnek az előadó jelenjen meg, utána a többi.
@@ -454,6 +488,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_ALL_ARTISTS
 	FR	Afficher tous les artistes
 	NL	Toon alle artiesten
 	RU	Показать всех исполнителей
+	SK	Zobraziť všetkých interpretov
 	ZH_TW	顯示所有演出者
 	ZH_CN	显示所有艺术家
 	HU	Minden előadó megjelenítése
@@ -469,6 +504,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_ALL_ARTISTS_DESC
 	FR	Si un morceau a plusieurs artistes ou artistes d'album, compositeurs, etc., choisir de les afficher tous (lors de la navigation dans les albums, dans la vue "lecture en cours" et dans la liste de lecture) ou de n'afficher que le premier de chaque type.
 	NL	Als een nummer meerdere artiesten, albumartiesten, componisten, etc. heeft, laat ze dan allemaal zien bij het bladeren door albums, bij het afspelen en in de afspeellijst. Laat anders gewoon de eerste van elk zien.
 	RU	Если в треке есть несколько исполнителей, музыкантов, композиторов и т. д., Тогда показывать все при просмотре альбомов, в «Сейчас играет» и в очереди. В противном случае просто позать первое из каждого
+	SK	Ak má skladba viacerých interpretov, interpretov albumu, skladateľov atď., zobrazia sa všetci pri prehliadaní albumov, v Práve hrá a v poradí prehrávania. Inak sa zobrazí len prvý z každého typu.
 	ZH_TW	如果一首曲目有多個演出者、專輯演出者、作曲家等，則在瀏覽專輯、目前播放和佇列時顯示所有演出者。 否則只顯示每首曲目的第一位演出者。
 	ZH_CN	如果一首曲目有多个艺术家、专辑艺术家、作曲家等，则在浏览专辑、当前播放和队列时显示所有艺术家。否则只显示每首曲目的第一位艺术家
 	HU	Ha egy zeneszámnak több előadója, albumm előadója, zeneszerzője stb. van, Akkor mutassa meg mind, amikor albumokat böngész, most játszik és a lejátszási listában. Ellenkező esetben csak az elsőt.
@@ -483,6 +519,7 @@ PLUGIN_MATERIAL_SKIN_COMMENT_AS_DISC_TITLE
 	IT	Utilizza i commenti per il titolo del disco
 	FR	Utiliser le tag "comment" (commentaire) pour le titre du disque
 	NL	Gebruik 'Comment' tag voor schijftitel
+	SK	Použiť komentár ako názov disku
 	ZH_TW	使用標籤"評論"來註記光碟標題
 	ZH_CN	使用“注释”标签作为光盘标题
 	HU	Használja a megjegyzést a lemez címéhez
@@ -497,6 +534,7 @@ PLUGIN_MATERIAL_SKIN_COMMENT_AS_DISC_TITLE_DESC
 	IT	Utilizzare il commento della prima traccia di ogni disco come titolo del disco per gli album su più dischi. Se presente un commento separato da ":" il dics-title deve essere preceduto da una di queste keyword "TITLE=", "DISCTITLE=", "TITLE:", o "DISCTITLE:" (es. "TITLE=Extras disc;OTHER=Some other comment info").
 	FR	Pour les albums multi-disques, utiliser le commentaire du premier morceau de chaque disque comme titre de disque. Si vous utilisez "Séparation par point-virgule", le titre du disque doit être précédé de "TITLE=", "DISCTITLE=", "TITLE:" ou "DISCTITLE:". Par exemple : "TITLE=Disque supplémentaire;OTHER=Autres informations".
 	NL	Voor albums met meerdere schijven, gebruik Comment van eerste nummer van iedere schijf als schijftitel.
+	SK	Pri albumoch s viacerými diskami použiť ako názov disku komentár z prvej skladby každého disku. Ak používate "Oddelené bodkočiarkou", názvu disku musí predchádzať "TITLE=", "DISCTITLE=", "TITLE:" alebo "DISCTITLE:" – napr. "TITLE=Disk s bonusmi;OTHER=Iné informácie v komentári"
 	ZH_TW	對於多張光碟合輯，使用每張光碟的第一首曲目評論作為光碟標題。如果使用"分號分隔"選項，則光碟標題前面需要帶有"TITLE="、"DISCTITLE="、"TITLE:"或"DISCTITLE:" - 例如 "TITLE=額外光碟；OTHER=其他評論資訊"
 	ZH_CN	对于多光盘专辑，使用每张光盘第一首曲目的“注释”标签作为光盘标题。如果使用“分号分隔”选项，则光盘标题前面需要带有“TITLE=”、“DISCTITLE=”、“TITLE:”或“DISCTITLE:” - 例如 “TITLE=额外光盘；OTHER=其它注释信息”
 	HU	A többlemezes albumokhoz használja az egyes lemezek első számának megjegyzését. Ha a pontosvesszőt használta, akkor a lemezcímet a "cím =", "lemezcím =", "cím:", ​​vagy a "lemezcím:"-pl. "Cím = Extras Disc; Egyéb = más megjegyzés"
@@ -511,6 +549,7 @@ PLUGIN_MATERIAL_SKIN_COMMENT_A_DONT_USE
 	IT	Non utilizzare
 	FR	Ne pas utiliser
 	NL	Niet gebruiken
+	SK	Nepoužívať
 	ZH_TW	不要使用
 	ZH_CN	不要使用
 	HU	Ne használd
@@ -525,6 +564,7 @@ PLUGIN_MATERIAL_SKIN_COMMENT_B_PLAIN
 	IT	Contiene solo il titolo
 	FR	Ne contient que le titre
 	NL	Bevat alleen titel
+	SK	Obsahuje len názov
 	ZH_TW	僅包含標題
 	ZH_CN	仅包含标题
 	HU	Csak a címet tartalmazza
@@ -539,6 +579,7 @@ PLUGIN_MATERIAL_SKIN_COMMENT_C_SEMI_SEP
 	IT	Separato da ":"
 	FR	Séparation par point-virgule
 	NL	Puntkomma gescheiden
+	SK	Oddelené bodkočiarkou
 	ZH_TW	以分號分隔
 	ZH_CN	分号分隔
 	HU	Pontosvesszővel elválasztott
@@ -553,6 +594,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMMENT
 	IT	Mostra il commento nelle informazioni
 	FR	Afficher le tag "comment" (commentaire) dans la vue "Informations"
 	NL	Toon 'comment' tag in info weergave
+	SK	Zobraziť komentár v zobrazení informácií
 	ZH_TW	在資訊瀏覽中顯示評論
 	ZH_CN	在信息页显示“注释”标签
 	HU	Megjegyzés megjelenítése az információ nézetben
@@ -567,6 +609,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_COMMENT_DESC
 	IT	Mostra il commento di una traccia nella sezione "Traccia" delle informazioni di ogni traccia, sotto il testo del brano.
 	FR	Afficher le contenu du tag "comment" (commentaire) dans la section "Morceau" de la vue "Informations", sous les paroles.
 	NL	Toon de 'comment' tag, onder de songtekst in het nummer gedeelte, op de info weergave.
+	SK	Zobraziť tag komentára skladby v časti „Skladba“ v zobrazení informácií o skladbe, pod textom piesne.
 	ZH_TW	在瀏覽曲目資訊中的"曲目"部分中歌詞下方顯示曲目的評論標籤。
 	ZH_CN	在曲目信息页的“曲目”部分中的歌词下方显示曲目“注释”标签
 	HU	Jelenítse meg a megjegyzést a dalszövegek „Track” szakaszában, a dalszövegek alatt.
@@ -581,6 +624,7 @@ PLUGIN_MATERIAL_SKIN_RELOAD_NOTE
 	IT	NOTA: Se viene modificata una delle impostazioni seguenti, potrebbe essere necessario aggiornare la pagina web affinchè le modifiche abbiano effetto.
 	FR	REMARQUE : Si vous modifiez l'un des paramètres ci-dessous, vous devrez peut-être actualiser la page Web pour que les modifications prennent effet.
 	NL	Belangrijk: Als je een van de onderstaande instellingen wijzigt, dien je mogelijk de webpagina te vernieuwen om de wijzigingen door te voeren.
+	SK	POZNÁMKA: Ak zmeníte niektoré z nižšie uvedených nastavení, možno bude potrebné obnoviť webovú stránku, aby sa zmeny prejavili.
 	ZH_TW	注意：如果您更改以下任何設定，則可能需要重新整理網頁才能使更改生效。
 	ZH_CN	注意：如果您更改以下任何设置，则可能需要刷新网页才能使更改生效。
 	HU	Megjegyzés: Ha megváltoztatja az alábbi beállításokat, akkor lehet, hogy frissítenie kell a weboldalt, hogy a változások hatályba lépjenek.
@@ -595,6 +639,7 @@ PLUGIN_MATERIAL_SKIN_PAGED_BATCH_SIZE
 	IT	Dimensione delle pagine
 	FR	Pagination des listes
 	NL	Batchgrootte van pagina's
+	SK	Veľkosť dávky pri stránkovaní
 	ZH_CN	每页显示数量
 	HU	Oldala tartalom mérete
 	SV	Längden av innehållet på en sida
@@ -608,6 +653,7 @@ PLUGIN_MATERIAL_SKIN_PAGED_BATCH_SIZE_DESC
 	IT	Numero delle voci da precaricare (e mostrare) durante la visualizzazione delle liste (come il contenuto delle playlist). Lo scorrimento della lista provocherà il caricamento di un altro blocco di voci e così via.
 	FR	Nombre d'éléments initiaux récupérés (et affichés) lors de l'affichage de certaines listes (telles que les listes de lecture). Faire défiler la liste permettra de récupérer un nouvel ensemble d’éléments si nécessaire.
 	NL	Aantal initiële items dat wordt opgehaald (en getoond) bij het weergeven van de inhoud van sommige lijsten (zoals afspeellijsten). Als je door de lijst bladert, wordt er vervolgens een nieuwe reeks items opgehaald, enz.
+	SK	Počet položiek, ktoré sa na začiatku načítajú (a zobrazia) pri výpise obsahu niektorých zoznamov (napríklad obsahu zoznamu skladieb). Posúvaním zoznamu sa potom načíta ďalšia dávka položiek atď.
 	ZH_CN	列出某些列表的内容（例如播放列表）时要获取（和显示）的初始项目数。滚动列表将导致获取另一批项目，等等。
 	HU	Egyes lista tartalmának (például a lejátszási lista) felsorolásakor a beolvasandó (és a megjelenítendő) elemek száma. A görgetési lista ezután újabb tételek letöltését eredményezi stb.
 	SV	Antal objekt som skall hämtas och visas när somliga listor visas (t.ex. spellistor). Rullning av listan gör att fler objekt hämtas och visas.
@@ -620,6 +666,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FILTER
 	ES	Filtrar pistas de álbum
 	FR	Filtrer les morceaux des albums
 	NL	Filter nummers van album
+	SK	Filtrovať skladby albumu
 	ZH_CN	过滤专辑曲目
 	HU	Album szűrés
 	SV	Filtrera albumspår
@@ -633,6 +680,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FILTER_DESC
 	IT	Durante lo scorrimento degli album di un artista utilizzare tutte i brani delle compilation e degli album in cui l'artista compare, oppure mostrare solo i brani dell'artista corrente.
 	FR	Lors du parcours des albums d'un artiste (ceux dans lesquels l'artiste apparaît), pour chaque album, afficher tous les morceaux de l'album ou afficher uniquement les morceaux de l'artiste.
 	NL	Wanneer je door de albums van een artiest bladert, geef dan voor elk album alle nummers in het album weer, of geef alleen de nummers van de huidige artiest weer.
+	SK	Pri prehliadaní albumov interpreta použiť všetky skladby z kompilácií, albumov, na ktorých tento interpret účinkuje atď., alebo zobraziť len skladby aktuálneho interpreta.
 	ZH_CN	浏览艺术家专辑时，列出与该艺术家相关专辑中的所有曲目，或仅显示当前艺术家的相关曲目。
 	HU	Amikor egy előadó albumának böngészése az összes zeneszámot használja a gyűjteményes albumoknál, az albumok, amelyekben ez a művész jelenik meg stb., Vagy csak az aktuális előadó műsorszámát jeleníti meg.
 	SV	När du bläddrar igenom en artists album, visa då för samlingsalbum, album som artisten deltar på etc. alla spår från de albumen, eller visa bara spår av den aktuella artisten.
@@ -646,6 +694,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FILTER_ARTIST_ONLY
 	IT	Mostrare solo i brani dell'artista corrente
 	FR	Afficher uniquement les morceaux de l'artiste
 	NL	Toon alleen nummers van de huidige artiest
+	SK	Zobraziť len skladby aktuálneho interpreta
 	ZH_CN	仅显示当前艺术家的曲目
 	HU	Csak az aktuális előadó zeneszámait jelenítse meg
 	SV	Visa bara spår av den aktuella artisten
@@ -659,6 +708,7 @@ PLUGIN_MATERIAL_SKIN_ARTIST_FILTER_ALL_TRACKS
 	IT	Mostrare tutti i brani dell'album
 	FR	Afficher tous les morceaux de l'album
 	NL	Toon alle nummers van het album
+	SK	Zobraziť všetky skladby albumu
 	ZH_CN	显示专辑所有曲目
 	HU	Az album összes zeneszámlát mutassa
 	SV	Visa alla spår från albumet
@@ -672,6 +722,7 @@ PLUGIN_MATERIAL_SKIN_RELEASE_TYPE_ORDER
 	IT	Ordine delle release
 	FR	Ordre des types de sorties
 	NL	Releasetype volgorde
+	SK	Poradie typov vydania
 	ZH_CN	发行类型顺序
 	HU	Kiadás típus sorrend
 	SV	Ordning av utgåvetyper
@@ -685,6 +736,7 @@ PLUGIN_MATERIAL_SKIN_RELEASE_TYPE_ORDER_DESC
 	IT	Specificare l'ordine in cui mostrare i tipi di release (lista separata da virgole dei tipi di release) - Es. "Album, EP, Single"
 	FR	Spécifier l'ordre d'affichage des types de sorties (par une liste de types de sorties séparés par des virgules) - par ex. "Album, EP, Single"
 	NL	Bepaal de volgorde hoe releasetypes worden getoond (dit is een door komma's gescheiden lijst van releasetypes) - bijv. "Album, EP, Single."
+	SK	Zadajte poradie, v akom sa majú zobrazovať typy vydania (ide o zoznam názvov typov vydania oddelených čiarkami) – napr. "Album, EP, Single"
 	ZH_CN	指定显示发行类型的顺序（以逗号分隔的发布类型名称列表） - 例如 “专辑、EP、单曲”
 	HU	Adja meg a kiadási típusok megjelenítéséhez a sorrendet (a vesszővel elválasztott listában a kiadás típusneveivel) - pl. "Album, EP, Single"
 	SV	Bestäm i vilken ordning utgåvetyper skall visas (en komma-separerad lista av utgåvetyper) - t.ex. "Album, EP, Single"
@@ -698,6 +750,7 @@ PLUGIN_MATERIAL_SKIN_GENRE_IMAGES
 	IT	Immagini generi
 	FR	Images des genres
 	NL	Genre afbeeldingen
+	SK	Obrázky žánrov
 	ZH_CN	流派图像
 	HU	Műfaj képek
 	SV	Genrebilder
@@ -711,6 +764,7 @@ PLUGIN_MATERIAL_SKIN_GENRE_IMAGES_DESC
 	IT	Mostrare immagini nella lista dei generi. Questo richiede che vengano create immagini JPEG 600x600 in una sottocartella "material-skin/genres" della cartella delle preferenze di Lyrion. I nomi delle immagini devono essere lettere e numeri minuscoli, senza altri caratteri. Es. "R&B" come "rb.jpg", "Folk/Rock" come "folkrock.jpg"
 	FR	Afficher des images dans la liste des genres. Cela nécessite de créer des images JPEG 600x600 dans un sous-dossier "material-skin/genres" du dossier des préférences de Lyrion. Les noms des fichiers doivent être constitués uniquement de lettres minuscules ou de chiffres. Par exemple : "R&B" devient "rb.jpg", "Folk/Rock" devient "folkrock.jpg".
 	NL	Toon afbeeldingen bij het weergeven van genres. Dit vereist JPEG afbeeldingen van 600x600 pixels in de submap 'material-skin/genres' van de voorkeurenmap van jouw Lyrion. Genre afbeeldingen dienen allemaal uit kleine letters of cijfers te bestaan ​​en mogen geen andere tekens bevatten. Bijv. "R&B" is "rb.jpg", "Folk/Rock" is "folkrock.jpg".
+	SK	Zobrazovať obrázky pri výpise žánrov. Vyžaduje to vytvorenie obrázkov JPEG s rozmermi 600x600 v podpriečinku "material-skin/genres" priečinka nastavení vášho Lyrionu. Názvy obrázkov žánrov majú obsahovať len malé písmená alebo číslice, všetky ostatné znaky sa odstránia, napr. "R&B" je "rb.jpg", "Folk/Rock" je "folkrock.jpg".
 	ZH_CN	列出流派时显示图像。这需要在Lyrion Preferences文件夹的“material-skin/genres”子文件夹中创建 600x600 分辨率的JPEG图像。流派图像应全部为小写字母或数字，并删除所有其它类型字符。例如 “R&B”为“rb.jpg”，“folk/rock”为“folkrock.jpg”。
 	HU	Kép megjelenítése a műfajok felsorolásakor. Ehhez 600x600 JPEG kép létrehozása szükséges az Lyrion Preferenciák mappájának "materialskin/genres" almappáján. A műfajképeknek mindegyiknek kisbetűnek vagy számnak kell lennie, az összes többi karakter eltávolításával. például. Az "R&B" "RB.JPG", a "Folk/Rock" a "Folkrock.jpg".
 	SV	Visa bilder när du listar genrer. För detta måste 600x600 stora JPEG bilder skapas i en undermapp material-skin/genres i Lyrions inställningsmapp. Filnamnen kan bara använda små bokstäver eller siffror ([a-z0-9]) alla andra tecken i ett genrenamn tas bort, t.ex. för R&B -> rb.jpg, Folk/Rock -> folkrock.jpg.
@@ -724,6 +778,7 @@ PLUGIN_MATERIAL_SKIN_TOUCH_LINKS
 	IT	Collegamenti delle voci su dispositivi touch
 	FR	Hyperliens sur les écrans tactiles
 	NL	Hyperlinks op apparaten met een touchscreen
+	SK	Odkazy položiek na dotykových zariadeniach
 	ZH_CN	触摸设备上的项目链接
 	HU	Linkek az érintőképernyős eszközökön
 	SV	Länkar på apparater med touchskärmar.
@@ -737,6 +792,7 @@ PLUGIN_MATERIAL_SKIN_TOUCH_LINKS_DESC
 	IT	Rendere le voci artista, album, compositore e simili come link sui dispositivi touch (es. smartphone e tablet).
 	FR	Créer des liens hypertextes sur les éléments de type artiste, album, compositeur, etc. sur les appareils tactiles (smartphones ou tablettes). 
 	NL	Maak artiesten, albums, componisten, etc. items waar je op kan klikken op apparaten met een touchscreen (bijv. tablets en mobiele telefoons).
+	SK	Na dotykových zariadeniach (napr. mobilných telefónoch) zmeniť textové položky ako interpret, album, skladateľ atď. na klikateľné odkazy.
 	ZH_CN	将艺术家、专辑、作曲家等文本项在触摸设备（例如手机）上转换成可点击的链接。
 	HU	Legyen az előadóhoz, albumhoz, zeneszerzőhöz stb szöveges elemű kattintható link az érintőképes eszközökön (például mobiltelefonok).
 	SV	Gör textsträngar för artist, kompositör etc. till länkar på apparater med touchskärmar.
@@ -750,6 +806,7 @@ PLUGIN_MATERIAL_SKIN_YEAR_IN_SUB
 	IT	Mostrare l'anno nel sottotitolo dell'album
 	FR	Afficher l'année sous l'album
 	NL	Toon jaar onder het album
+	SK	Zobraziť rok v podnázve albumu
 	ZH_CN	在专辑副标题中显示年份
 	HU	Jelenjen meg az év az album feliratában
 	SV	Visa året i albumundertitel.
@@ -763,6 +820,7 @@ PLUGIN_MATERIAL_SKIN_YEAR_IN_SUB_DESC
 	IT	Durante lo scorrimento degli album mostrare l'anno nel sottotitolo, a meno che non venga mostrato anche l'artista (in tal caso l'anno viene mostrato tra parentesi dopo il nome dell'album)
 	FR	Lors du parcours des albums, afficher l'année sous le nom de l'album si l'emplacement n'est pas déjà occupé par le nom de l'artiste (auquel cas l'année est affichée, entre parenthèses, après le nom de l'album).
 	NL	Bij het bladeren door albums wordt het jaar onder het album weergegeven, behalve als artiest ook wordt weergegeven. Dan wordt het jaar achter het album weergegeven.
+	SK	Pri prehliadaní albumov zobraziť rok v podnázve, ak sa nezobrazuje aj interpret (v takom prípade sa rok zobrazí v zátvorke za názvom albumu)
 	ZH_CN	浏览专辑时，在副标题中显示年份，除非还显示艺术家（在这种情况下，年份显示在专辑名称后面的括号中）
 	HU	Az albumok böngészésekor a feliratban jelenjen meg, kivéve, ha az előadót is megmutatja (ebben az esetben a zárójelben, az album neve után jelenik meg)
 	SV	Vid bläddring av album, visa året i undertiteln såvida inte även artisten visas (då visas nämligen året inom parantes efter albumets namn)
@@ -776,6 +834,7 @@ PLUGIN_MATERIAL_SKIN_PLAY_SHUFFLE
 	IT	Azione "Riproduzione casuale"
 	FR	Action "Mélanger et jouer"
 	NL	Shuffle modus toevoegen
+	SK	Akcia Prehrať náhodne
 	ZH_CN	随机播放动作
 	HU	Átfedő lejátszás
 	SV	Blanda spellistan
@@ -789,6 +848,7 @@ PLUGIN_MATERIAL_SKIN_PLAY_SHUFFLE_DESC
 	IT	Aggiungere l'azione per avviare la riproduzione di album o playlist in modalità casuale. Se attivata e la riproduzione casuale viene utilizzata, il dispositivo di riproduzione verrà impostato per mettere in ordina casuale i brani prima di riprodurli. Allo stesso modo se attivato e viene utilizzato "Riproduci ora" la riproduzione casuale verrà disabilitata prima che i brani vengano riprodotti. Notare che la modalità di riproduzione causale del dispositivo non viene ripristinata dopo la cancellazione della coda.
 	FR	Ajouter une action "Mélanger et jouer" pour lire les albums ou les listes de lecture en mode aléatoire. Lorsque cette action est activée et utilisée, la platine sera configurée pour "mélanger les morceaux" avant leur lecture. Par ailleurs, si cette action est activée et que "Jouer maintenant" est utilisé, la lecture aléatoire sera désactivée avant la lecture.
 	NL	Voeg actie toe om albums of afspeellijsten in shuffle modus af te spelen. Wanneer dit is ingeschakeld en 'Shuffle modus' wordt gebruikt, wordt de speler ingesteld op shuffle voordat de nummers worden afgespeeld. Als dit is ingeschakeld en 'Speel Nu' wordt gebruikt, wordt shuffle uitgeschakeld voordat de nummers worden afgespeeld. Houd er rekening mee dat de shuffle modus niet wordt teruggezet als de afspeellijst leeg is. 
+	SK	Pridať akciu na spustenie albumov alebo zoznamov skladieb v náhodnom poradí. Ak je táto možnosť zapnutá a použije sa „Prehrať náhodne“, prehrávač sa pred prehrávaním položiek prepne na „náhodné poradie skladieb“. Podobne, ak je táto možnosť zapnutá a použije sa „Prehrať teraz“, náhodné poradie sa pred prehrávaním položiek vypne.
 	ZH_CN	添加专辑或播放列表并开启随机播放模式。启用此功能并使用“随机播放”时，播放器将在播放项目之前设置为“随机播放曲目”。同样，如果启用此选项并使用“立即播放”，则在播放项目之前禁用随机播放。请注意，播放队列被清除后，播放器的随机播放模式不会恢复。
 	HU	Adjon hozzá akciót az albumok vagy lejátszási listák indításához shuffled módban. Amikor ez engedélyezve van, és a „Play Shuffled” -et használják, a lejátszót a tételek lejátszása előtt „Shuffle pályákra” állítják be. Hasonlóképpen, ha ez engedélyezve van, és a 'Play Now' használata, akkor a Shuffle le van tiltva az elemek lejátszása előtt. Felhívjuk figyelmét, hogy a lejátszó vékony üzemmódját a sor törlése után nem térítik vissza, stb.
 	SV	När den här funktionen är aktiverad läggs ett val "Blanda spellistan" till för att starta uppspelning. När "Blanda spellistan" används, ställs spelaren in så att spåren blandas före uppspelning påbörjas. När funktionen är aktiverad och "Spela nu" väljs blandas spellistan inte. Observera att spelarens inställning inte återställs när spellistan är klar.
@@ -802,6 +862,7 @@ PLUGIN_MATERIAL_SKIN_LOAD_DEFAULT_GENRES_DESC
 	IT	Queste liste dei generi musicali sono salvate nei file di configurazione e non saranno aggiornate automaticamente se viene modificata la lingua. E' posibile utilizzare il bottone sotto "Imposta i generi ai default" per reimmpostare ogni lista ai valori predefiniti della lingua corrente.
 	FR	Ces listes de genres sont enregistrées dans votre fichier de paramètres et ne seront pas automatiquement mises à jour si vous changez de langue. Vous pouvez utiliser le bouton "Restaurer les genres par défaut" (ci-dessous) pour réinitialiser chaque liste aux valeurs par défaut, traduites dans la langue actuelle.
 	NL	Deze genres worden opgeslagen in jouw instellingen en worden niet automatisch bijgewerkt als je van taal verandert. Je kan de knop "Herstel standaard genres" (hieronder) gebruiken om elke lijst terug te zetten naar de standaardwaarden, vertaald in de huidige taal.
+	SK	Tieto zoznamy žánrov sa ukladajú do vášho súboru nastavení a pri zmene jazyka sa automaticky neaktualizujú. Tlačidlom „Obnoviť predvolené žánre“ (nižšie) môžete každý zoznam obnoviť na predvolené hodnoty preložené do aktuálneho jazyka.
 	ZH_CN	这些流派列表保存在您的设置文件中，且不会随着您更改语言自动更新。您可以使用“将流派设为默认值”按钮（如下）将每个列表重置为默认值（翻译成当前语言）。
 	HU	Ezeket a műfajlistákat a beállítások fájljába menti, és nem frissíti automatikusan, ha a nyelvet megváltoztatja. Használhatja a "Műfajok beállítása alapértelmezett" gombot (alább), hogy az egyes listákat az alapértelmezett értékekre állítsa vissza, az aktuális nyelvre lefordítva.
 	SV	Dessa genrelistor sparas i dina inställningar och ändras inte automatiskt om språkinställningen ändras. Du kan använda "Återställ genrer till standard" knappen här nedanför för att återställa varje lista till standardlistan för det aktuellt valda språket.
@@ -815,6 +876,7 @@ PLUGIN_MATERIAL_SKIN_LOAD_DEFAULT_GENRES
 	IT	Imposta generi ai valori predefiniti
 	FR	Restaurer les genres par défaut
 	NL	Herstel standaard genres
+	SK	Obnoviť predvolené žánre
 	ZH_CN	将流派设为默认值
 	HU	Alapértelmezett műfajok beállítása
 	SV	Återställ genrer till standard
@@ -827,6 +889,7 @@ PLUGIN_MATERIAL_COMBINE_APPS_AND_RADIO
 	ES	Combinar 'Aplicaciones' y 'Radio'
 	FR	Combiner "Applications" et "Radio"
 	NL	Combineer 'Applicaties' en 'Radio'
+	SK	Zlúčiť „Aplikácie“ a „Rádio“
 	ZH_CN	合并“程序”和“电台”
 	HU	'Apps' és 'Radio' összekapcsolása
 	SV	Kombinera 'Appar' och 'Radio'
@@ -839,6 +902,7 @@ PLUGIN_MATERIAL_COMBINE_APPS_AND_RADIO_DESC
 	DA	Læg 'Apps' og 'Radio' menuerne sammen til en 'Apps' menu, med en 'TuneIn' app for 'Radio' (hvis det er aktiveret).
 	FR	Fusionner les menus "Applications" et "Radio" en un seul menu "Applications" dans lequel est ajoutée une application "TuneIn" regroupant les éléments associés au plugin "Radio" (si ce plugin est activé).
 	NL	Combineer de 'Applicaties' en 'Radio' in een enkel 'Applicaties' menu, waarbij de 'TuneIn' applicatie, indien ingeschakeld, wordt gebruikt als vervanging voor de 'Radio' applicatie.
+	SK	Zlúčiť ponuky „Aplikácie“ a „Rádio“ do jednej ponuky „Aplikácie“, do ktorej sa pre „Rádio“ pridá aplikácia „TuneIn“ (ak je zapnutá).
 	ZH_CN	将“程序”和“电台”菜单合并成单个“程序”菜单。“电台”作为“TuneIn”程序添加到合并后的菜单里（如果已启用）。
 	HU	Kapcsolja össze az 'Apps' és a 'Radio' menüket egyetlen 'Apps' menübe, a 'Radio' (ha engedélyezve) hozzáadott 'Tunein' alkalmazással.
 	SV	Slå ihop 'Appar' och 'Radio' menyerna till en 'Appar' meny med en 'TuneIn' app för 'Radio' (om 'TuneIn' är aktiverad).
@@ -851,6 +915,7 @@ PLUGIN_MATERIAL_SKIN_USE_DEFAULT_FOR_SETTINGS
 	FR	Utiliser le thème "Défaut" du serveur pour son paramétrage
 	NL	Gebruik 'Standaard' skin voor server instellingen
 	HU	Használja az „Alapértelmezett” felületet a szerverbeállításokhoz
+	SK	Na nastavenia servera použiť vzhľad „Predvolený“
 	ZH_CN	使用“默认”主题的服务器设置页面
 	SV	Använd "Default" skin för serverinställningarna
 
@@ -862,6 +927,7 @@ PLUGIN_MATERIAL_SKIN_USE_DEFAULT_FOR_SETTINGS_DEC
 	FR	Pour l'affichage des paramètres du serveur, utiliser l'interface du thème "Défaut" au lieu d'une interface adaptée à l'écran, basée sur le thème "Classic". Ce ne sera possible que si la fenêtre est suffisamment grande.
 	NL	Kies welke skin wordt getoond voor de server instellingen. Indien de 'Standaard' skin wordt gekozen, werkt deze alleen als het scherm groot genoeg is.
 	HU	A szerverbeállítások megjelenítésekor az „Alapértelmezett” felület oldalait használja, és ne a „Classic” felületből származó új-témájú oldalakat. Ez csak akkor használható, ha az ablak elég nagy.
+	SK	Pri zobrazení nastavení servera použiť stránky zo vzhľadu „Predvolený“ namiesto upravených stránok zo vzhľadu „Klasické“. Použije sa len vtedy, ak je okno dostatočne veľké.
 	ZH_CN	在显示服务器设置时，使用“默认”主题中的页面，而非基于“经典”主题修改的主题（例如Material Skin）页面。此设置仅在窗口足够大时可用。
 	SV	Använd 'Default" skin när serverinställningar visas och inte omarbetade sidor från 'Classic' skin. Detta används bara när fönstret är tillräckligt stort.
 
@@ -873,6 +939,7 @@ PLUGIN_MATERIAL_SKIN_USE_DEFAULT_FOR_SETTINGS_EMBEDDED
 	FR	Oui (intégré)
 	NL	Ja (ingebed)
 	HU	Igen (beágyazott)
+	SK	Áno (vložené)
 	ZH_CN	是（嵌入页面）
 	SV	Ja (i samma tab)
 
@@ -884,6 +951,7 @@ PLUGIN_MATERIAL_SKIN_USE_DEFAULT_FOR_SETTINGS_NEW_TAB
 	FR	Oui (nouvel onglet/fenêtre)
 	NL	Ja (nieuw tabblad)
 	HU	Igen (új lap/ablak)
+	SK	Áno (nová karta/okno)
 	ZH_CN	是（新建窗口）
 	SV	Ja (i en ny tab)
 
@@ -895,6 +963,7 @@ PLUGIN_MATERIAL_SKIN_USE_GROUPING
 	FR	Regrouper les morceaux des albums multidisques
 	NL	Groepeer nummers op multi-disc albums 
 	HU	Csoportosítsa az album számait
+	SK	Zoskupiť skladby albumu
 	ZH_CN	专辑曲目分组
 	SV	Gruppera albumspår
 
@@ -906,6 +975,7 @@ PLUGIN_MATERIAL_SKIN_USE_GROUPING_DESC
 	FR	Choisir le type de regroupement à privilégier lorsque les albums multidisques contiennent des tags WORK (œuvre) ou GROUPING (regroupement / interprétation d'une œuvre).
 	HU	Ha egy album egyszerre többlemezes és tartalmaz munka- és/vagy csoportosítási címkéket, melyik csoportosítás élvezzen elsőbbséget az alcímek generálásakor?
 	NL	Wanneer een album zowel uit meerdere cd's bestaat en WORK en/of GROUPING tags bevat, welke gegevens moeten dan de voorkeur krijgen bij het genereren van onderverdelingen?
+	SK	Ak má album viac diskov a zároveň obsahuje tagy diela a/alebo zoskupenia, ktoré zoskupenie má mať prednosť pri vytváraní podnadpisov?
 	ZH_CN	当一个专辑既包含多张光盘又包含作品和/或分组标签时，在生成副标题时应优先选择哪种分组？
 	SV	Om ett album både består av flera diskar och innehåller verk- och/eller grupperingstaggar, vilken sorts grupperingstyp skall då föredras när undertitlar skapas?
 
@@ -917,6 +987,7 @@ PLUGIN_MATERIAL_SKIN_PREFER_DISC_GROUPS
 	FR	Préférer le numéro de disque et le sous-titre du disque
 	HU	Lemezszám/lemezfelirat előnyben részesítése
 	NL	Prefereer disc nummer/disc titel
+	SK	Uprednostniť číslo disku/podnázov disku
 	ZH_CN	首选光盘编号/光盘子标题
 	SV	Föredra disk nummer / disktitel
 
@@ -928,6 +999,7 @@ PLUGIN_MATERIAL_SKIN_PREFER_WORK_GROUPING_GROUPS
 	FR	Préférer les tags WORK et GROUPING
 	HU	A munka és a csoportosítás előnyben részesítése
 	NL	Prefereer de gegevens in de WORK en GROUPING tags
+	SK	Uprednostniť dielo a zoskupenie
 	ZH_CN	首选作品和分组
 	SV	Föredra verk (WORK) och gruppering (GROUPING).
 
@@ -939,6 +1011,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_WORKS_IN_ARTIST_ALBUM_LIST
 	FR	Afficher les œuvres des artistes
 	NL	Toon artiest composities
 	HU	Mutassa a művész munkáit
+	SK	Zobraziť diela interpreta
 	ZH_CN	显示艺术家作品
 	SV	Visa artistens verk
 
@@ -950,6 +1023,7 @@ PLUGIN_MATERIAL_SKIN_SHOW_WORKS_IN_ARTIST_ALBUM_LIST_DESC
 	FR	Inclure les œuvres d'un artiste dans la liste des albums de l'artiste.
 	NL	Toon lijst van composities bij de lijst van de releases van de artiest. 
 	HU	Egy művész munkáinak listájának megjelenítése az előadó kiadványainak felsorolásakor
+	SK	Pri výpise vydaní interpreta zobraziť zoznam jeho diel.
 	ZH_CN	列出艺术家发行版时列出艺术家的作品
 	SV	Visa en lista med artistens verk, när artistens utgåvor listas.
 
@@ -960,6 +1034,7 @@ PLUGIN_MATERIAL_SKIN_PLAYLIST_IMAGES
 	ES	Imágenes de listas de reproducción
 	FR	Images des listes de lecture
 	NL	Afspeellijst afbeeldingen
+	SK	Obrázky zoznamov skladieb
 	ZH_CN	播放列表图像
 	SV	Spellistebilder
 
@@ -970,6 +1045,7 @@ PLUGIN_MATERIAL_SKIN_PLAYLIST_IMAGES_DESC
 	ES	Mostrar imágenes al listar listas de reproducción. Esto (opcionalmente) requiere crear imágenes JPEG de 600x600 dentro de una subcarpeta "material-skin/playlists" en la carpeta de preferencias de su Lyrion. Los nombres de las imágenes de listas de reproducción deben ser solo letras minúsculas o números, eliminando todos los demás caracteres. ej. "R&B" es "rb.jpg", "Folk/Rock" es "folkrock.jpg". Si no se encuentra ninguna imagen, se usa la primera imagen válida de la lista de pistas de la lista de reproducción. Note, sin embargo, que esto (usar una imagen de pista) puede tener un efecto en la velocidad de navegación de listas de reproducción (ya que cada lista de reproducción necesitará ser consultada por su lista de pistas, etc).
 	FR	Utiliser des images lors de l'affichage des listes de lecture. Cette fonctionnalité (facultative) nécessite la création d'images JPEG 600x600 dans un sous-dossier "material-skin/playlists" du dossier des préférences de Lyrion. Les noms des fichiers doivent être constitués uniquement de lettres minuscules ou de chiffres. Par exemple : "R&B" devient "rb.jpg", "Folk/Rock" devient "folkrock.jpg". Si aucune image n'est trouvée, la première pochette des morceaux de la liste de lecture est utilisée. Cela peut impacter la vitesse de parcours des listes de lecture car chaque liste de lecture devra être interrogée pour connaître sa liste de morceaux.
 	NL	Afbeeldingen tonen bij het weergeven van afspeellijsten. Hiervoor kan je 600x600 JPEG-afbeeldingen aanmaken in de submap "material-skin/playlists" van jouw voorkeurenmap van Lyrion. Afbeeldingen in afspeellijsten moeten allemaal uit kleine letters of cijfers bestaan. Alle andere tekens moeten worden verwijderd. bijv. "R&B" is "rb.jpg", "Folk/Rock" is "folkrock.jpg". Als er geen afbeelding wordt gevonden, wordt de eerstvolgende gevonden afbeelding van de nummers in de afspeellijst gebruikt. Houd er echter rekening mee dat dit (het gebruik van een afbeelding van een nummer) effect kan hebben op de snelheid waarmee je door de afspeellijst bladert (aangezien voor elke afspeellijst de bijbehorende lijst met nummers moet worden opgevraagd, enz.).
+	SK	Zobrazovať obrázky pri výpise zoznamov skladieb. Vyžaduje to (voliteľne) vytvorenie obrázkov JPEG s rozmermi 600x600 v podpriečinku "material-skin/playlists" priečinka nastavení vášho Lyrionu. Názvy obrázkov zoznamov skladieb majú obsahovať len malé písmená alebo číslice, všetky ostatné znaky sa odstránia, napr. "R&B" je "rb.jpg", "Folk/Rock" je "folkrock.jpg". Ak sa obrázok nenájde, použije sa prvý platný obrázok zo skladieb zoznamu. Upozorňujeme však, že to (použitie obrázka skladby) môže spomaliť prehliadanie zoznamov skladieb (keďže pri každom zozname skladieb bude potrebné načítať jeho skladby atď.).
 	ZH_CN	列出播放列表时显示图像。这（可选）需要在LMS首选项文件夹的“material-skin/playlists”子文件夹中创建600x600的JPEG图像。播放列表图像文件名应全部为小写字母或数字，并删除所有其他字符。例如，“R&B”是“rb.jpg”，“Folk/Rock”是“folkrock.jpg”。如果没有找到图像，则使用播放列表曲目列表中的第一个有效图像。但是请注意，这（使用曲目图像）可能会对播放列表浏览速度产生影响（因为需要查询每个播放列表的曲目列表等）。
 	SV	Visa bilder när du listar spellistor. För detta måste 600x600 stora JPEG bilder skapas i en undermapp material-skin/playlists i Lyrions inställningsmapp. Filnamnen kan bara använda små bokstäver eller siffror ([a-z0-9]) alla andra tecken i ett namn skall tas bort, t.ex. för R&B -> rb.jpg, Folk/Rock -> folkrock.jpg. Om ingen bild hittas används den första giltiga bilden från spellistan. Observera att om du använder spellistebilder kan bläddringshastigheten av spellistor påverkas.
 
@@ -980,6 +1056,7 @@ PLUGIN_MATERIAL_SKIN_QT_MOVE_ERROR
 	ES	No se puede mover la cola a un reproductor con el que ya está sincronizada.
 	FR	Impossible de déplacer une liste de lecture vers une platine déjà synchronisée.
 	NL	Het is niet mogelijk om de afspeellijst te verplaatsen naar een muziekspeler die al gesynchroniseerd is. 
+	SK	Poradie prehrávania nemožno presunúť do prehrávača, s ktorým je už synchronizované.
 	ZH_CN	不能将队列移动到已与之同步的播放器。
 	SV	Spelkön kan inte flyttas till en spelare som den nuvarande spelaren redan är synkroniserad med.
 
@@ -990,6 +1067,7 @@ PLUGIN_MATERIAL_SKIN_QT_COPY_ERROR
 	ES	No se puede copiar la cola a un reproductor con el que ya está sincronizada.
 	FR	Impossible de copier une liste de lecture vers une platine déjà synchronisée.
 	NL	Het is niet mogelijk om de afspeellijst te kopiëren naar een muziekspeler die al gesynchroniseerd is. 
+	SK	Poradie prehrávania nemožno skopírovať do prehrávača, s ktorým je už synchronizované.
 	ZH_CN	不能将队列复制到已与之同步的播放器。
 	SV	Spelkön kan inte kopieras till en spelare som den nuvarande spelaren redan är synkroniserad med.
 
@@ -1000,6 +1078,7 @@ PLUGIN_MATERIAL_SKIN_QT_SWAP_ERROR
 	ES	No se puede intercambiar la cola con un reproductor con el que ya está sincronizada.
 	FR	Impossible d'échanger une liste de lecture avec une platine déjà synchronisée.
 	NL	Het is niet mogelijk om de afspeellijst te wisselen met een muziekspeler die al gesynchroniseerd is. 
+	SK	Poradie prehrávania nemožno vymeniť s prehrávačom, s ktorým je už synchronizované.
 	ZH_CN	不能和已与之同步的播放器交换队列。
 	SV	Spelkön kan inte bytas med en spelare som den nuvarande spelaren redan är synkroniserad med.
 
@@ -1008,6 +1087,7 @@ PLUGIN_MATERIAL_SKIN_SET_PLAYER_LIB
 	EN	Set player's library
 	FR	Modifier la bibliothèque de la platine
 	NL	Muziekbibliotheek gebruik van muziekspelers
+	SK	Nastaviť knižnicu prehrávača
 	SV	Välj spelarens musikbibliotek
 
 PLUGIN_MATERIAL_SKIN_SET_PLAYER_LIB_DESC
@@ -1015,4 +1095,5 @@ PLUGIN_MATERIAL_SKIN_SET_PLAYER_LIB_DESC
 	EN	When adding track's to an empty player queue first set player's library to match that currently browsing with. When clearing queue reset player's library to its previous setting.
 	FR	Lors de l'ajout de morceaux à une liste de lecture vide d'une platine, configurer d'abord la bibliothèque de la platine pour qu'elle corresponde à celle actuellement consultée. Lors de la suppression de la liste de lecture, rétablir la bibliothèque de la platine à sa configuration précédente.
 	NL	Wanneer je nummers toevoegt aan een lege wachtrij, stel dan eerst de muziekbibliotheek van de muziekspeler in op de bibliotheek waarmee hij momenteel aan het browsen is. Wanneer je de wachtrij leegt, wordt de muziekbibliotheek van de muziekspeler teruggezet naar de vorige instellingen.
+	SK	Pri pridávaní skladieb do prázdneho poradia prehrávania najprv nastaviť knižnicu prehrávača podľa práve prehliadanej knižnice. Pri vymazaní poradia prehrávania obnoviť predchádzajúce nastavenie knižnice prehrávača.
 	SV	När du lägger till spår i en tom uppspelningskö, ställ först in spelarens bibliotek så att det matchar det du för närvarande bläddrar i. När kön rensas, återställ spelarens bibliotek till dess tidigare inställning.

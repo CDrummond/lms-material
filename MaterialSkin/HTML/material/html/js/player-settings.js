@@ -266,7 +266,7 @@ Vue.component('lms-player-settings', {
   </v-card>
  </v-dialog>
 
- <v-menu v-model="playerMenu.show" :position-x="playerMenu.x" :position-y="10" style="z-index:1000">
+ <v-menu v-model="playerMenu.show" :position-x="playerMenu.x" :position-y="queryParams.topPad+6" style="z-index:1000">
   <v-list>
    <template v-for="(player, index) in players">
     <v-list-tile @click="setPlayer(player)" :disabled="player.id==playerId" v-bind:class="{'active-player':player.id==playerId}">
@@ -932,7 +932,11 @@ Vue.component('lms-player-settings', {
             }
         },
         openPlayerMenu(event) {
-            this.playerMenu={show:true, x:event.clientX};
+            if (this.playerMenu.show) {
+                this.playerMenu.show = false;
+            } else {
+                this.playerMenu={show:true, x:event.clientX};
+            }
         },
         setPlayer(player) {
             if (player.id==this.playerId) {

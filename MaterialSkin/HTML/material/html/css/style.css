@@ -1540,7 +1540,7 @@ div.v-subheader {
 }
 
 .v-menu__content {
- max-height:calc(var(--100vh) - var(--std-font-size));
+ max-height:calc(var(--100vh) - (var(--std-font-size) + var(--top-pad) + var(--bottom-pad) + 8px));
  white-space:nowrap;
  overflow:hidden;
  text-overflow:ellipsis;

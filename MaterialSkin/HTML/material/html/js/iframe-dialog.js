@@ -792,7 +792,7 @@ Vue.component('lms-iframe-dialog', {
    </v-card-text>
   </v-card>
  </v-dialog>
- <v-menu v-model="choiceMenu.show" :position-x="choiceMenu.x" :position-y="10" style="z-index:1000">
+ <v-menu v-model="choiceMenu.show" :position-x="choiceMenu.x" :position-y="queryParams.topPad+6" style="z-index:1000">
   <v-list>
    <template v-for="(player, index) in players">
     <v-list-tile role="menuitem" @click="setPlayer(player)" :disabled="player.id==playerId" v-bind:class="{'active-player':player.id==playerId}">
@@ -1151,7 +1151,11 @@ Vue.component('lms-iframe-dialog', {
             performCustomAction(action, player);
         },
         openChoiceMenu(event) {
-            this.choiceMenu={show:true, x:event.clientX};
+            if (this.choiceMenu.show) {
+                this.choiceMenu.show = false;
+            } else {
+                this.choiceMenu={show:true, x:event.clientX};
+            }
         },
         setPlayer(player) {
             if (player.id==this.playerId) {

@@ -525,6 +525,8 @@ sub initOthers {
     }
 }
 
+# A row with "hidden" set is only listed in the home screen settings while it is shown: it is meant to be added from
+# the plugin's own item, which names it in a "home-extra" action (see browse-resp.js).
 sub registerHomeExtra {
     my ($class, $id, $args) = @_;
 
@@ -599,7 +601,8 @@ sub getHomeExtra3rdPartyItems {
             title       => Slim::Utils::Strings::getString($item->{title}),
             subtitle    => Slim::Utils::Strings::getString($item->{subtitle}),
             icon        => $item->{icon},
-            needsPlayer => $item->{needsPlayer}
+            needsPlayer => $item->{needsPlayer},
+            hidden      => $item->{hidden} ? 1 : 0
         }
     } keys %$HOME_EXTRAS ]));
 }

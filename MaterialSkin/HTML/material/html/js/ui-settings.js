@@ -1128,7 +1128,12 @@ Vue.component('lms-ui-settings', {
             for (let i=0, len=keys.length; i<len; ++i) {
                 let key = keys[i];
                 let val = this.detailedHomeValues[key];
-                items.push({id:key, title:val.title, subtitle:val.subtitle, icon:val.icon, svg:val.svg, checked:this.detailedHomeItems.indexOf(key)>=0});
+                let checked = this.detailedHomeItems.indexOf(key)>=0;
+                // A plugin's "hidden" row is added from its own item, so only list it while it is shown
+                if (val.hidden && !checked) {
+                    continue;
+                }
+                items.push({id:key, title:val.title, subtitle:val.subtitle, icon:val.icon, svg:val.svg, checked:checked});
             }
             items.sort((a, b) => {
                 let at = a.id.split("_")[0];

@@ -836,6 +836,10 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                     i.addAction = undefined;
                 }
                 i.emblem = getEmblem(i.extid);
+                // For items in home screen scrolled lists we may hav the same id, so need to make unique
+                if (undefined!=options && undefined!=options.homeScreenIdMod && undefined!=i.id) {
+                    i.id = uniqueId(i.id, options.homeScreenIdMod+idx);
+                }
                 if (i.isListItemInMenu) {
                     resp.actionItems.push(i);
                 } else {
@@ -2656,6 +2660,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         new_data.result['count']=obj['count'];
                         new_data.result['offset']=obj['offset'];
                     }
+                    opts.homeScreenIdMod = s*1000;
                     let newResp = parseBrowseResp(new_data, parent, opts, undefined);
                     if (ismore) {
                         if (newResp.items.length>0) {

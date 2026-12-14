@@ -1,3 +1,7 @@
+6.5.3
+-----
+1. Fix 'Show image' invoked from scrolled lists.
+
 6.5.2
 -----
 1. Check consistency of list of scrolled home screen items when open

@@ -612,6 +612,11 @@ const store = new Vuex.Store({
         setUiSettings(state, val) {
             updateUiSettings(state, val);
         },
+        // Unlike setUiSettings, this keeps the current view: the home screen reads its rows when shown next.
+        setDetailedHomeItems(state, val) {
+            state.detailedHomeItems = checkHomeItems(val);
+            setLocalStorageVal('detailedHomeItems', JSON.stringify(state.detailedHomeItems));
+        },
         setLang(state, val) {
             updateLang(state, val);
         },

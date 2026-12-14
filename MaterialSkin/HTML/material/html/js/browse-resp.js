@@ -702,6 +702,18 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                     i.menu.push(SHOW_IMAGE_ACTION);
                 }
 
+                // A plugin can name one of its home screen rows (see registerHomeExtra in Plugin.pm) in an
+                // item's "home-extra" action, e.g. TIDAL's Featured > Recommended > Albums: the item's menu
+                // then adds that row to the home screen, or removes it (see browseItemMenu).
+                if (i.actions && i.actions['home-extra'] && i.actions['home-extra'].id) {
+                    let extraId = "3rdparty_"+i.actions['home-extra'].id;
+                    if (lmsOptions.home3rdPartyExtraLists.some(e => e.id==extraId)) {
+                        i.homeExtra = extraId;
+                        addedDivider = addDivider(i, addedDivider);
+                        i.menu.push(ADD_HOME_EXTRA_ACTION);
+                    }
+                }
+
                 // Surface custom actions on app/online (streaming) browse items. These arrive
                 // via item_loop (library content uses the *_loop branches) and bypass the
                 // STD_ITEMS action-menu path (online stdItems are >= STD_ITEM_ONLINE_ARTIST, so

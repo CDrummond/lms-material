@@ -1489,6 +1489,8 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
         }
     } else if (act===MORE_LIB_ACTION) {
         view.itemMoreMenu(item);
+    } else if (act===ADD_HOME_EXTRA_ACTION || act===REMOVE_HOME_EXTRA_ACTION) {
+        browseToggleHomeExtra(view, item.homeExtra, act===ADD_HOME_EXTRA_ACTION);
     } else if (act===PIN_ACTION) {
         // If pinning a 'My Music' item, and we have virtual libraries (libraryName is only set if we do), then ask
         // user if we should save the library_id with the pinned item.
@@ -2139,8 +2141,31 @@ function browseItemMenu(view, item, index, event) {
             });
         }
     } else {
+        if (undefined!=item.homeExtra) {
+            browseUpdateHomeExtraAction(view, item);
+        }
         showMenu(view, {show:true, item:item, itemMenu:item.menu, x:event.clientX, y:event.clientY, index:index});
     }
+}
+
+// Offer to add the item's home screen row, or to remove it if it is already shown.
+function browseUpdateHomeExtraAction(view, item) {
+    let shown = view.$store.state.detailedHomeItems.indexOf(item.homeExtra)>=0;
+    for (let m=0, len=item.menu.length; m<len; ++m) {
+        if (ADD_HOME_EXTRA_ACTION==item.menu[m] || REMOVE_HOME_EXTRA_ACTION==item.menu[m]) {
+            item.menu[m] = shown ? REMOVE_HOME_EXTRA_ACTION : ADD_HOME_EXTRA_ACTION;
+        }
+    }
+}
+
+// Show or hide a home screen row, as the switch for it in the settings does, but stay in the current list.
+function browseToggleHomeExtra(view, id, add) {
+    let items = view.$store.state.detailedHomeItems.filter(x => x!=id);
+    if (add) {
+        items.push(id);
+    }
+    view.$store.commit('setDetailedHomeItems', items);
+    bus.$emit('showMessage', add ? i18n("Added to home screen") : i18n("Removed from home screen"));
 }
 
 function browseHeaderAction(view, act, event, ignoreOpenMenus) {

@@ -863,7 +863,7 @@ Vue.component('lms-iframe-dialog', {
             this.browserEntries = 0;
             if (undefined!=subPage && 'server'==this.page) {
                 // Re-opening a page from the address bar, so main page is its history
-                this.history.push(page);
+                this.addToHistory(page);
                 page = subPage;
             }
             setTimeout(function() {this.src = page}.bind(this), 50);
@@ -904,7 +904,7 @@ Vue.component('lms-iframe-dialog', {
                     this.history.pop();
                 }
             } else if (undefined==addToHistory || addToHistory) {
-                this.history.push(undefined==urlToAdd ? this.shownPage() : urlToAdd);
+                this.addToHistory(undefined==urlToAdd ? this.shownPage() : urlToAdd);
             }
             this.navigate(ref);
         }.bind(this));
@@ -1038,7 +1038,7 @@ Vue.component('lms-iframe-dialog', {
                 } else if (!replaced) {
                     if (traversal || (url!=navTarget && prev!=this.current)) {
                         // Browser's forward button, or page changed from within iframe, so add previous page to history
-                        this.history.push(this.current);
+                        this.addToHistory(this.current);
                     }
                     this.browserEntries++;
                 }
@@ -1133,7 +1133,7 @@ Vue.component('lms-iframe-dialog', {
             storeClickOrTouchPos(event);
             if (act.link) {
                 if (act.follow) {
-                    this.history.push(this.shownPage());
+                    this.addToHistory(this.shownPage());
                     this.navigate(act.link);
                 } else {
                     bus.$emit('dlg.open', 'iframe', act.link, act.text, undefined, IFRAME_HOME_CLOSES_DIALOGS);
@@ -1145,6 +1145,11 @@ Vue.component('lms-iframe-dialog', {
                         this.close();
                     }
                 });
+            }
+        },
+        addToHistory(url) {
+            if (this.history.length<1 || this.history[this.history.length-1]!=url) {
+                this.history.push(url);
             }
         },
         doCustomAction(action, player) {

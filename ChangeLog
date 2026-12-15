@@ -2,6 +2,7 @@
 -----
 1. Fix 'Show image' invoked from scrolled lists.
 2. Don't add URL to iframe history if same as last.
+3. Set 'addAction' to undefined for 'header-basic' SlimBrowse items.
 
 6.5.2
 -----

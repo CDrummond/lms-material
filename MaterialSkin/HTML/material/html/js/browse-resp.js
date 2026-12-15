@@ -282,6 +282,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         i.header = true;
                         resp.numHeaders++;
                         i.actions = undefined;
+                        i.addAction = undefined;
                     } else if (i.type=="header-strip") {
                         i.header = true;
                         i.stripHeader = true;

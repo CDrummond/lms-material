@@ -80,6 +80,13 @@ function addDivider(item, addedDivider) {
     return addedDivider;
 }
 
+// LMS marks tracks of a plugin's list with touchToPlay, and those that can't be played with the rest of the list (e.g.
+// radio stations) with touchToPlaySingle.
+function canPlayListFromItem(item) {
+    return undefined!=item.params && undefined!=item.params.touchToPlay && undefined==item.params.touchToPlaySingle &&
+           /\.\d+$/.test(item.params.item_id);
+}
+
 function parseBrowseResp(data, parent, options, cacheKey) {
     // NOTE: If add key to resp, then update addToCache in utils.js
     var resp = {items: [], allTracksItem:undefined, baseActions:[], canUseGrid: false, gridType: GRID_STANDARD, jumplist:[], numAudioItems:0, canDrop:false, itemCustomActions:undefined, extra:undefined, numHeaders:0, currentRoleIds: new Set() };
@@ -346,6 +353,9 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         if (insertAction && !onlyHasGoAction) {
                             i.menu.push(INSERT_ACTION);
                             addedPlayAction = true;
+                        }
+                        if (playAction && canPlayListFromItem(i)) {
+                            i.menu.push(PLAY_PLAYLIST_ACTION);
                         }
                         if (addedPlayAction && !onlyHasGoAction && lmsOptions.playShuffle && (i.type=="artist" || i.type=="album" || i.type=="playlist")) {
                             i.menu.push(PLAY_SHUFFLE_ACTION);

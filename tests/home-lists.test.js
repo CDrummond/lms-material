@@ -101,3 +101,17 @@ test('an album is recognised by the cover its tracks share', () => {
     assert.equal(isAlbum([track('a'), track('b')]), false);
     assert.equal(isAlbum([{ type: 'playlist', image: 'a' }]), false);
 });
+
+test('a row tells where its contents are from', () => {
+    const { context, list } = setup(menu());
+    const origin = row => context.homeRowOrigin(row, { tidal: 'TIDAL' });
+    Object.assign(context, { i18n: s => s, SEPARATOR: ' - ', DETAILED_HOME_STD_PREFIX: 'std_', DETAILED_HOME_EXPLORE: 'std_explore' });
+    assert.equal(origin(context.homeListRows()[0]), 'TIDAL \u203a Featured \u203a Recommended \u203a Albums');
+    list.path = undefined;
+    list.from = ['My Music', 'Artists', 'Somebody'];
+    assert.equal(origin(context.homeListRows()[0]), 'My Music \u203a Artists \u203a Somebody');
+    assert.equal(origin({ id: '3rdparty_mix', app: 'tidal' }), 'TIDAL');
+    assert.equal(origin({ id: '3rdparty_mix' }), '');
+    assert.equal(origin({ id: 'std_new' }), 'My Music');
+    assert.equal(origin({ id: 'std_radios', subtitle: 'From favorites' }), 'From favorites');
+});

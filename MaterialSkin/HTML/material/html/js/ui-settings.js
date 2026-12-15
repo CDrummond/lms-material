@@ -213,24 +213,10 @@ Vue.component('lms-ui-settings', {
     <v-list-tile>
      <v-list-tile-content class="switch-label">
       <v-list-tile-title>{{i18n('Home screen items')}}</v-list-tile-title>
-      <v-list-tile-sub-title>{{i18n("Check the standard items which you wish to appear on the home screen.")}} {{i18n("The order of 'Scrollable list' items can be changed, here, by drag and drop.")}} {{i18n("(NOTE: These lists are only shown when using the grid view. If 'Explore' is not selected, then it will appear as a standard grid at the end. 'Categories' configures the standard items shown in 'Explore'.)")}}</v-list-tile-sub-title>
+      <v-list-tile-sub-title>{{i18n("Check the standard items which you wish to appear on the home screen.")}}</v-list-tile-sub-title>
      <v-list-tile-content/>
     </v-list-tile>
 
-    <div style="padding-left:12px">{{i18n('Scrollable lists')}} <v-btn @click.stop="showDetailedHomeDialog($event)" flat icon class="settings-list-checkbox-action"><v-icon>settings</v-icon></v-btn></div>
-    <div v-if="haveScrollableLists">
-     <v-template v-for="(item, index) in detailedHomeItems">
-      <v-list-tile v-if="detailedHomeValues[item]!=undefined && ('std_favorites'!=item || !sortFavorites)" class="settings-list-thin-item" @dragstart.native="dragStart(index, $event)" @dragenter.prevent="" @dragend.native="dragEnd()" @dragover.native="dragOver(index, $event)" @drop.native="drop(index, $event)" draggable v-bind:class="{'highlight-drop':dropIndex==index, 'highlight-drag':dragIndex==index}">
-       <v-avatar>
-        <v-icon v-if="undefined!=detailedHomeValues[item].icon">{{detailedHomeValues[item].icon}}</v-icon>
-        <img v-else-if="detailedHomeValues[item].svg" class="svg-img" :src="detailedHomeValues[item].svg | svgIcon(darkUi)"></img>
-       </v-avatar>
-       <div>{{detailedHomeValues[item].title}}</div>
-      </v-list-tile>
-     </v-template>
-    </div>
-    <v-list-tile-sub-title v-else style="padding-left:12px">{{i18n("No scrollable lists have been enabled. Use the 'cog' icon (above) to select the lists you would like to appear on the home screen.")}}</v-list-tile-sub-title>
-    <div class="dialog-padding"></div>
     <div style="padding-left:12px">{{i18n('Categories')}}</div>
     <template v-for="(item, index) in showItems">
      <div style="display:flex" v-if="item.id!=TOP_RADIO_ID || !lmsOptions.combineAppsAndRadio">
@@ -460,35 +446,6 @@ Vue.component('lms-ui-settings', {
   </v-card>
  </v-dialog>
 
- <v-dialog v-model="detailedHomeDialog.show" :width="dialogWidth" persistent style="overflow:hidden" v-if="detailedHomeDialog.show">
-  <v-card>
-   <v-card-title>{{i18n("Scrollable lists")}}</v-card-title>
-   <v-list class="dialog-main-list">
-    <template v-for="(item, index) in detailedHomeDialog.items" :key="item.id">
-     <v-list-tile class="settings-list-thin-item" v-if="'std_favorites'!=item.id || !sortFavorites">
-      <v-checkbox v-model="item.checked" style="display:flex" :id="item.id">
-       <template v-slot:label>
-        <v-list-tile-avatar>
-         <v-icon v-if="undefined!=item.icon">{{item.icon}}</v-icon>
-         <img v-else-if="item.svg" class="svg-img" :src="item.svg | svgIcon(darkUi)"></img>
-        </v-list-tile-avatar>
-        <v-list-tile-content>
-         <div>{{item.title}}</div>
-         <div class="subtext">{{item.subtitle}}</div>
-        </v-list-tile-content>
-       </template>
-      </v-checkbox>
-     </v-list-tile>
-    </template>
-   </v-list>
-   <div class="dialog-padding"></div>
-   <v-card-actions>
-    <v-spacer></v-spacer>
-    <v-btn flat @click="setDetailedHome">{{i18n('Close')}}</v-btn>
-   </v-card-actions>
-  </v-card>
- </v-dialog>
-
 </div>
 `,
     data() {
@@ -569,11 +526,6 @@ Vue.component('lms-ui-settings', {
             autoCloseQueue: false,
             ndShortcuts: false,
             ndShortcutValues: [],
-            detailedHomeValues:{},
-            detailedHomeItems:[],
-            detailedHomeDialog: {show:false, items:[]},
-            dragIndex: undefined,
-            dropIndex: undefined,
             advanced: false
         }
     },
@@ -602,9 +554,6 @@ Vue.component('lms-ui-settings', {
         desktopLayout() {
             return this.$store.state.desktopLayout
         },
-        haveScrollableLists() {
-            return this.detailedHomeItems.length>0
-        },
         allowLayoutSettings() {
             return this.allowLayoutAdjust && this.advanced
         },
@@ -623,7 +572,6 @@ Vue.component('lms-ui-settings', {
         bus.$on('uisettings.open', function(act) {
             this.showMenu = false;
             this.showMoveDialogs = !IS_MOBILE && window.innerWidth>=MIN_DLG_MOVE_WIDTH && window.innerHeight>=MIN_DLG_MOVE_HEIGHT;
-            this.initHomeItems();
             this.readStore();
             this.password = getLocalStorageVal('password', '');
             this.browseModesDialog.categorize = getLocalStorageBool('groupMyMusicCategories', this.browseModesDialog.categorize);
@@ -715,9 +663,6 @@ Vue.component('lms-ui-settings', {
         bus.$on('closeDialog', function(dlg) {
             if (dlg == 'ui-browsemodes') {
                 this.browseModesDialog.show=false;
-            } else if (dlg == 'ui-detailedhome') {
-                this.detailedHomeDialog.show=false;
-                this.detailedHomeDialog.items=[];
             } else if (dlg == 'uisettings') {
                 this.close();
             }
@@ -780,12 +725,6 @@ Vue.component('lms-ui-settings', {
                             {id: TOP_FAVORITES_ID, name:i18n("Favorites"), show:!this.hidden.has(TOP_FAVORITES_ID)},
                             {id: TOP_APPS_ID, name:i18n("Apps"), show:!this.hidden.has(TOP_APPS_ID)},
                             {id: TOP_EXTRAS_ID, name:i18n("Extras"), show:!this.hidden.has(TOP_EXTRAS_ID)}];
-            this.detailedHomeItems=[];
-            for (let i=0, loop=this.$store.state.detailedHomeItems, len=loop.length; i<len; ++i) {
-                if (undefined!=this.detailedHomeValues[loop[i]]) {
-                    this.detailedHomeItems.push(loop[i]);
-                }
-            }
         },
         initItems() {
             this.themes=[
@@ -828,44 +767,12 @@ Vue.component('lms-ui-settings', {
                 { key:4, label:i18n("Web page")}
             ]
 
-            this.initHomeItems();
 
             this.homeButtonValues=[
                 { key:0, label:i18n("Don't show")},
                 { key:1, label:i18n("Show always")},
                 { key:2, label:i18n("Show when wide enough")},
                 ];
-        },
-        initHomeItems() {
-            this.detailedHomeValues={};
-            this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"new"] = {title:i18n('New Music'), icon:"new_releases"};
-            this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"favorites"] = {title:i18n('Favorites'), icon:"favorite"};
-            if (LMS_VERSION>=90100 && LMS_STATS_ENABLED) {
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"recentlyplayed"] = {title:i18n('Recently Played'), icon:"history"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"playcount"] = { title:i18n('Most Played'), subtitle:i18n('Based upon total play count.'), svg:"staralbum"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"popular"] = { title:lmsOptions.supportReleaseTypes ? i18n('Popular Releases') : i18n('Popular Albums'), subtitle:i18n('Based upon play count for the past few months only.'), svg:"popularalbum"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"artists_new"] = { title:i18n('New Artists'), svg:"artistnew"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"artists_recentlyplayed"] = { title:i18n('Recently Played Artists'), svg:"artistrecent"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"artists_playcount"] = { title:i18n('Most Played Artists'), subtitle:i18n('Based upon total play count.'), svg:"artiststar"};
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"artists_popular"] = { title:i18n('Popular Artists'), subtitle:i18n('Based upon play count for the past few months only.'), svg:"artistpopular"};
-            }
-            this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"random"] = { title:lmsOptions.supportReleaseTypes ? i18n("Random Releases") : i18n("Random Albums"), svg:"dice-album"};
-            this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"radios"] = { title:i18n('Radios'), subtitle:i18n("List radio stations from favorites."), svg:"radio"}
-            if (lmsOptions.playlistImages) {
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"playlists"] = { title:i18n('Playlists'), icon:"list"};
-            }
-            if (LMS_VERSION>=90000) {
-                this.detailedHomeValues[DETAILED_HOME_STD_PREFIX+"changed"] = { title:lmsOptions.supportReleaseTypes ? i18n("Recently Updated Releases") : i18n("Recently Updated Albums"), svg:"updated-music"};
-            }
-            for (let i=0, len=lmsOptions.home3rdPartyExtraLists.length; i<len; ++i) {
-                let entry = lmsOptions.home3rdPartyExtraLists[i];
-                mapIcon(entry);
-                this.detailedHomeValues[entry.id]=entry;
-            }
-            for (let i=0, loop=homeListRows(), len=loop.length; i<len; ++i) {
-                this.detailedHomeValues[loop[i].id]=loop[i];
-            }
-            this.detailedHomeValues[DETAILED_HOME_EXPLORE] = {title:i18n("Explore"), icon:"music_note"};
         },
         close() {
             this.show=false;
@@ -947,8 +854,7 @@ Vue.component('lms-ui-settings', {
                       mediaControls:this.mediaControls,
                       moveDialogs:this.moveDialogs,
                       autoCloseQueue:this.autoCloseQueue,
-                      ndShortcuts:this.ndShortcuts,
-                      detailedHomeItems:this.detailedHomeItems
+                      ndShortcuts:this.ndShortcuts
                   };
             if (withSorts) {
                 for (var key in window.localStorage) {
@@ -971,6 +877,7 @@ Vue.component('lms-ui-settings', {
                     var settings = this.settings(true, true);
                     settings.groupMyMusicCategories = this.browseModesDialog.categorize;
                     settings.pinQueue = this.$store.state.pinQueue;
+                    settings.detailedHomeItems = this.$store.state.detailedHomeItems.filter(id => !id.startsWith(HOME_LIST_PREFIX));
                     settings.mai = {showTabs: getLocalStorageBool("showTabs", false),
                                     npScrollLyrics: getLocalStorageBool("npScrollLyrics", true),
                                     npHighlightLyrics: getLocalStorageBool("npHighlightLyrics", true),
@@ -1124,86 +1031,9 @@ Vue.component('lms-ui-settings', {
             storeClickOrTouchPos(event);
             this.browseModesDialog.show=true;
         },
-        showDetailedHomeDialog(event) {
-            storeClickOrTouchPos(event);
-            let keys = Object.keys(this.detailedHomeValues);
-            let items = [];
-            for (let i=0, len=keys.length; i<len; ++i) {
-                let key = keys[i];
-                let val = this.detailedHomeValues[key];
-                items.push({id:key, title:val.title, subtitle:val.subtitle, icon:val.icon, svg:val.svg, checked:this.detailedHomeItems.indexOf(key)>=0});
-            }
-            items.sort((a, b) => {
-                let at = a.id.split("_")[0];
-                let bt = b.id.split("_")[0];
-                let astd = a.id.startsWith("std");
-                let bstd = b.id.startsWith("std");
-                if (at!=bt) {
-                    let aid = astd ? "0"+a.id : a.id;
-                    let bid = bstd ? "0"+b.id : b.id;
-                    return aid<bid ? -1 : 1
-                }
-                if (!astd && !bstd) {
-                    at = a.id.split("_")[1].substring(0, 4);
-                    bt = b.id.split("_")[1].substring(0, 4);
-                    if (at!=bt) {
-                        return at<bt ? -1 : 1
-                    }
-                }
-                return titleSort(a, b);
-            });
-            this.detailedHomeDialog.items=items;
-            this.detailedHomeDialog.show=true;
-        },
-        setDetailedHome() {
-            let checked = [];
-            for (let i=0, loop=this.detailedHomeDialog.items, len=loop.length; i<len; ++i) {
-                if (loop[i].checked) {
-                    checked.push(loop[i].id);
-                }
-            }
-            // Remove unchecked items
-            for (let loop=this.detailedHomeItems, len=loop.length, i=len-1; i>=0; --i) {
-                if (checked.indexOf(loop[i])<0) {
-                    loop.splice(i, 1);
-                }
-            }
-            // Add newly checked items (to end)
-            for (let i=0, loop=checked, len=loop.length; i<len; ++i) {
-                if (this.detailedHomeItems.indexOf(loop[i])<0) {
-                    this.detailedHomeItems.push(loop[i]);
-                }
-            }
-            this.detailedHomeDialog.items=[];
-            this.detailedHomeDialog.show=false;
-        },
         mouseDown(ev) {
             toolbarMouseDown(ev);
         },
-        dragStart(which, ev) {
-            ev.dataTransfer.dropEffect = 'move';
-            ev.dataTransfer.setData('text/plain', "dth:"+which);
-            this.dragIndex = which;
-            this.dropIndex = undefined;
-        },
-        dragEnd() {
-            this.dragIndex = undefined;
-            this.dropIndex = undefined;
-        },
-        dragOver(index, ev) {
-            if (index!=this.dragIndex) {
-                this.dropIndex = index;
-            }
-            ev.preventDefault(); // Otherwise drop is never called!
-        },
-        drop(to, ev) {
-            ev.preventDefault();
-            if (to!=this.dragIndex) {
-                this.detailedHomeItems = arrayMove(this.detailedHomeItems, this.dragIndex, to);
-            }
-            this.dragIndex = undefined;
-            this.dropIndex = undefined;
-        }
     },
     watch: {
         'show': function(val) {
@@ -1211,9 +1041,6 @@ Vue.component('lms-ui-settings', {
         },
         'browseModesDialog.show': function(val) {
             this.$store.commit('dialogOpen', {name:'ui-browsemodes', shown:val});
-        },
-        'detailedHomeDialog.show': function(val) {
-            this.$store.commit('dialogOpen', {name:'ui-detailedhome', shown:val});
         },
         'showMenu': function(newVal) {
             this.$store.commit('menuVisible', {name:'uisettings', shown:newVal});

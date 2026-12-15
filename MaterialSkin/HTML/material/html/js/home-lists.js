@@ -10,6 +10,7 @@
 // row is the command that fetches the list, so plugins don't have to register anything. Its ID is in the store's
 // detailedHomeItems, with those of the other rows; the rest is here:
 //   title, icon, svg - for the heading
+//   from             - titles of the screens that led to it, if there is no path
 //   image            - cover of the list itself, for items that have none
 //   command, params  - fetch the list
 //   path             - titles of the menu entries that lead to the list, if params has an item_id. That is just the
@@ -117,6 +118,7 @@ async function addHomeList(view) {
     if (undefined==row) {
         let list = homeListCommand(view.command);
         let title = stripLinkTags(view.headerTitle);
+        list.from = view.history.slice(1).map(h => stripLinkTags(h.headerTitle)).concat([title]);
         let svg = (getEmblem(list.command[0]+":") || {}).name;
         list.path = await homeListPath(view, list);
         // "Albums" alone does not say much
@@ -250,6 +252,57 @@ function addHomeListResults(data, ids) {
 function homeListRows() {
     return Object.keys(homeLists).map(id => {
         let list = homeLists[id];
-        return {id:id, title:list.title, icon:list.icon, svg:list.svg, image:list.image, command:list.command, params:list.params, loop:list.loop, isHomeList:true};
+        return {id:id, title:list.title, icon:list.icon, svg:list.svg, image:list.image, command:list.command, params:list.params, loop:list.loop, path:list.path, from:list.from, isHomeList:true};
     });
+}
+
+// All rows there can be on the home screen: built-in ones, those registered by plugins, and the lists added by the user.
+function allHomeRows() {
+    let std = stdHomeRows();
+    return Object.keys(std).map(id => Object.assign({id:id}, std[id])).sort(titleSort)
+        .concat(lmsOptions.home3rdPartyExtraLists.map(r => { let row = Object.assign({}, r); mapIcon(row); return row; })
+            .sort((a, b) => (a.app||"")==(b.app||"") ? titleSort(a, b) : (a.app||"")<(b.app||"") ? -1 : 1))
+        .concat(homeListRows());
+}
+
+// Where the contents of a row are from
+function homeRowOrigin(row, appNames) {
+    if (row.isHomeList) {
+        let app = appNames[row.command[0]];
+        let titles = undefined!=row.path ? (undefined==app ? [] : [app]).concat(row.path) : row.from;
+        return undefined==titles ? i18n("My Music") : titles.join(" \u203a ");
+    }
+    if (!row.id.startsWith(DETAILED_HOME_STD_PREFIX) && DETAILED_HOME_EXPLORE!=row.id) {
+        return [appNames[row.app], row.subtitle].filter(t => undefined!=t && ""!=t).join(SEPARATOR);
+    }
+    if (DETAILED_HOME_EXPLORE==row.id || DETAILED_HOME_STD_PREFIX+"favorites"==row.id || DETAILED_HOME_STD_PREFIX+"radios"==row.id) {
+        return row.subtitle;
+    }
+    return [i18n("My Music"), row.subtitle].filter(t => undefined!=t).join(SEPARATOR);
+}
+
+// Built-in rows this server supports.
+function stdHomeRows() {
+    let rows = {};
+    rows[DETAILED_HOME_STD_PREFIX+"new"] = {title:i18n('New Music'), icon:"new_releases"};
+    rows[DETAILED_HOME_STD_PREFIX+"favorites"] = {title:i18n('Favorites'), icon:"favorite"};
+    if (LMS_VERSION>=90100 && LMS_STATS_ENABLED) {
+        rows[DETAILED_HOME_STD_PREFIX+"recentlyplayed"] = {title:i18n('Recently Played'), icon:"history"};
+        rows[DETAILED_HOME_STD_PREFIX+"playcount"] = { title:i18n('Most Played'), subtitle:i18n('Based upon total play count.'), svg:"staralbum"};
+        rows[DETAILED_HOME_STD_PREFIX+"popular"] = { title:lmsOptions.supportReleaseTypes ? i18n('Popular Releases') : i18n('Popular Albums'), subtitle:i18n('Based upon play count for the past few months only.'), svg:"popularalbum"};
+        rows[DETAILED_HOME_STD_PREFIX+"artists_new"] = { title:i18n('New Artists'), svg:"artistnew"};
+        rows[DETAILED_HOME_STD_PREFIX+"artists_recentlyplayed"] = { title:i18n('Recently Played Artists'), svg:"artistrecent"};
+        rows[DETAILED_HOME_STD_PREFIX+"artists_playcount"] = { title:i18n('Most Played Artists'), subtitle:i18n('Based upon total play count.'), svg:"artiststar"};
+        rows[DETAILED_HOME_STD_PREFIX+"artists_popular"] = { title:i18n('Popular Artists'), subtitle:i18n('Based upon play count for the past few months only.'), svg:"artistpopular"};
+    }
+    rows[DETAILED_HOME_STD_PREFIX+"random"] = { title:lmsOptions.supportReleaseTypes ? i18n("Random Releases") : i18n("Random Albums"), svg:"dice-album"};
+    rows[DETAILED_HOME_STD_PREFIX+"radios"] = { title:i18n('Radios'), subtitle:i18n("List radio stations from favorites."), svg:"radio"}
+    if (lmsOptions.playlistImages) {
+        rows[DETAILED_HOME_STD_PREFIX+"playlists"] = { title:i18n('Playlists'), icon:"list"};
+    }
+    if (LMS_VERSION>=90000) {
+        rows[DETAILED_HOME_STD_PREFIX+"changed"] = { title:lmsOptions.supportReleaseTypes ? i18n("Recently Updated Releases") : i18n("Recently Updated Albums"), svg:"updated-music"};
+    }
+    rows[DETAILED_HOME_EXPLORE] = {title:i18n("Explore"), subtitle:[i18n("My Music"), i18n("Radio"), i18n("Favorites"), i18n("Apps")].join(", "), icon:"music_note"};
+    return rows;
 }

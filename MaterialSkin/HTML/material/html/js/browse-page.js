@@ -142,6 +142,7 @@ var lmsBrowse = Vue.component("lms-browse", {
 
    <v-spacer @click="itemAction(SEARCH_LIB_ACTION, undefined, undefined, $event)" class="pointer"></v-spacer>
 
+   <v-btn v-if="grid.use && canChangeHomeRows" @click.stop="openHomeRowsDialog($event)" flat icon class="toolbar-button" :title="i18n('Home screen items')" id="home-rows-button"><v-icon>settings</v-icon></v-btn>
    <template v-for="(item, index) in currentActions">
     <v-btn @click.stop="currentAction(item, index, $event)" flat icon class="toolbar-button" :title="undefined==item.action ? item.title : ACTIONS[item.action].title" id="tbar-actions"
            v-if="undefined==item.action || (VLIB_ACTION==item.action ? allowVLibOnHome : true)">
@@ -654,6 +655,9 @@ var lmsBrowse = Vue.component("lms-browse", {
         homeListAction() {
             return homeListAction(this);
         },
+        canChangeHomeRows() {
+            return allowHomeListChanges();
+        },
         darkUi() {
             return this.$store.state.darkUi
         },
@@ -1150,6 +1154,10 @@ var lmsBrowse = Vue.component("lms-browse", {
                 logError(err, command.command, command.params, 0, count);
                 logNoPlayerError(this);
             });
+        },
+        openHomeRowsDialog(event) {
+            storeClickOrTouchPos(event, this.menu);
+            bus.$emit('dlg.open', 'homerows');
         },
         getHomeExtra() {
             // The dedicated /material/np-only display uses the full Material app,

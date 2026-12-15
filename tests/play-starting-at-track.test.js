@@ -17,6 +17,14 @@ function load(file, name, globals) {
     return context[name];
 }
 
+test('the marks are requested for lists of plugins only', () => {
+    const isPluginList = load('server.js', 'isPluginList');
+    assert.equal(isPluginList(['tidal', 'items', 0, 50, 'menu:tidal', 'item_id:2.0']), true);
+    assert.equal(isPluginList(['favorites', 'items', 0, 50, 'want_url:1']), false);
+    assert.equal(isPluginList(['tidal', 'playlist', 'play', 'menu:tidal']), false);
+    assert.equal(isPluginList(['albums', 0, 50, 'tags:al']), false);
+});
+
 test('is offered for tracks that can be played with the rest of their list', () => {
     const can = load('browse-resp.js', 'canPlayListFromItem');
     assert.equal(can({ params: { item_id: '2.0.5', touchToPlay: '2.0.5' } }), true);

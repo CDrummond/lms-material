@@ -862,6 +862,9 @@ Vue.component('lms-ui-settings', {
                 mapIcon(entry);
                 this.detailedHomeValues[entry.id]=entry;
             }
+            for (let i=0, loop=homeListRows(), len=loop.length; i<len; ++i) {
+                this.detailedHomeValues[loop[i].id]=loop[i];
+            }
             this.detailedHomeValues[DETAILED_HOME_EXPLORE] = {title:i18n("Explore"), icon:"music_note"};
         },
         close() {

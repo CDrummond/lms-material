@@ -2615,6 +2615,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
             if (undefined!=lmsOptions.home3rdPartyExtraLists && lmsOptions.home3rdPartyExtraLists.length>0) {
                 lists = lists.concat(lmsOptions.home3rdPartyExtraLists);
             }
+            lists = lists.concat(homeListRows());
             if (undefined!=options && undefined!=options.order) {
                 for (let s=0, len=lists.length; s<len; ++s) {
                     lists[s].val = options.order.indexOf(lists[s].id);
@@ -2668,6 +2669,16 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         }
                         return newResp;
                     }
+                    if (undefined!=newResp && lists[s].isHomeList) {
+                        // Headers, e.g. of release types, would each start a new row
+                        newResp.items = newResp.items.filter(i => !i.header);
+                        newResp.items.forEach(i => {
+                            i.ihe = true;
+                            if (undefined==i.image && undefined==i.icon && undefined==i.svg) {
+                                i.image = lists[s].image; // e.g. tracks of an album
+                            }
+                        });
+                    }
                     if (undefined!=newResp && newResp.items.length>0) {
                         if (undefined!=obj) { // 3rd party => slimbrowse...
                             let header = {title:lists[s].title, id:lists[s].id, header:true, ihe:1, icon:lists[s].icon, svg: lists[s].svg, limit: lists[s].limit,
@@ -2683,8 +2694,8 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                                 }
                             }
 
-                            if (parseInt(obj['count'])>count) {
-                                if (isFav) {
+                            if (parseInt(obj['count'])>count || lists[s].isHomeList) {
+                                if (undefined!=lists[s].command) {
                                     header.morecmd = {command:lists[s].command, params:lists[s].params};
                                 } else {
                                     header.morecmd = {command:["material-skin", "home-extra"], params:[lists[s].id.split('_').slice(1).join('_')+":1", "ismore:1", "count:"+LMS_BATCH_SIZE]};
@@ -2706,7 +2717,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         } else {
                             resp.items.push({title:lists[s].title, id:lists[s].id, header:true, ihe:1, icon:lists[s].icon, svg: lists[s].svg, limit: lists[s].limit,
                                              itemCustomActions:newResp.itemCustomActions,
-                                             morecmd:parseInt(data.result[loop_name+"_len"])>count ? {command:lists[s].command, params:lists[s].params} : undefined});
+                                             morecmd:parseInt(data.result[loop_name+"_len"])>count || lists[s].isHomeList ? {command:lists[s].command, params:lists[s].params} : undefined});
                         }
                         resp.items=resp.items.concat(newResp.items);
                     }

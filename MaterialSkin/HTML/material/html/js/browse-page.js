@@ -103,6 +103,7 @@ var lmsBrowse = Vue.component("lms-browse", {
        <v-icon v-else>{{action.icon}}</v-icon>
       </v-btn>
      </template>
+     <v-btn v-if="undefined!=homeListAction" @click.stop="headerAction(homeListAction, $event)" flat icon class="toolbar-button" :title="ACTIONS[homeListAction].title" :id="'tbar-actions'+homeListAction"><img class="svg-img" :src="ACTIONS[homeListAction].svg | svgIcon(darkUi)"></img></v-btn>
      <template v-for="(action, index) in tbarActions">
       <v-btn flat :icon="wide<WIDE_MIX_BTN" v-if="showDetailedSubtoolbar && wide>=WIDE_MIX_BTN && (action==PLAY_ACTION || action==PLAY_ALL_ACTION) && !allowShuffle(current)" @click.stop="headerAction(action==PLAY_ACTION ? INSERT_ACTION : INSERT_ALL_ACTION, $event)" v-bind:class="{'context-button':wide>=WIDE_MIX_BTN, 'toolbar-button':wide<WIDE_MIX_BTN}" :title="INSERT_ACTION | tooltip(keyboardControl)" :id="'tbar-actions'+action">
        <img class="svg-img" :src="ACTIONS[INSERT_ACTION].svg | svgIcon(darkUi)"></img><obj v-if="wide>=WIDE_MIX_BTN">&nbsp;{{ACTIONS[INSERT_ACTION].short}}</obj>
@@ -640,14 +641,18 @@ var lmsBrowse = Vue.component("lms-browse", {
     },
     computed: {
         numCurrentActionsInToolbar() {
-            if (this.tbarActions.length<3 && this.currentActions.length>0) {
-                let slots = 3 - this.tbarActions.length;
+            let used = this.tbarActions.length + (undefined==this.homeListAction ? 0 : 1);
+            if (used<3 && this.currentActions.length>0) {
+                let slots = 3 - used;
                 if (this.currentActions.length>slots) {
                     return slots - 1;
                 }
                 return this.currentActions.length;
             }
             return 0;
+        },
+        homeListAction() {
+            return homeListAction(this);
         },
         darkUi() {
             return this.$store.state.darkUi
@@ -1156,9 +1161,10 @@ var lmsBrowse = Vue.component("lms-browse", {
             this.topExtraCfg.items=JSON.parse(JSON.stringify(this.$store.state.detailedHomeItems));
             if (this.$store.state.detailedHomeItems.length>0) {
                 let cmd = ["material-skin", "home-extra"];
-                this.topExtraCfg.needsPlayer = false;
+                let lists = this.$store.state.detailedHomeItems.filter(id => undefined!=homeLists[id]);
+                this.topExtraCfg.needsPlayer = lists.length>0;
                 for (let i=0, loop=this.$store.state.detailedHomeItems, len=loop.length; i<len; ++i) {
-                    if (DETAILED_HOME_EXPLORE!=loop[i] && (DETAILED_HOME_STD_PREFIX+"favorites"!=loop[i] || !this.$store.state.sortFavorites)) {
+                    if (DETAILED_HOME_EXPLORE!=loop[i] && undefined==homeLists[loop[i]] && (DETAILED_HOME_STD_PREFIX+"favorites"!=loop[i] || !this.$store.state.sortFavorites)) {
                         cmd.push(loop[i].split('_').slice(1).join('_')+":1");
                         if (!this.topExtraCfg.needsPlayer && !loop[i].startsWith(DETAILED_HOME_STD_PREFIX) && lmsOptions.homeExtraNeedsPlayer.has(loop[i])) {
                             this.topExtraCfg.needsPlayer = true;
@@ -1172,11 +1178,17 @@ var lmsBrowse = Vue.component("lms-browse", {
                     cmd.push("library_id:"+this.$store.state.library);
                 }
 
-                cmd.push("count:"+numScrollItems(this, this.pageElement));
+                let count = numScrollItems(this, this.pageElement);
+                cmd.push("count:"+count);
                 if (!this.topExtraCfg.needsPlayer || this.playerId().length>1) {
                     lmsCommand(this.playerId(), cmd, this.nextReqId()).then(({data}) => {
                         if (this.isCurrentReq(data)) {
-                            this.handleHomeExtra(data);
+                            this.handleHomeExtra(addHomeListResults(data, lists));
+                            refreshHomeLists(this, lists, count, () => {
+                                if (this.isCurrentReq(data)) {
+                                    this.handleHomeExtra(addHomeListResults(data, lists));
+                                }
+                            });
                         }
                     }).catch(err => {
                         logError(err);
@@ -1385,7 +1397,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                      (LMS_KIOSK_MODE && HIDE_FOR_KIOSK.has(loop[i].action)) ||
                      (PLAY_SHUFFLE_ACTION==loop[i].action && (!lmsOptions.playShuffle || (this.wide>=WIDE_MIX_BTN && this.showDetailedSubtoolbar))) ||
                      (INSERT_ACTION==loop[i].action && this.wide>=WIDE_MIX_BTN && this.showDetailedSubtoolbar && !lmsOptions.playShuffle) ||
-                     (this.tbarActions.length<2 && (i<(this.tbarActions.length<2 ? 2 : 1))) ||
+                     (this.tbarActions.length<2 && i<this.numCurrentActionsInToolbar) ||
                      ((ALBUM_SORTS_ACTION==loop[i].action || TRACK_SORTS_ACTION==loop[i].action) && this.items.length<2) ||
                      ((ALBUM_SORTS_ACTION==loop[i].action || ADD_RANDOM_ALBUM_ACTION==loop[i].action) && this.current && this.current.stdItem==STD_ITEM_WORK) ||
                      (SCROLL_TO_ACTION==loop[i].action &&

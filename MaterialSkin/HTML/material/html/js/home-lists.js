@@ -1,0 +1,255 @@
+/**
+ * LMS-Material
+ *
+ * Copyright (c) 2018-2026 Craig Drummond <craig.p.drummond@gmail.com>
+ * MIT license.
+ */
+'use strict';
+
+// Lists the user has put on the home screen as a row, from the toolbar of the list itself. Like a pinned item, such a
+// row is the command that fetches the list, so plugins don't have to register anything. Its ID is in the store's
+// detailedHomeItems, with those of the other rows; the rest is here:
+//   title, icon, svg - for the heading
+//   image            - cover of the list itself, for items that have none
+//   command, params  - fetch the list
+//   path             - titles of the menu entries that lead to the list, if params has an item_id. That is just the
+//                      position of each entry in its menu ("1.0.2"), so the titles are needed to notice when a plugin's
+//                      menu has changed, and to find the list again.
+const HOME_LIST_PREFIX = "list_";
+
+const HOME_LIST_LOOPS = ["albums", "artists", "titles", "playlists", "playlisttracks"]; // Of responses for library lists
+
+// My Music entries (IDs of LMS's browse modes) that Material has a row for already.
+const MY_MUSIC_HOME_ROWS = {
+    myMusicNewMusic:              "new",
+    myMusicRecentlyChangeAlbums:  "changed",
+    myMusicRandomAlbums:          "random",
+    myMusicPopularAlbums:         "popular",
+    myMusicTopArtists:            "artists_popular",
+    myMusicNewArtists:            "artists_new",
+    myMusicRecentlyPlayedArtists: "artists_recentlyplayed",
+    myMusicPlaylists:             "playlists"
+};
+
+var homeLists = {};
+var homeListResults = {}; // Last response for each, to show until the new one arrives.
+try {
+    homeLists = JSON.parse(getLocalStorageVal('homeLists', '{}'));
+} catch (e) {
+}
+
+function saveHomeLists() {
+    setLocalStorageVal('homeLists', JSON.stringify(homeLists));
+}
+
+// Forget the lists that are no longer shown.
+function pruneHomeLists(shown) {
+    let gone = Object.keys(homeLists).filter(id => shown.indexOf(id)<0);
+    for (let i=0, len=gone.length; i<len; ++i) {
+        delete homeLists[gone[i]];
+        delete homeListResults[gone[i]];
+    }
+    if (gone.length>0) {
+        saveHomeLists();
+    }
+}
+
+// As with pinning, which changes the home screen as well.
+function allowHomeListChanges() {
+    return !queryParams.party && (!LMS_KIOSK_MODE || !HIDE_FOR_KIOSK.has(PIN_ACTION));
+}
+
+// What the toolbar of the current list offers: ADD_HOME_LIST_ACTION, REMOVE_HOME_LIST_ACTION, or undefined.
+function homeListAction(view) {
+    if (view.isTop || !view.current || undefined==view.current.id || !allowHomeListChanges()) {
+        return undefined;
+    }
+    let shown = view.$store.state.detailedHomeItems;
+    let row = homeRowOfCurrentList(view);
+    if (undefined!=row) {
+        return shown.indexOf(row)>=0 ? REMOVE_HOME_LIST_ACTION : ADD_HOME_LIST_ACTION;
+    }
+    return canBeHomeList(view) ? ADD_HOME_LIST_ACTION : undefined;
+}
+
+// ID of the row that already exists for the current list.
+function homeRowOfCurrentList(view) {
+    let id = ""+view.current.id;
+    if (id.startsWith(MUSIC_ID_PREFIX) && id.substring(MUSIC_ID_PREFIX.length) in MY_MUSIC_HOME_ROWS) {
+        return DETAILED_HOME_STD_PREFIX+MY_MUSIC_HOME_ROWS[id.substring(MUSIC_ID_PREFIX.length)];
+    }
+    if (TOP_FAVORITES_ID==id) {
+        return view.$store.state.sortFavorites ? undefined : DETAILED_HOME_STD_PREFIX+"favorites";
+    }
+    if (view.$store.state.detailedHomeItems.indexOf(id)>=0) { // Opened from its row
+        return id;
+    }
+    if (!view.command || view.command.itemId!=id) {
+        return undefined;
+    }
+    let key = homeListKey(homeListCommand(view.command));
+    return Object.keys(homeLists).find(l => homeListKey(homeLists[l])==key);
+}
+
+// Only lists that can be played as a whole, so no menus. Albums can be pinned, or added to favorites.
+function canBeHomeList(view) {
+    let command = view.command;
+    let id = ""+view.current.id;
+    if (!command || command.itemId!=id || command.ismore || command.command.length<1 || "material-skin"==command.command[0] ||
+        id.startsWith(TOP_ID_PREFIX) || id.startsWith(SEARCH_ID_PREFIX) || STD_ITEM_MAI==view.current.stdItem || view.items.length<1) {
+        return false;
+    }
+    return (view.tbarActions.indexOf(PLAY_ACTION)>=0 || view.tbarActions.indexOf(PLAY_ALL_ACTION)>=0) && !isAlbum(view);
+}
+
+// Plugins don't tell whether a list is an album, but then all of its tracks have the same cover.
+function isAlbum(view) {
+    if ((""+view.current.id).startsWith("album_id:")) {
+        return true;
+    }
+    // There can be other entries as well, e.g. Qobuz has the artist, credits, etc.
+    let tracks = view.items.filter(i => "audio"==i.type || "itemplay"==i.style);
+    return tracks.length>0 && !view.items.some(i => "playlist"==i.type) && new Set(tracks.map(i => i.image)).size==1;
+}
+
+async function addHomeList(view) {
+    let row = homeRowOfCurrentList(view);
+    if (undefined==row) {
+        let list = homeListCommand(view.command);
+        let title = stripLinkTags(view.headerTitle);
+        let svg = (getEmblem(list.command[0]+":") || {}).name;
+        list.path = await homeListPath(view, list);
+        // "Albums" alone does not say much
+        list.title = undefined!=list.path && list.path.length>1 ? list.path.slice(-2).join(SEPARATOR) : title;
+        list.icon = undefined==svg ? "music_note" : undefined;
+        list.svg = svg;
+        list.image = view.currentItemImage || view.current.image;
+        row = HOME_LIST_PREFIX+Date.now().toString(36);
+        homeLists[row] = list;
+        saveHomeLists();
+    }
+    view.$store.commit('setDetailedHomeItems', view.$store.state.detailedHomeItems.filter(r => r!=row).concat([row]));
+    bus.$emit('showMessage', i18n("Added to home screen"));
+}
+
+function removeHomeList(view) {
+    let row = homeRowOfCurrentList(view);
+    view.$store.commit('setDetailedHomeItems', view.$store.state.detailedHomeItems.filter(r => r!=row));
+    bus.$emit('showMessage', i18n("Removed from home screen"));
+}
+
+// Copy of a view's command, without what is only valid for, or added by, the current visit.
+function homeListCommand(command) {
+    return {
+        command: command.command.slice(),
+        // An item_id can start with the ID of a browse session, which LMS forgets.
+        params: command.params.filter(p => !(""+p).startsWith("features:")).map(p => (""+p).replace(/^item_id:[0-9a-f]{8}\./, "item_id:"))
+    };
+}
+
+function homeListKey(list) {
+    return JSON.stringify([list.command, list.params.slice().sort()]);
+}
+
+function homeListPositions(list) {
+    let param = list.params.find(p => p.startsWith("item_id:"));
+    return undefined==param ? [] : param.substring("item_id:".length).split(".");
+}
+
+// Titles of entries in one of the menus that lead to a list.
+async function homeListMenu(view, list, positions, start, count) {
+    let params = list.params.filter(p => !/^(item_id|search):/.test(p));
+    if (positions.length>0) {
+        params.push("item_id:"+positions.join("."));
+    }
+    let {data} = await lmsCommand(view.playerId(), list.command.concat([start, count], params));
+    let items = data && data.result && data.result.item_loop ? data.result.item_loop : [];
+    return items.map(i => (""+(i.text || i.name || "")).split(/\r?\n/)[0]);
+}
+
+// Titles of the menu entries that lead to a list.
+async function homeListPath(view, list) {
+    let positions = homeListPositions(list);
+    if (positions.length<1) {
+        return undefined;
+    }
+    let titles = await Promise.all(positions.map((p, i) => homeListMenu(view, list, positions.slice(0, i), parseInt(p), 1)));
+    return titles.map(t => t[0]);
+}
+
+// Follow the titles from the top of the menu, and update the list's position. Returns false if it is no longer there.
+async function findHomeList(view, list) {
+    let positions = homeListPositions(list);
+    let found = [];
+    for (let i=0, len=positions.length; i<len; ++i) {
+        let titles = await homeListMenu(view, list, found, 0, LMS_BATCH_SIZE);
+        let pos = parseInt(positions[i]);
+        if (titles[pos]!=list.path[i]) {
+            pos = titles.indexOf(list.path[i]);
+            if (pos<0) {
+                return false;
+            }
+        }
+        found.push(positions[i].replace(/^\d+/, pos));
+    }
+    list.params = list.params.map(p => p.startsWith("item_id:") ? "item_id:"+found.join(".") : p);
+    saveHomeLists();
+    return true;
+}
+
+async function fetchHomeList(view, id, count) {
+    let list = homeLists[id];
+    let fetchList = () => lmsCommand(view.playerId(), list.command.concat([0, count], list.params));
+    let [{data}, path] = await Promise.all([fetchList(), homeListPath(view, list)]);
+    if (undefined!=path && !arraysEqual(path, list.path)) {
+        if (!await findHomeList(view, list)) {
+            return undefined;
+        }
+        data = (await fetchList()).data;
+    }
+    return data ? data.result : undefined;
+}
+
+// Get the contents of all shown lists, and call 'done' if any changed.
+function refreshHomeLists(view, ids, count, done) {
+    let before = JSON.stringify(homeListResults);
+    Promise.all(ids.map(id => fetchHomeList(view, id, count).then(result => {
+        homeListResults[id] = result;
+    }).catch(err => {
+        logError(err); // Keep what we have, could be a temporary problem
+    }))).then(() => {
+        if (JSON.stringify(homeListResults)!=before) {
+            done();
+        }
+    });
+}
+
+// Copy of the response for the home screen's other rows, with the lists added as if they were part of it.
+function addHomeListResults(data, ids) {
+    let copy = JSON.parse(JSON.stringify(data));
+    for (let i=0, len=ids.length; i<len; ++i) {
+        let result = homeListResults[ids[i]];
+        if (undefined==result || !homeLists[ids[i]]) {
+            continue;
+        }
+        result = JSON.parse(JSON.stringify(result));
+        let name = "material_home_"+ids[i].substring(HOME_LIST_PREFIX.length);
+        let loop = HOME_LIST_LOOPS.find(l => undefined!=result[l+"_loop"]);
+        if (undefined!=result.item_loop) {
+            copy.result[name+"_obj"] = result;
+        } else if (undefined!=loop) {
+            homeLists[ids[i]].loop = loop;
+            copy.result[name+"_loop"] = result[loop+"_loop"];
+            copy.result[name+"_loop_len"] = result.count;
+        }
+    }
+    return copy;
+}
+
+// Entries for the code that handles rows of any kind.
+function homeListRows() {
+    return Object.keys(homeLists).map(id => {
+        let list = homeLists[id];
+        return {id:id, title:list.title, icon:list.icon, svg:list.svg, image:list.image, command:list.command, params:list.params, loop:list.loop, isHomeList:true};
+    });
+}

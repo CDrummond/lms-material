@@ -3,6 +3,8 @@
 1. Fix 'Show image' invoked from scrolled lists.
 2. Don't add URL to iframe history if same as last.
 3. Set 'addAction' to undefined for 'header-basic' SlimBrowse items.
+4. Add action to 'Play starting at track' to a plugin's list of playable items
+   - thanks to herr kaste.
 
 6.5.2
 -----

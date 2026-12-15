@@ -184,6 +184,11 @@ function lmsCommand(playerid, command, commandId, timeout) {
         data.params[1].push("user_id:"+bus.$store.state.user.id);
     }
 
+    if (isPluginList(command)) {
+        // By default LMS only marks tracks with touchToPlay (see canPlayListFromItem) if the player is not playing.
+        data.params[1].push("defeatDestructiveTouchToPlay:0");
+    }
+
     // Set player's library to current vlib
     if (lmsOptions.setPlayerLibrary && undefined!=playerid && bus && bus.$store && bus.$store.state && bus.$store.state.player && bus.$store.state.player.id==playerid && undefined!=bus.$store.state.library && command.length>=3) {
         if ( (command[0]=="playlistcontrol" && (command[1]=="cmd:load" || bus.$store.state.player.trkcount==0)) ||
@@ -203,6 +208,10 @@ function lmsCommand(playerid, command, commandId, timeout) {
     } else {
         return axios.post(URL, data);
     }
+}
+
+function isPluginList(command) {
+    return "items"==command[1] && command.some(p => (""+p).startsWith("menu:"));
 }
 
 async function lmsListFragment(playerid, command, params, start, fagmentSize, batchSize, commandId, accumulated) {

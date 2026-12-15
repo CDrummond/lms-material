@@ -1770,6 +1770,8 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
         }
     } else if (RATING_ACTION==act) {
         bus.$emit('dlg.open', 'rating', [item.id], item.rating);
+    } else if (PLAY_PLAYLIST_ACTION==act && canPlayListFromItem(item)) {
+        browsePlayListFromItem(view, item, slimBrowseBaseActions);
     } else if (PLAY_ALBUM_ACTION==act || PLAY_PLAYLIST_ACTION==act) {
         if (item.filter && PLAY_PLAYLIST_ACTION!=act) { // From multi-disc, so need to adjust index
             var idx = index;
@@ -2060,6 +2062,28 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
             browsePerformAction(view, item, act, slimBrowseBaseActions);
         }
     }
+}
+
+// Play the plugin's list that an item is in, starting at this item. The list can be longer than what is shown here.
+function browsePlayListFromItem(view, item, slimBrowseBaseActions) {
+    let command = browseBuildFullCommand(view, item, PLAY_ACTION, slimBrowseBaseActions).command;
+    let id = command.findIndex(p => (""+p).startsWith("item_id:"));
+    if (id<0) {
+        bus.$emit('showError', undefined, i18n("Don't know how to handle this!"));
+        return;
+    }
+    // Given just touchToPlay, LMS itself splits item_id into list and position - but only if the player is set to play
+    // the other songs as well. So do this here, and prevent LMS from doing it by touchToPlaySingle.
+    let pos = command[id].lastIndexOf(".");
+    command.push("touchToPlay:1", "touchToPlaySingle:1", "playIndex:"+command[id].substring(pos+1));
+    command[id] = command[id].substring(0, pos);
+    lmsCommand(view.playerId(), command).then(({data}) => {
+        logJsonMessage("RESP", data);
+        bus.$emit('refreshStatus');
+        browseSwitchToNowPlaying(view);
+    }).catch(err => {
+        logAndShowError(err, undefined, command);
+    });
 }
 
 function browsePerformAction(view, item, act, slimBrowseBaseActions) {

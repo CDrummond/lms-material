@@ -40,7 +40,7 @@ const TRACK_WIDE_ONE = 0
 
 var lmsBrowse = Vue.component("lms-browse", {
     template: `
-<div id="browse-view" v-bind:class="{'detailed-sub':showDetailedSubtoolbar, 'indent-both':showDetailedSubtoolbar && isTrackList && wide>WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-right':showDetailedSubtoolbar && isTrackList && wide==WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-left':showDetailedSubtoolbar && wide>=WIDE_INDENT_L && (!desktopLayout || !pinQueue), 'detailed-img-track-list':showDetailedSubtoolbar&&isImageTrackList}">
+<div id="browse-view" v-bind:style="{'visibility':expanding ? 'hidden' : undefined}" v-bind:class="{'detailed-sub':showDetailedSubtoolbar, 'indent-both':showDetailedSubtoolbar && isTrackList && wide>WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-right':showDetailedSubtoolbar && isTrackList && wide==WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-left':showDetailedSubtoolbar && wide>=WIDE_INDENT_L && (!desktopLayout || !pinQueue), 'detailed-img-track-list':showDetailedSubtoolbar&&isImageTrackList}">
  <div class="noselect" v-bind:class="{'subtoolbar-cover':showDetailedSubtoolbar&&drawBgndImage,'subtoolbar-tracklist':showTrackListCommands}">
  <div class="subtoolbar" v-bind:class="{'toolbar-blur':showDetailedSubtoolbar}">
   <img v-if="currentImage && isTrackList && showDetailedSubtoolbar && wide<WIDE_COVER" :src="currentImage" class="sub-cover-fade sub-cover-track pointer"></img>
@@ -611,6 +611,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             topExtraCfg: {items: [], needsPlayer:false},
             grid: {allowed:true, use:getLocalStorageBool('grid', true), numItems:0, numColumns:0, ih:GRID_MIN_HEIGHT, rows:[], few:false, haveSubtitle:true, multiSize:false, type:GRID_STANDARD},
             fetchingItem:undefined,
+            expanding:queryParams.expand.length>0, // Don't show the lists on the way to the wanted one
             hoverBtns: !IS_MOBILE,
             trans: { ok:undefined, cancel: undefined, close: undefined, selectMultiple:undefined, addsel:undefined, playsel:undefined,shufflesel:undefined,
                      deletesel:undefined, removeall:undefined, invertSelect:undefined, choosepos:undefined, goHome:undefined, goBack:undefined,
@@ -1114,9 +1115,11 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         autoExpand() {
             if (queryParams.expand.length>0) {
+                setTimeout(function () { this.expanding = false; }.bind(this), 3000); // Show how far we got
                 let item = this.top.find(i => i.title==queryParams.expand[0]);
                 if (undefined==item) {
                     queryParams.expand = [];
+                    this.expanding = false;
                 } else {
                     queryParams.expand.shift();
                     this.autoClick(item, 0);
@@ -1126,6 +1129,7 @@ var lmsBrowse = Vue.component("lms-browse", {
         autoClick(item, attempt) {
             if (attempt>=20) {
                 queryParams.expand = [];
+                this.expanding = false;
                 return;
             }
             try {
@@ -1134,6 +1138,9 @@ var lmsBrowse = Vue.component("lms-browse", {
                 }
                 // The home screen's rows might have been added before the item in the meantime
                 browseClick(this, item, this.items.indexOf(item));
+                if (undefined==this.fetchingItem) {
+                    this.expanding = false;
+                }
             } catch(e) {
                 setTimeout(function () { this.autoClick(item, attempt+1); }.bind(this), 100);
             }
@@ -2816,6 +2823,12 @@ var lmsBrowse = Vue.component("lms-browse", {
             if (2!=newVal) {
                 this.highlightIndex = -1;
                 this.highlightSubIndex = -1;
+            }
+        },
+        fetchingItem(val) {
+            // The next list is requested at once. So if there is no request then this is the last one, or it failed.
+            if (undefined==val) {
+                this.expanding = false;
             }
         },
         '$store.state.player': function() {

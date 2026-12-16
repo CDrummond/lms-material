@@ -6,7 +6,7 @@
  */
 'use strict';
 
-// Lists the user has put on the home screen as a row, from the toolbar of the list itself. Like a pinned item, such a
+// Lists the user has put on the home screen as a row, from the list itself. Like a pinned item, such a
 // row is the command that fetches the list, so plugins don't have to register anything. Its ID is in the store's
 // detailedHomeItems, with those of the other rows; the rest is here:
 //   title, icon, svg - for the heading
@@ -60,7 +60,7 @@ function allowHomeListChanges() {
     return !queryParams.party && (!LMS_KIOSK_MODE || !HIDE_FOR_KIOSK.has(PIN_ACTION));
 }
 
-// What the toolbar of the current list offers: ADD_HOME_LIST_ACTION, REMOVE_HOME_LIST_ACTION, or undefined.
+// What the toolbar, or the menu, of the current list offers: ADD_HOME_LIST_ACTION, REMOVE_HOME_LIST_ACTION, or undefined.
 function homeListAction(view) {
     if (view.isTop || !view.current || undefined==view.current.id || !allowHomeListChanges()) {
         return undefined;

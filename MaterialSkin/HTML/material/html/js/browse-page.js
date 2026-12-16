@@ -94,7 +94,7 @@ var lmsBrowse = Vue.component("lms-browse", {
    <v-spacer style="flex-grow: 10!important"></v-spacer>
    <table class="browse-commands" v-if="!showDetailedSubtoolbar || !isTrackList || wide>=WIDE_MIX_BTN">
     <tr align="right">
-     <v-btn @click.stop="currentActionsMenu($event)" flat icon class="toolbar-button" :title="trans.actions" id="tbar-actions" v-if="currentActions.length>0 && numCurrentActionsInToolbar<currentActions.length && (!showDetailedSubtoolbar || wide>=WIDE_HBTNS)"><v-icon>more_vert</v-icon></v-btn>
+     <v-btn @click.stop="currentActionsMenu($event)" flat icon class="toolbar-button" :title="trans.actions" id="tbar-actions" v-if="hasActionsMenu && (!showDetailedSubtoolbar || wide>=WIDE_HBTNS)"><v-icon>more_vert</v-icon></v-btn>
      <template v-for="(action, index) in currentActions" v-if="numCurrentActionsInToolbar>0">
       <v-btn @click.stop="currentAction(action, index, $event)" flat icon class="toolbar-button" :title="undefined==action.action ? action.title : ACTIONS[action.action].title" :id="'tbar-actions'+action.action" v-if="index<numCurrentActionsInToolbar && (action.action!=VLIB_ACTION || libraryName)">
        <img v-if="undefined!=action.action && ACTIONS[action.action].svg" class="svg-img" :src="ACTIONS[action.action].svg | svgIcon(darkUi)"></img>
@@ -103,7 +103,7 @@ var lmsBrowse = Vue.component("lms-browse", {
        <v-icon v-else>{{action.icon}}</v-icon>
       </v-btn>
      </template>
-     <v-btn v-if="undefined!=homeListAction" @click.stop="headerAction(homeListAction, $event)" flat icon class="toolbar-button" :title="ACTIONS[homeListAction].title" :id="'tbar-actions'+homeListAction"><img class="svg-img" :src="ACTIONS[homeListAction].svg | svgIcon(darkUi)"></img></v-btn>
+     <v-btn v-if="undefined!=homeListAction && !homeListActionInMenu" @click.stop="headerAction(homeListAction, $event)" flat icon class="toolbar-button" :title="ACTIONS[homeListAction].title" :id="'tbar-actions'+homeListAction"><img class="svg-img" :src="ACTIONS[homeListAction].svg | svgIcon(darkUi)"></img></v-btn>
      <template v-for="(action, index) in tbarActions">
       <v-btn flat :icon="wide<WIDE_MIX_BTN" v-if="showDetailedSubtoolbar && wide>=WIDE_MIX_BTN && (action==PLAY_ACTION || action==PLAY_ALL_ACTION) && !allowShuffle(current)" @click.stop="headerAction(action==PLAY_ACTION ? INSERT_ACTION : INSERT_ALL_ACTION, $event)" v-bind:class="{'context-button':wide>=WIDE_MIX_BTN, 'toolbar-button':wide<WIDE_MIX_BTN}" :title="INSERT_ACTION | tooltip(keyboardControl)" :id="'tbar-actions'+action">
        <img class="svg-img" :src="ACTIONS[INSERT_ACTION].svg | svgIcon(darkUi)"></img><obj v-if="wide>=WIDE_MIX_BTN">&nbsp;{{ACTIONS[INSERT_ACTION].short}}</obj>
@@ -125,7 +125,7 @@ var lmsBrowse = Vue.component("lms-browse", {
      </template>
     </tr>
     <tr v-if="showMixButton || showMaiButton || (showDetailedSubtoolbar && wide<WIDE_HBTNS)" align="right">
-     <v-btn @click.stop="currentActionsMenu($event)" flat icon class="toolbar-button" :title="trans.actions" id="tbar-actions" v-if="wide<WIDE_HBTNS && currentActions.length>0 && numCurrentActionsInToolbar<currentActions.length"><v-icon>more_vert</v-icon></v-btn>
+     <v-btn @click.stop="currentActionsMenu($event)" flat icon class="toolbar-button" :title="trans.actions" id="tbar-actions" v-if="wide<WIDE_HBTNS && hasActionsMenu"><v-icon>more_vert</v-icon></v-btn>
      <v-btn flat v-if="showMixButton" class="context-button" @click="doContext(STD_ITEM_MIX)"><img class="svg-img" :src="'music-mix' | svgIcon(darkUi)"></img>&nbsp;{{i18n('Start artist mix')}}</v-btn>
      <v-btn flat v-if="showMaiButton" class="context-button" @click="doContext(STD_ITEM_MAI)"><v-icon v-if="current.stdItem==STD_ITEM_ALBUM">album</v-icon><img v-else class="svg-img" :src="current.stdItem==STD_ITEM_WORK ? 'classical-work' : 'artist' | svgIcon(darkUi)"></img>&nbsp;{{i18n('Information')}}</v-btn>
     </tr>
@@ -642,6 +642,9 @@ var lmsBrowse = Vue.component("lms-browse", {
     },
     computed: {
         numCurrentActionsInToolbar() {
+            if (this.homeListActionInMenu) { // So there is a menu, and that takes the last free slot
+                return 0;
+            }
             let used = this.tbarActions.length + (undefined==this.homeListAction ? 0 : 1);
             if (used<3 && this.currentActions.length>0) {
                 let slots = 3 - used;
@@ -652,8 +655,14 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
             return 0;
         },
+        hasActionsMenu() {
+            return this.homeListActionInMenu || this.numCurrentActionsInToolbar<this.currentActions.length;
+        },
         homeListAction() {
             return homeListAction(this);
+        },
+        homeListActionInMenu() {
+            return undefined!=this.homeListAction && this.tbarActions.length>=2;
         },
         canChangeHomeRows() {
             return allowHomeListChanges();
@@ -1427,6 +1436,9 @@ var lmsBrowse = Vue.component("lms-browse", {
                     continue;
                 }
                 actions.push(loop[i]);
+            }
+            if (this.homeListActionInMenu) {
+                actions.push({action:this.homeListAction});
             }
             showMenu(this, {show:true, currentActions:actions, x:event.clientX, y:event.clientY});
         },

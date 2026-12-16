@@ -111,7 +111,7 @@ Vue.component('lms-navdrawer', {
    </template>
 
    <v-list-tile v-if="showContinuePlayback" class="hide-for-mini nd-continue-playback" :title="i18n('When selecting another player, move the current playback to it')">
-    <v-checkbox v-model="continuePlayback" :label="i18n('Continue playback')" hide-details></v-checkbox>
+    <v-checkbox v-model="continuePlayback" :label="i18n('Transfer playback on player selection')" hide-details></v-checkbox>
    </v-list-tile>
 
    <v-divider v-if="playersDivider" class="hide-for-mini"></v-divider>

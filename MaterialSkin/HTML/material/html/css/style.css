@@ -3814,6 +3814,10 @@ div.v-subheader {
  -webkit-line-clamp: 2;
 }
 
+.nd-continue-playback label {
+  font-size: 0.9em !important;
+}
+
 .nd-continue-playback .v-input {
  margin-top:0;
  padding-top:0;

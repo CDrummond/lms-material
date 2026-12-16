@@ -1838,7 +1838,9 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
             }
         }
     } else if (act==GOTO_ARTIST_ACTION) {
-        if (undefined!=item.artist_ids && item.artist_ids.length>1) {
+        if (view.isOnlineItemWithArtist(item)) {
+            browseOnlineArtist(view, item, () => logAndShowError(undefined, i18n("No entries found")));
+        } else if (undefined!=item.artist_ids && item.artist_ids.length>1) {
             var choices = [];
             for (var i=0, len=item.artist_ids.length; i<len; ++i) {
                 choices.push({title:item.artists[i], id:item.artist_ids[i]});
@@ -2163,7 +2165,7 @@ function browseItemMenu(view, item, index, event) {
             });
         }
     } else {
-        showMenu(view, {show:true, item:item, itemMenu:item.menu, x:event.clientX, y:event.clientY, index:index});
+        showMenu(view, {show:true, item:item, itemMenu:view.isOnlineItemWithArtist(item) ? browseAddGotoArtist(item.menu) : item.menu, x:event.clientX, y:event.clientY, index:index});
     }
 }
 
@@ -2425,6 +2427,68 @@ function browseGoBack(view, refresh) {
             setScrollTop(view, prev.pos>0 ? prev.pos : 0);
         });
     }
+}
+
+// Same place as in the menu of a library album: the first entry after those to play
+function browseAddGotoArtist(menu) {
+    let pos = menu.indexOf(DIVIDER);
+    return pos<0 ? menu.concat([DIVIDER, GOTO_ARTIST_ACTION])
+                 : menu.slice(0, pos+1).concat([GOTO_ARTIST_ACTION], menu.slice(pos+1));
+}
+
+// An album or track of a service doesn't say how to get to its artist, but its details (what 'More' shows) have an
+// entry for each.
+function browseOnlineArtist(view, item, notFound) {
+    if (view.fetchingItem!=undefined) {
+        return;
+    }
+    let command = browseBuildCommand(view, item, ACTIONS[MORE_ACTION].cmd);
+    if (command.command.length<1) {
+        notFound();
+        return;
+    }
+    view.fetchingItem = item.id;
+    lmsList(view.playerId(), command.command, command.params, 0, LMS_BATCH_SIZE, false, view.nextReqId()).then(({data}) => {
+        if (!view.isCurrentReq(data)) {
+            return;
+        }
+        view.fetchingItem = undefined;
+        let resp = parseBrowseResp(data, item, view.options);
+        let artists = browseArtistEntries(resp.items.concat(resp.actionItems || []), item.subtitle);
+        if (artists.length<1) {
+            notFound();
+        } else if (artists.length<2) {
+            browseOpenArtistEntry(view, artists[0], resp.baseActions);
+        } else {
+            choose(ACTIONS[GOTO_ARTIST_ACTION].title, artists).then(choice => {
+                if (undefined!=choice) {
+                    browseOpenArtistEntry(view, choice, resp.baseActions);
+                }
+            });
+        }
+    }).catch(err => {
+        view.fetchingItem = undefined;
+        logAndShowError(err, undefined, command.command, command.params);
+    });
+}
+
+// Entries are named e.g. "Artist: NAME", but translated. So look for the names that are in the item's subtitle,
+// which is e.g. "NAME, OTHER NAME (1975)"
+function browseArtistEntries(entries, subtitle) {
+    let names = ", " + subtitle.replace(/ \(\d{4}\)$/, "") + ", ";
+    let artists = [];
+    for (let i=0, len=entries.length; i<len; ++i) {
+        let match = "text"==entries[i].type ? undefined : /^[^:]+:\s*(.+)$/.exec(entries[i].title);
+        if (match && names.includes(", " + match[1] + ", ") && !artists.some(a => a.title==match[1])) {
+            artists.push({title:match[1], id:entries[i].id, entry:entries[i]});
+        }
+    }
+    return artists;
+}
+
+function browseOpenArtistEntry(view, artist, baseActions) {
+    view.fetchItems(browseBuildCommand(view, artist.entry, "go", undefined, undefined, baseActions),
+                    {cancache:false, id:artist.id, title:artist.title, stdItem:STD_ITEM_ONLINE_ARTIST});
 }
 
 function browseBuildCommand(view, item, commandName, doReplacements, allowLibId, slimBrowseBaseActions) {

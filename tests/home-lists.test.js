@@ -86,7 +86,7 @@ test('the menu is only looked at if the contents changed', async () => {
 function setupRows(count) {
     const { context, view } = setup(menu());
     const ids = [...Array(count).keys()].map(i => 'list_' + i);
-    const started = [], finish = {};
+    const started = [], finish = {}, completed = [];
     let wanted = true, changes = 0;
     for (const id of ids) {
         context.homeLists[id] = {};
@@ -95,8 +95,8 @@ function setupRows(count) {
     Object.assign(view, { isTop: true, scrollElement: { scrollTop: 0, clientHeight: 600 }, $store: { state: { detailedHomeItems: ids } },
         grid: { rows: ids.flatMap(id => [{ header: true, item: { id }, size: 50 }, { size: 250 }]) } });
     context.fetchHomeList = (v, id) => new Promise(resolve => { started.push(id.substring(5)); finish[id.substring(5)] = resolve; });
-    context.refreshHomeLists(view, ids, 10, () => wanted, () => changes++);
-    return { view, started, changes: () => changes, leave: () => { wanted = false; },
+    context.refreshHomeLists(view, ids, 10, () => wanted, () => changes++, () => completed.push(changes));
+    return { view, started, completed, changes: () => changes, leave: () => { wanted = false; },
         finish: async (id, result = 'new') => { finish[id](result); await new Promise(r => setImmediate(r)); } };
 }
 
@@ -112,6 +112,31 @@ test('rows on screen are refreshed first, then the others with less requests at 
     view.scrollElement.scrollTop = 1800;
     await finish('2');
     assert.deepEqual(started, ['0', '1', '2', '3', '6', '7']);
+});
+
+test('rows are drawn together once all on screen are there, and the others at the end', async () => {
+    const { finish, completed } = setupRows(4);
+    await finish('1');
+    assert.deepEqual(completed, []);
+    await finish('0');
+    assert.deepEqual(completed, [2]);
+    await finish('2');
+    assert.deepEqual(completed, [2]);
+    await finish('3');
+    assert.deepEqual(completed, [2, 4]);
+});
+
+test('changes are drawn at once, and without waiting too long', () => {
+    const { context } = setup(menu());
+    const drawn = [], timers = [];
+    context.setTimeout = f => timers.push(f);
+    context.clearTimeout = () => {};
+    context.drawHomeSoon(() => drawn.push('first'));
+    context.drawHomeSoon(() => drawn.push('second'));
+    assert.deepEqual([timers.length, drawn.length], [1, 0]);
+    timers[0]();
+    context.drawHomeNow(); // Nothing left to draw
+    assert.deepEqual(drawn, ['second']);
 });
 
 test('once the user opens something the other rows wait for the next visit', async () => {

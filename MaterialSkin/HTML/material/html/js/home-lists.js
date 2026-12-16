@@ -22,6 +22,7 @@ const MAX_HOME_LIST_REQUESTS = 4;        // At once, while there are lists on sc
 const MAX_HIDDEN_HOME_LIST_REQUESTS = 2; // ...and for the others
 const HOME_LIST_TIMEOUT = 30000;         // Some plugins never answer if they don't know an item_id
 const HOME_ROW_HEIGHT = 250;             // Roughly, for rows that are not there yet
+const HOME_DRAW_DELAY = 200;             // ms to wait for more rows
 
 const HOME_LIST_LOOPS = ["albums", "artists", "titles", "playlists", "playlisttracks"]; // Of responses for library lists
 
@@ -39,6 +40,7 @@ const MY_MUSIC_HOME_ROWS = {
 
 var homeLists = {};
 var homeListResults = {}; // Last response for each, to show until the new one arrives.
+var homeDraw = {timer:undefined, draw:undefined};
 try {
     homeLists = JSON.parse(getLocalStorageVal('homeLists', '{}'));
 } catch (e) {
@@ -239,24 +241,51 @@ async function fetchHomeList(view, id, count) {
     return result;
 }
 
+// Each row that is added to the home screen moves what is below. So don't draw each on its own, but wait for the others
+// until drawHomeNow is called, or HOME_DRAW_DELAY has passed since the first.
+function drawHomeSoon(draw) {
+    homeDraw.draw = draw;
+    if (undefined==homeDraw.timer) {
+        homeDraw.timer = setTimeout(drawHomeNow, HOME_DRAW_DELAY);
+    }
+}
+
+function drawHomeNow() {
+    let draw = homeDraw.draw;
+    clearTimeout(homeDraw.timer);
+    homeDraw = {timer:undefined, draw:undefined};
+    if (undefined!=draw) {
+        draw();
+    }
+}
+
 // Get the contents of the shown lists, and call 'changed' whenever one is different. What is on screen comes first, the
 // others follow with less requests at once. Browsers only send a few to a server at a time, and there have to be some
 // left for whatever the user does next. After that 'isWanted' is false, and the remaining lists wait for the next visit.
-function refreshHomeLists(view, ids, count, isWanted, changed) {
+// Calls 'complete' once all that is on screen is there, and at the end.
+function refreshHomeLists(view, ids, count, isWanted, changed, complete) {
     let waiting = ids.slice();
-    let active = 0;
+    let active = new Set();
     let startNext = () => {
         while (waiting.length>0 && isWanted()) {
             let onScreen = homeRowsOnScreen(view);
             let next = waiting.findIndex(id => onScreen.has(id));
-            if (active>=(next<0 ? MAX_HIDDEN_HOME_LIST_REQUESTS : MAX_HOME_LIST_REQUESTS)) {
+            if (active.size>=(next<0 ? MAX_HIDDEN_HOME_LIST_REQUESTS : MAX_HOME_LIST_REQUESTS)) {
                 return;
             }
-            active++;
-            refreshHomeList(view, waiting.splice(Math.max(next, 0), 1)[0], count).then(isDifferent => {
-                active--;
-                if (isDifferent && isWanted()) {
-                    changed();
+            let id = waiting.splice(Math.max(next, 0), 1)[0];
+            active.add(id);
+            refreshHomeList(view, id, count).then(isDifferent => {
+                let onScreen = homeRowsOnScreen(view);
+                active.delete(id);
+                if (isWanted()) {
+                    if (isDifferent) {
+                        changed();
+                    }
+                    let missing = [...active].concat(waiting);
+                    if (missing.length<1 || (onScreen.has(id) && !missing.some(m => onScreen.has(m)))) {
+                        complete();
+                    }
                 }
                 startNext();
             });
@@ -282,6 +311,11 @@ function sameHomeListResult(a, b) {
     return JSON.stringify(a, sortKeys)==JSON.stringify(b, sortKeys);
 }
 
+// Whether there is nothing to wait for before the home screen is drawn.
+function haveHomeListsOnScreen(view) {
+    return [...homeRowsOnScreen(view)].every(id => undefined==homeLists[id] || undefined!=homeListResults[id]);
+}
+
 // IDs of the rows that are in the visible part of the home screen, or will be once they have contents.
 function homeRowsOnScreen(view) {
     if (!view.isTop || !view.scrollElement) {
@@ -293,10 +327,12 @@ function homeRowsOnScreen(view) {
         id = loop[i].header && loop[i].item ? loop[i].item.id : id;
         heights[id] = (heights[id] || 0) + loop[i].size;
     }
+    let isDrawn = Object.keys(heights).length>0;
     let bottom = 0;
     return new Set(view.$store.state.detailedHomeItems.filter(id => {
         let top = bottom;
-        bottom += heights[id] || (undefined!=homeLists[id] && undefined==homeListResults[id] ? HOME_ROW_HEIGHT : 0);
+        let isEmpty = isDrawn && (undefined==homeLists[id] || (undefined!=homeListResults[id] && !(homeListResults[id].count>0)));
+        bottom += heights[id] || (isEmpty ? 0 : HOME_ROW_HEIGHT);
         return bottom>view.scrollElement.scrollTop && top<view.scrollElement.scrollTop+view.scrollElement.clientHeight;
     }));
 }

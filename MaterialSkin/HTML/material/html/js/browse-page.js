@@ -1095,8 +1095,18 @@ var lmsBrowse = Vue.component("lms-browse", {
 
             bus.$emit('homeScreenItems', this);
             if (this.history.length<1) {
-                this.items = this.top;
-                this.layoutGrid(true);
+                let showRows = this.grid.use && this.$store.state.detailedHomeItems.length>0;
+                let draw = () => {
+                    if (this.isTop) {
+                        this.items = showRows ? this.topExtra.concat(this.top) : this.top;
+                        this.layoutGrid(true);
+                    }
+                };
+                if (showRows && this.topExtra.length<1 && queryParams.expand.length<1) {
+                    drawHomeSoon(draw); // The rows might be here in time
+                } else {
+                    draw();
+                }
             }
             this.getHomeExtra();
         },
@@ -1200,9 +1210,17 @@ var lmsBrowse = Vue.component("lms-browse", {
                 if (!this.topExtraCfg.needsPlayer || this.playerId().length>1) {
                     lmsCommand(this.playerId(), cmd, this.nextReqId()).then(({data}) => {
                         if (this.isCurrentReq(data)) {
-                            this.handleHomeExtra(addHomeListResults(data, lists));
-                            refreshHomeLists(this, lists, count, () => this.isCurrentReq(data),
-                                             () => this.handleHomeExtra(addHomeListResults(data, lists)));
+                            let isWanted = () => this.isCurrentReq(data);
+                            let draw = () => {
+                                if (isWanted()) {
+                                    this.handleHomeExtra(addHomeListResults(data, lists));
+                                }
+                            };
+                            drawHomeSoon(draw);
+                            if (haveHomeListsOnScreen(this)) {
+                                drawHomeNow();
+                            }
+                            refreshHomeLists(this, lists, count, isWanted, () => drawHomeSoon(draw), drawHomeNow);
                         }
                     }).catch(err => {
                         logError(err);

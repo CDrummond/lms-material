@@ -1114,30 +1114,25 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         autoExpand() {
             if (queryParams.expand.length>0) {
-                let idx = -1;
-                for (let i=0, loop=this.top, len=loop.length; i<len; ++i) {
-                    if (loop[i].title==queryParams.expand[0]) {
-                        queryParams.expand.shift();
-                        idx = i;
-                        break;
-                    }
-                }
-                if (idx<0) {
+                let item = this.top.find(i => i.title==queryParams.expand[0]);
+                if (undefined==item) {
                     queryParams.expand = [];
                 } else {
-                    this.autoClick(idx, 0);
+                    queryParams.expand.shift();
+                    this.autoClick(item, 0);
                 }
             }
         },
-        autoClick(idx, attempt) {
+        autoClick(item, attempt) {
             if (attempt>=20) {
                 queryParams.expand = [];
                 return;
             }
             try {
-                browseClick(this, this.items[idx], idx);
+                // The home screen's rows might have been added before the item in the meantime
+                browseClick(this, item, this.items.indexOf(item));
             } catch(e) {
-                setTimeout(function () { this.autoClick(idx, attempt+1); }.bind(this), 100);
+                setTimeout(function () { this.autoClick(item, attempt+1); }.bind(this), 100);
             }
         },
         playerId() {

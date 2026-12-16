@@ -49,7 +49,7 @@ function browseCheckExpand(view) {
         for (let i=0, loop=view.items, len=loop.length; i<len; ++i) {
             if (loop[i].title==queryParams.expand[0]) {
                 queryParams.expand.shift();
-                view.autoClick(i, 0);
+                view.autoClick(loop[i], 0);
                 return;
             }
         }

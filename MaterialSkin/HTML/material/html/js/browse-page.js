@@ -1435,7 +1435,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 actions.push(loop[i]);
             }
             if (this.homeListActionInMenu) {
-                actions.push({action:this.homeListAction});
+                let more = actions.findIndex(a => MORE_LIB_ACTION==a.action); // Always last
+                actions.splice(more<0 ? actions.length : more, 0, {action:this.homeListAction});
             }
             showMenu(this, {show:true, currentActions:actions, x:event.clientX, y:event.clientY});
         },

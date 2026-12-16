@@ -736,6 +736,7 @@
 "Categorise enabled modes into 'By Artist', etc.":"",
 "Clipboard":"",
 "Configure player list":"",
+"Transfer playback on player selection":"",
 "Default":"",
 "Disconnected":"",
 "Failed to set rating!":"",
@@ -763,5 +764,6 @@
 "Volume: %1":"",
 "Web page":"",
 "When no track is playing on current player, show a web page (e.g. a dashboard) after a period of inactivity. Page is reloaded periodically. NOTE: The page must allow embedding, and must be http:// if Lyrion is accessed via http://.":"",
+"When selecting another player, move the current playback to it":"",
 "Work review":""
 }

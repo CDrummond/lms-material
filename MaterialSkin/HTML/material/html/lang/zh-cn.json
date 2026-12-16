@@ -763,5 +763,7 @@
 "Use the player's default alarm volume.":"使用播放器的默认闹钟音量。",
 "Volume: %1":"音量：%1",
 "Web page":"网页",
-"When no track is playing on current player, show a web page (e.g. a dashboard) after a period of inactivity. Page is reloaded periodically. NOTE: The page must allow embedding, and must be http:// if Lyrion is accessed via http://.":"当前播放器没有在放曲目时，一段时间无操作后显示一个网页（例如仪表盘），页面会定时刷新。注意：该网页必须允许被嵌入；如果 Lyrion 是用 http:// 访问的，网页也必须是 http://。"
+"When no track is playing on current player, show a web page (e.g. a dashboard) after a period of inactivity. Page is reloaded periodically. NOTE: The page must allow embedding, and must be http:// if Lyrion is accessed via http://.":"当前播放器没有在放曲目时，一段时间无操作后显示一个网页（例如仪表盘），页面会定时刷新。注意：该网页必须允许被嵌入；如果 Lyrion 是用 http:// 访问的，网页也必须是 http://。",
+"Continue playback":"",
+"When selecting another player, move the current playback to it":""
 }

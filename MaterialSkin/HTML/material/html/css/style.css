@@ -3814,6 +3814,15 @@ div.v-subheader {
  -webkit-line-clamp: 2;
 }
 
+.nd-continue-playback label {
+  font-size: 0.9em !important;
+}
+
+.nd-continue-playback .v-input {
+ margin-top:0;
+ padding-top:0;
+}
+
 .nd-list .v-list__tile__title {
  height:unset!important;
  line-height:calc(var(--std-font-size) + 3px);

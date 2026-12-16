@@ -590,9 +590,13 @@ html, .mini-player {
 
 .v-navigation-drawer .status .v-list__tile {
  height:22px!important;
- margin-left:50px!important;
- margin-right:50px!important;
+ margin-left:36px!important;
+ margin-right:0px!important;
 }
+.v-navigation-drawer .v-list__tile__avatar {
+ min-width:40px;
+}
+
 .np-info .v-list__tile__title, .np-info .browse-header .v-list__tile__title, .np-info .grid-header .v-list__tile__title {
  font-size:calc(var(--std-font-size) * var(--np-zoom-list)) !important;
 }
@@ -3812,15 +3816,6 @@ div.v-subheader {
  display: -webkit-box;
  -webkit-box-orient: vertical;
  -webkit-line-clamp: 2;
-}
-
-.nd-continue-playback label {
-  font-size: 0.9em !important;
-}
-
-.nd-continue-playback .v-input {
- margin-top:0;
- padding-top:0;
 }
 
 .nd-list .v-list__tile__title {

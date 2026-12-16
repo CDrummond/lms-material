@@ -1129,6 +1129,9 @@ var lmsBrowse = Vue.component("lms-browse", {
                 return;
             }
             try {
+                if (this.playerId().length<=1 && attempt<10) {
+                    throw new Error("No player yet"); // Apps, etc, need one
+                }
                 // The home screen's rows might have been added before the item in the meantime
                 browseClick(this, item, this.items.indexOf(item));
             } catch(e) {

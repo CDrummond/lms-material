@@ -13,8 +13,9 @@ assert.ok(methods, 'autoExpand and autoClick not found');
 
 test('expand opens the named item even if home rows were added before it', () => {
     const timers = [], clicked = [];
-    const context = vm.createContext({ queryParams: { expand: ['Apps', 'TIDAL'] }, setTimeout: f => timers.push(f) });
+    const context = vm.createContext({ queryParams: { expand: ['Apps', 'TIDAL'] }, setTimeout: (f, ms) => ms < 1000 && timers.push(f) });
     const view = vm.runInContext('({' + methods[0] + '})', context);
+    view.playerId = () => 'player';
     view.top = [{ title: 'My Music' }, { title: 'Apps' }];
     view.items = view.top;
 
@@ -26,4 +27,20 @@ test('expand opens the named item even if home rows were added before it', () =>
     timers[0]();
     assert.deepEqual(clicked, [['Apps', 3]]);
     assert.deepEqual([...context.queryParams.expand], ['TIDAL']);
+});
+
+test('expand waits for the player', () => {
+    const timers = [], clicked = [];
+    const context = vm.createContext({ queryParams: { expand: ['Apps'] }, setTimeout: (f, ms) => ms < 1000 && timers.push(f),
+        browseClick: (v, item) => clicked.push(item.title) });
+    const view = vm.runInContext('({' + methods[0] + '})', context);
+    let player = '';
+    view.playerId = () => player;
+    view.top = view.items = [{ title: 'Apps' }];
+
+    view.autoExpand();
+    assert.deepEqual(clicked, []);
+    player = 'player';
+    timers[0]();
+    assert.deepEqual(clicked, ['Apps']);
 });

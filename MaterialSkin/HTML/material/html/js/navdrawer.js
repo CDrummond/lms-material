@@ -110,6 +110,10 @@ Vue.component('lms-navdrawer', {
     </v-list-tile>
    </template>
 
+   <v-list-tile v-if="showContinuePlayback" class="hide-for-mini nd-continue-playback" :title="i18n('When selecting another player, move the current playback to it')">
+    <v-checkbox v-model="continuePlayback" :label="i18n('Continue playback')" hide-details></v-checkbox>
+   </v-list-tile>
+
    <v-divider v-if="playersDivider" class="hide-for-mini"></v-divider>
 
    <v-list-tile v-if="showManagePlayers" v-longpress:nomove="managePlayers" class="hide-for-mini noselect">
@@ -222,7 +226,8 @@ Vue.component('lms-navdrawer', {
             height: 50,
             connected: true,
             windowControlsOnLeft: false,
-            showAllPlayers: false
+            showAllPlayers: false,
+            continuePlayback: false
         }
     },
     created() {
@@ -238,6 +243,7 @@ Vue.component('lms-navdrawer', {
         }.bind(this));
         this.initItems();
         this.showAllPlayers = getLocalStorageBool('nd-showAllPlayers', this.showAllPlayers);
+        this.continuePlayback = getLocalStorageBool('nd-continuePlayback', this.continuePlayback);
         bus.$on('navDrawer', function() {
             this.show = true;
             addBrowserHistoryItem();
@@ -412,10 +418,28 @@ Vue.component('lms-navdrawer', {
         setPlayer(id) {
             if (id == this.$store.state.player.id) {
                 bus.$emit('refreshStatus');
+            } else if (this.showContinuePlayback && this.continuePlayback && this.playerStatus.isplaying) {
+                this.switchPlayerAndContinue(id);
             } else {
                 this.$store.commit('setPlayer', id);
             }
             this.show = false;
+        },
+        switchPlayerAndContinue(id) {
+            // Move playback from the current player to the newly selected one. The server (Plugin.pm 'transferqueue')
+            // temporarily syncs the current player to the new one, so that the queue and play state are copied
+            // across, then unsyncs again, clears the old player's queue, powers it off, and starts the new player.
+            let from = this.$store.state.player.id;
+            lmsCommand("", ["material-skin", "transferqueue", "from:"+from, "to:"+id, "mode:move"]).then(({data}) => {
+                if (undefined!=data && undefined!=data.result && undefined!=data.result.error) {
+                    bus.$emit('showError', undefined, data.result.error);
+                } else {
+                    this.$store.commit('setPlayer', id);
+                }
+            }).catch(err => {
+                // Could not move playback, so just switch player as we would normally.
+                this.$store.commit('setPlayer', id);
+            });
         },
         close() {
             if (this.showMenu) {
@@ -660,6 +684,9 @@ Vue.component('lms-navdrawer', {
         otherPlayers () {
             return this.$store.state.otherPlayers
         },
+        showContinuePlayback() {
+            return this.connected && this.multipleStandardPlayers && !queryParams.party && !LMS_KIOSK_MODE
+        },
         multipleStandardPlayers () {
             let playerList = this.visiblePlayers
             return playerList && playerList.length>1 && !playerList[1].isgroup
@@ -716,7 +743,7 @@ Vue.component('lms-navdrawer', {
             let haveGroup = playerList && playerList.length>0 && playerList[playerList.length-1].isgroup;
             let settingsHeight = ((this.menuLength  + (queryParams.appQuit ? 1 : 0) + (this.customSettingsActions ? this.customSettingsActions.length : 0)) * itemHeight) + titleHeight;
             let numPlayers = (playerList ? playerList.length : 0);
-            let playerheight = ((numPlayers + (this.showManagePlayers ? 1 : 0) + (this.customPlayerActions ? this.customPlayerActions.length : 0)) * itemHeight) + (haveGroup ? titleHeight*2 : 0) /*titles*/;
+            let playerheight = ((numPlayers + (this.showManagePlayers ? 1 : 0) + (this.showContinuePlayback ? 1 : 0) + (this.customPlayerActions ? this.customPlayerActions.length : 0)) * itemHeight) + (haveGroup ? titleHeight*2 : 0) /*titles*/;
             let shortcutHeight = this.showShortcuts ? 100 : 0;
             let minPlayerHeight = Math.max(4*48, playerheight);
             return (this.height-(queryParams.topPad+queryParams.botPad+settingsHeight+shortcutHeight+ itemHeight/*top bar*/))<minPlayerHeight;
@@ -756,6 +783,9 @@ Vue.component('lms-navdrawer', {
             } else {
                 this.cancelStatusTimer();
             }
+        },
+        'continuePlayback': function(val) {
+            setLocalStorageVal("nd-continuePlayback", val);
         },
         'showMenu': function(val) {
             this.$store.commit('menuVisible', {name:'navdrawer-title', shown:val});

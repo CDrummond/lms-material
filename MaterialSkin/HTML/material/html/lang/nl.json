@@ -763,5 +763,7 @@
 "%1 days":"%1 dagen",
 "Reload interval (minutes, 0 = never)":"Laad interval (minuten, 0 = nooit)",
 "Web page":"Webpagina",
-"When no track is playing on current player, show a web page (e.g. a dashboard) after a period of inactivity. Page is reloaded periodically. NOTE: The page must allow embedding, and must be http:// if Lyrion is accessed via http://.":"Als er geen nummer wordt afgespeeld op de huidige muziekspeler, toon dan, na een periode van inactiviteit, een webpagina (bijv. een dashboard). De webpagina wordt periodiek opnieuw geladen. LET OP: De webpagina moet embedden toestaan ​​en dient http:// te zijn als Lyrion via http:// wordt benaderd."
+"When no track is playing on current player, show a web page (e.g. a dashboard) after a period of inactivity. Page is reloaded periodically. NOTE: The page must allow embedding, and must be http:// if Lyrion is accessed via http://.":"Als er geen nummer wordt afgespeeld op de huidige muziekspeler, toon dan, na een periode van inactiviteit, een webpagina (bijv. een dashboard). De webpagina wordt periodiek opnieuw geladen. LET OP: De webpagina moet embedden toestaan ​​en dient http:// te zijn als Lyrion via http:// wordt benaderd.",
+"Continue playback":"",
+"When selecting another player, move the current playback to it":""
 }

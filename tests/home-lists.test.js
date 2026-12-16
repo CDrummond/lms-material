@@ -71,6 +71,58 @@ test('a list that is gone shows nothing, not the list that took its place', asyn
     assert.deepEqual([...list.params], ['menu:tidal', 'item_id:1.1.1']);
 });
 
+test('the menu is only looked at if the contents changed', async () => {
+    const entries = menu();
+    const { context, requests, fetch, list } = setup(entries);
+    context.homeListResults.list_1 = { item_loop: [{ text: 'Good album\nArtist' }], count: 1 }; // The order differs
+    await fetch();
+    assert.equal(requests.length, 1);
+    entries[1].items.reverse();
+    assert.deepEqual(await fetch(), ['Good album\nArtist']);
+    assert.deepEqual([...list.params], ['menu:tidal', 'item_id:1.0.1']);
+});
+
+// Rows of 300px each, on a screen that shows two
+function setupRows(count) {
+    const { context, view } = setup(menu());
+    const ids = [...Array(count).keys()].map(i => 'list_' + i);
+    const started = [], finish = {};
+    let wanted = true, changes = 0;
+    for (const id of ids) {
+        context.homeLists[id] = {};
+        context.homeListResults[id] = 'old';
+    }
+    Object.assign(view, { isTop: true, scrollElement: { scrollTop: 0, clientHeight: 600 }, $store: { state: { detailedHomeItems: ids } },
+        grid: { rows: ids.flatMap(id => [{ header: true, item: { id }, size: 50 }, { size: 250 }]) } });
+    context.fetchHomeList = (v, id) => new Promise(resolve => { started.push(id.substring(5)); finish[id.substring(5)] = resolve; });
+    context.refreshHomeLists(view, ids, 10, () => wanted, () => changes++);
+    return { view, started, changes: () => changes, leave: () => { wanted = false; },
+        finish: async (id, result = 'new') => { finish[id](result); await new Promise(r => setImmediate(r)); } };
+}
+
+test('rows on screen are refreshed first, then the others with less requests at once', async () => {
+    const { view, started, finish, changes } = setupRows(8);
+    assert.deepEqual(started, ['0', '1']);
+    await finish('0');
+    assert.deepEqual(started, ['0', '1', '2']);
+    assert.equal(changes(), 1);
+    await finish('1', 'old');
+    assert.equal(changes(), 1);
+    assert.deepEqual(started, ['0', '1', '2', '3']);
+    view.scrollElement.scrollTop = 1800;
+    await finish('2');
+    assert.deepEqual(started, ['0', '1', '2', '3', '6', '7']);
+});
+
+test('once the user opens something the other rows wait for the next visit', async () => {
+    const { started, finish, changes, leave } = setupRows(8);
+    leave();
+    await finish('0');
+    await finish('1');
+    assert.deepEqual(started, ['0', '1']);
+    assert.equal(changes(), 0);
+});
+
 test('a command without a position is used as it is', async () => {
     const { context, view, list } = setup(menu(), ['artist_id:5']);
     list.path = undefined;

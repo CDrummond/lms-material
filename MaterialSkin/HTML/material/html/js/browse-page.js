@@ -1201,11 +1201,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                     lmsCommand(this.playerId(), cmd, this.nextReqId()).then(({data}) => {
                         if (this.isCurrentReq(data)) {
                             this.handleHomeExtra(addHomeListResults(data, lists));
-                            refreshHomeLists(this, lists, count, () => {
-                                if (this.isCurrentReq(data)) {
-                                    this.handleHomeExtra(addHomeListResults(data, lists));
-                                }
-                            });
+                            refreshHomeLists(this, lists, count, () => this.isCurrentReq(data),
+                                             () => this.handleHomeExtra(addHomeListResults(data, lists)));
                         }
                     }).catch(err => {
                         logError(err);

@@ -18,6 +18,10 @@
 //                      menu has changed, and to find the list again.
 const HOME_LIST_PREFIX = "list_";
 
+const MAX_HOME_LIST_REQUESTS = 4;        // At once, while there are lists on screen to refresh
+const MAX_HIDDEN_HOME_LIST_REQUESTS = 2; // ...and for the others
+const HOME_ROW_HEIGHT = 250;             // Roughly, for rows that are not there yet
+
 const HOME_LIST_LOOPS = ["albums", "artists", "titles", "playlists", "playlisttracks"]; // Of responses for library lists
 
 // My Music entries (IDs of LMS's browse modes) that Material has a row for already.
@@ -201,29 +205,80 @@ async function findHomeList(view, list) {
 
 async function fetchHomeList(view, id, count) {
     let list = homeLists[id];
-    let fetchList = () => lmsCommand(view.playerId(), list.command.concat([0, count], list.params));
-    let [{data}, path] = await Promise.all([fetchList(), homeListPath(view, list)]);
-    if (undefined!=path && !arraysEqual(path, list.path)) {
-        if (!await findHomeList(view, list)) {
-            return undefined;
-        }
-        data = (await fetchList()).data;
+    let fetchList = async () => {
+        let {data} = await lmsCommand(view.playerId(), list.command.concat([0, count], list.params));
+        return data ? data.result : undefined;
+    };
+    let result = await fetchList();
+    if (undefined==list.path || sameHomeListResult(result, homeListResults[id])) {
+        return result; // With the same contents it is the same list, so no need to look at the menu
     }
-    return data ? data.result : undefined;
+    if (!arraysEqual(await homeListPath(view, list), list.path)) {
+        return await findHomeList(view, list) ? fetchList() : undefined;
+    }
+    return result;
 }
 
-// Get the contents of all shown lists, and call 'done' if any changed.
-function refreshHomeLists(view, ids, count, done) {
-    let before = JSON.stringify(homeListResults);
-    Promise.all(ids.map(id => fetchHomeList(view, id, count).then(result => {
-        homeListResults[id] = result;
-    }).catch(err => {
-        logError(err); // Keep what we have, could be a temporary problem
-    }))).then(() => {
-        if (JSON.stringify(homeListResults)!=before) {
-            done();
+// Get the contents of the shown lists, and call 'changed' whenever one is different. What is on screen comes first, the
+// others follow with less requests at once. Browsers only send a few to a server at a time, and there have to be some
+// left for whatever the user does next. After that 'isWanted' is false, and the remaining lists wait for the next visit.
+function refreshHomeLists(view, ids, count, isWanted, changed) {
+    let waiting = ids.slice();
+    let active = 0;
+    let startNext = () => {
+        while (waiting.length>0 && isWanted()) {
+            let onScreen = homeRowsOnScreen(view);
+            let next = waiting.findIndex(id => onScreen.has(id));
+            if (active>=(next<0 ? MAX_HIDDEN_HOME_LIST_REQUESTS : MAX_HOME_LIST_REQUESTS)) {
+                return;
+            }
+            active++;
+            refreshHomeList(view, waiting.splice(Math.max(next, 0), 1)[0], count).then(isDifferent => {
+                active--;
+                if (isDifferent && isWanted()) {
+                    changed();
+                }
+                startNext();
+            });
         }
-    });
+    };
+    startNext();
+}
+
+async function refreshHomeList(view, id, count) {
+    try {
+        let before = homeListResults[id];
+        homeListResults[id] = await fetchHomeList(view, id, count);
+        return !sameHomeListResult(homeListResults[id], before);
+    } catch (err) {
+        logError(err); // Keep what we have, could be a temporary problem
+        return false;
+    }
+}
+
+// LMS sends the keys of an object in a different order each time.
+function sameHomeListResult(a, b) {
+    let sortKeys = (key, val) => val && "object"==typeof val && !Array.isArray(val) ? Object.keys(val).sort().map(k => [k, val[k]]) : val;
+    return JSON.stringify(a, sortKeys)==JSON.stringify(b, sortKeys);
+}
+
+// IDs of the rows that are in the visible part of the home screen, or will be once they have contents.
+function homeRowsOnScreen(view) {
+    if (!view.isTop || !view.scrollElement) {
+        return new Set();
+    }
+    let heights = {};
+    let id = undefined;
+    for (let i=0, loop=view.grid.rows, len=loop.length; i<len; ++i) {
+        id = loop[i].header && loop[i].item ? loop[i].item.id : id;
+        heights[id] = (heights[id] || 0) + loop[i].size;
+    }
+    let bottom = 0;
+    return new Set(view.$store.state.detailedHomeItems.filter(id => {
+        let top = bottom;
+        bottom += heights[id] || (undefined!=homeLists[id] && undefined==homeListResults[id] ? HOME_ROW_HEIGHT : 0);
+        return bottom>view.scrollElement.scrollTop && top<view.scrollElement.scrollTop+view.scrollElement.clientHeight;
+    }));
 }
 
 // Copy of the response for the home screen's other rows, with the lists added as if they were part of it.

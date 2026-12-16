@@ -135,6 +135,15 @@ test('the ID of a browse session is not saved', () => {
     assert.deepEqual([...params], ['menu:music', 'item_id:0.2']);
 });
 
+test('a list that only the plugin can find, for now, is not offered', () => {
+    const { context } = setup(menu());
+    const isTemporary = id => context.isTemporaryList({ command: ['tidal_browse', 'items'], params: ['menu:tidal_browse', 'item_id:' + id] });
+    assert.equal(isTemporary('02517e570001.1'), true);
+    assert.equal(isTemporary('4af3ca8a.0.2'), false);
+    assert.equal(isTemporary('7_Billie%20Eilish.2.0.1'), false);
+    assert.equal(isTemporary('1.0.1'), false);
+});
+
 test('lists that are no longer shown are forgotten', () => {
     const { context } = setup(menu());
     context.pruneHomeLists(['std_new', 'list_1']);

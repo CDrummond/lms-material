@@ -20,6 +20,7 @@ const HOME_LIST_PREFIX = "list_";
 
 const MAX_HOME_LIST_REQUESTS = 4;        // At once, while there are lists on screen to refresh
 const MAX_HIDDEN_HOME_LIST_REQUESTS = 2; // ...and for the others
+const HOME_LIST_TIMEOUT = 30000;         // Some plugins never answer if they don't know an item_id
 const HOME_ROW_HEIGHT = 250;             // Roughly, for rows that are not there yet
 
 const HOME_LIST_LOOPS = ["albums", "artists", "titles", "playlists", "playlisttracks"]; // Of responses for library lists
@@ -104,7 +105,13 @@ function canBeHomeList(view) {
         id.startsWith(TOP_ID_PREFIX) || id.startsWith(SEARCH_ID_PREFIX) || STD_ITEM_MAI==view.current.stdItem || view.items.length<1) {
         return false;
     }
-    return (view.tbarActions.indexOf(PLAY_ACTION)>=0 || view.tbarActions.indexOf(PLAY_ALL_ACTION)>=0) && !isAlbum(view);
+    return (view.tbarActions.indexOf(PLAY_ACTION)>=0 || view.tbarActions.indexOf(PLAY_ALL_ACTION)>=0) && !isAlbum(view) && !isTemporaryList(command);
+}
+
+// An item_id can start with an ID made up by the plugin. E.g. what is opened from a TIDAL track's "Artist" entry is
+// "02517e570001.1", and that is the second entry of whatever artist the player has opened last.
+function isTemporaryList(command) {
+    return homeListCommand(command).params.some(p => /^item_id:[0-9a-f]{8}/i.test(p));
 }
 
 // Plugins don't tell whether a list is an album, but then all of its tracks have the same cover.
@@ -125,6 +132,10 @@ async function addHomeList(view) {
         list.from = view.history.slice(1).map(h => stripLinkTags(h.headerTitle)).concat([title]);
         let svg = (getEmblem(list.command[0]+":") || {}).name;
         list.path = await homeListPath(view, list);
+        if (undefined!=list.path && list.path.some(t => !t)) { // Would not be found again
+            bus.$emit('showError', undefined, i18n("This list cannot be shown on the home screen"));
+            return;
+        }
         // "Albums" alone does not say much
         list.title = undefined!=list.path && list.path.length>1 ? list.path.slice(-2).join(SEPARATOR) : title;
         list.icon = undefined==svg ? "music_note" : undefined;
@@ -168,7 +179,7 @@ async function homeListMenu(view, list, positions, start, count) {
     if (positions.length>0) {
         params.push("item_id:"+positions.join("."));
     }
-    let {data} = await lmsCommand(view.playerId(), list.command.concat([start, count], params));
+    let {data} = await lmsCommand(view.playerId(), list.command.concat([start, count], params), undefined, HOME_LIST_TIMEOUT);
     let items = data && data.result && data.result.item_loop ? data.result.item_loop : [];
     return items.map(i => (""+(i.text || i.name || "")).split(/\r?\n/)[0]);
 }
@@ -206,7 +217,7 @@ async function findHomeList(view, list) {
 async function fetchHomeList(view, id, count) {
     let list = homeLists[id];
     let fetchList = async () => {
-        let {data} = await lmsCommand(view.playerId(), list.command.concat([0, count], list.params));
+        let {data} = await lmsCommand(view.playerId(), list.command.concat([0, count], list.params), undefined, HOME_LIST_TIMEOUT);
         return data ? data.result : undefined;
     };
     let result = await fetchList();

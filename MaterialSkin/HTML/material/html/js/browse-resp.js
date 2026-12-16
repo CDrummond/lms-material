@@ -2694,7 +2694,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                                 }
                             }
 
-                            if (parseInt(obj['count'])>count || lists[s].isHomeList) {
+                            if (parseInt(obj['count'])>count) {
                                 if (undefined!=lists[s].command) {
                                     header.morecmd = {command:lists[s].command, params:lists[s].params};
                                 } else {
@@ -2717,7 +2717,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                         } else {
                             resp.items.push({title:lists[s].title, id:lists[s].id, header:true, ihe:1, icon:lists[s].icon, svg: lists[s].svg, limit: lists[s].limit,
                                              itemCustomActions:newResp.itemCustomActions,
-                                             morecmd:parseInt(data.result[loop_name+"_len"])>count || lists[s].isHomeList ? {command:lists[s].command, params:lists[s].params} : undefined});
+                                             morecmd:parseInt(data.result[loop_name+"_len"])>count ? {command:lists[s].command, params:lists[s].params} : undefined});
                         }
                         resp.items=resp.items.concat(newResp.items);
                     }

@@ -223,6 +223,21 @@ function formatTechInfo(item, source, isCurrent) {
     return technical.length>0 ? (item.transcoded ? TRANSCODED_PREFIX : "") + technical.join(', ') : undefined;
 }
 
+function localPath(url) {
+    if (undefined!=url && /^file:\/\//.test(url)) {
+        try {
+            let path=decodeURIComponent(url.substring(0, url.lastIndexOf('/'))+'/').substring(7);
+            // if we have (e.g.) /c:/path change to c:/path
+            if (/^\/[a-zA-Z]:\/.+/.test(path)) {
+                path = path.substring(1);
+            }
+            return path;
+        } catch(e) {
+        }
+    }
+    return undefined;
+}
+
 function formatSeconds(secs, showDays) {
     if (undefined==secs || isNaN(secs)) {
         secs = 0;

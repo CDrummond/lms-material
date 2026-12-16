@@ -881,21 +881,6 @@ function refreshViewItems(view) {
     }
 }
 
-function localPath(url) {
-    if (undefined!=url && /^file:\/\//.test(url)) {
-        try {
-            let path=decodeURIComponent(url.substring(0, url.lastIndexOf('/'))+'/').substring(7);
-            // if we have (e.g.) /c:/path change to c:/path
-            if (/^\/[a-zA-Z]:\/.+/.test(path)) {
-                path = path.substring(1);
-            }
-            return path;
-        } catch(e) {
-        }
-    }
-    return undefined;
-}
-
 const LOCAL_FILE_EXT = new Set(["txt", "text", "htm", "html"]);
 
 function openWebLink(item) {

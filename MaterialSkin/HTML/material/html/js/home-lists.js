@@ -108,8 +108,8 @@ function canBeHomeList(view) {
     return (view.tbarActions.indexOf(PLAY_ACTION)>=0 || view.tbarActions.indexOf(PLAY_ALL_ACTION)>=0) && !isAlbum(view) && !isTemporaryList(command);
 }
 
-// An item_id can start with an ID made up by the plugin. E.g. what is opened from a TIDAL track's "Artist" entry is
-// "02517e570001.1", and that is the second entry of whatever artist the player has opened last.
+// An item_id can start with an ID made up by the plugin. E.g. with older versions of the TIDAL plugin what is opened from
+// a track's "Artist" entry is "02517e570001.1", and that is the second entry of whatever the player has opened last.
 function isTemporaryList(command) {
     return homeListCommand(command).params.some(p => /^item_id:[0-9a-f]{8}/i.test(p));
 }
@@ -136,8 +136,7 @@ async function addHomeList(view) {
             bus.$emit('showError', undefined, i18n("This list cannot be shown on the home screen"));
             return;
         }
-        // "Albums" alone does not say much
-        list.title = undefined!=list.path && list.path.length>1 ? list.path.slice(-2).join(SEPARATOR) : title;
+        list.title = homeListTitle(list, title);
         list.icon = undefined==svg ? "music_note" : undefined;
         list.svg = svg;
         list.image = view.currentItemImage || view.current.image;
@@ -147,6 +146,16 @@ async function addHomeList(view) {
     }
     view.$store.commit('setDetailedHomeItems', view.$store.state.detailedHomeItems.filter(r => r!=row).concat([row]));
     bus.$emit('showMessage', i18n("Added to home screen"));
+}
+
+// "Albums" alone does not say much
+function homeListTitle(list, title) {
+    if (undefined==list.path) {
+        return title;
+    }
+    // With an id, e.g. of a TIDAL artist, the menu starts there. So its name is not in the path.
+    let titles = list.path.length<2 && list.params.some(p => p.startsWith("id:")) ? list.from : list.path;
+    return titles.length>1 ? titles.slice(-2).join(SEPARATOR) : title;
 }
 
 function removeHomeList(view) {
@@ -335,7 +344,7 @@ function allHomeRows() {
 function homeRowOrigin(row, appNames) {
     if (row.isHomeList) {
         let app = appNames[row.command[0]];
-        let titles = undefined!=row.path ? (undefined==app ? [] : [app]).concat(row.path) : row.from;
+        let titles = undefined!=row.path && undefined!=app ? [app].concat(row.path) : row.from;
         return undefined==titles ? i18n("My Music") : titles.join(" \u203a ");
     }
     if (!row.id.startsWith(DETAILED_HOME_STD_PREFIX) && DETAILED_HOME_EXPLORE!=row.id) {

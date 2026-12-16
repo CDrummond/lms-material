@@ -135,6 +135,18 @@ test('the ID of a browse session is not saved', () => {
     assert.deepEqual([...params], ['menu:music', 'item_id:0.2']);
 });
 
+test('a row says whose albums it has', () => {
+    const { context } = setup(menu());
+    context.SEPARATOR = ' - ';
+    const list = (params, path, from) => ({ command: ['tidal_browse', 'items'], params, path, from });
+    const artist = list(['type:artist', 'id:5', 'item_id:1'], ['Albums'], ['Apps', 'TIDAL', 'Kevin Morby', 'Albums']);
+    assert.equal(context.homeListTitle(artist, 'Albums'), 'Kevin Morby - Albums');
+    assert.equal(context.homeListTitle(list(['item_id:2'], ['My Mix'], ['Apps', 'TIDAL', 'My Mix']), 'My Mix'), 'My Mix');
+    assert.equal(context.homeListTitle(list(['item_id:1.0'], ['New', 'Albums'], ['Apps', 'TIDAL', 'New', 'Albums']), 'Albums'), 'New - Albums');
+    assert.equal(context.homeListTitle(list(['artist_id:5'], undefined, ['Sonic Youth']), 'Sonic Youth'), 'Sonic Youth');
+    assert.equal(context.homeRowOrigin({ isHomeList: true, ...artist }, { tidal: 'TIDAL' }), 'Apps \u203a TIDAL \u203a Kevin Morby \u203a Albums');
+});
+
 test('a list that only the plugin can find, for now, is not offered', () => {
     const { context } = setup(menu());
     const isTemporary = id => context.isTemporaryList({ command: ['tidal_browse', 'items'], params: ['menu:tidal_browse', 'item_id:' + id] });

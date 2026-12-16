@@ -251,7 +251,7 @@ var lmsBrowse = Vue.component("lms-browse", {
        <div v-if="citem.image" class="image-grid-text" @click.stop="itemMenu(citem, isTop ? citem.gidx : (item.rs+col), $event)">{{citem.title}}</div>
        <div v-else class="image-grid-text">{{citem.title}}</div>
        <div class="image-grid-text subtext" v-if="citem.libname">{{citem.libname}}</div>
-       <div class="image-grid-text subtext" v-else v-html="citem.subtitle" v-bind:class="{'link-item':subtitlesClickable}" @click.stop="clickSubtitle(citem, isTop ? citem.gidx : (item.rs+col), $event)"></div>
+       <div class="image-grid-text subtext" v-else v-html="citem.subtitle" v-bind:class="{'link-item':isSubtitleLink(citem)}" @click.stop="clickSubtitle(citem, isTop ? citem.gidx : (item.rs+col), $event)"></div>
        <div class="grid-btn image-grid-btn hover-btn menu-btn" v-if="(undefined!=citem.stdItem && citem.stdItem<=STD_ITEM_MAX) || (citem.menu && citem.menu.length>0 && (!citem.isPinned || (!queryParams.party && (!LMS_KIOSK_MODE || !HIDE_FOR_KIOSK.has(PIN_ACTION)))))" role="button" @click.stop="itemMenu(citem, isTop ? citem.gidx : (item.rs+col), $event)" :aria-label="i18n('%1 (Menu)', stripLinkTags(citem.title))"></div>
        <div class="emblem" v-if="citem.emblem" :style="{background: citem.emblem.bgnd}">
         <img :src="citem.emblem | emblem()" loading="lazy"></img>
@@ -304,6 +304,7 @@ var lmsBrowse = Vue.component("lms-browse", {
      <v-list-tile-content v-else>
       <v-list-tile-title v-html="item.titleLinks ? item.titleLinks : item.title" v-bind:class="{'browse-no-sub':!item.subtitle}"></v-list-tile-title>
       <v-list-tile-sub-title v-if="wide>WIDE_NONE && item.subtitleContext" v-html="item.subtitleContext"></v-list-tile-sub-title>
+      <v-list-tile-sub-title v-else-if="item.slimbrowse && isSubtitleLink(item)"><obj class="link-item" @click.stop="clickSubtitle(item, index, $event)" v-html="item.subtitle"></obj></v-list-tile-sub-title>
       <v-list-tile-sub-title v-else v-html="item.subtitleLinks ? item.subtitleLinks : item.subtitle"></v-list-tile-sub-title>
      </v-list-tile-content>
 
@@ -359,7 +360,7 @@ var lmsBrowse = Vue.component("lms-browse", {
        </div>
        <div v-if="citem.image" class="image-grid-text" @click.stop="itemMenu(citem, undefined, $event)">{{citem.title}}</div>
        <div v-else class="image-grid-text">{{citem.title}}</div>
-       <div class="image-grid-text subtext" v-html="citem.subtitle" v-bind:class="{'link-item':subtitlesClickable}" @click.stop="clickSubtitle(citem, undefined, $event)"></div>
+       <div class="image-grid-text subtext" v-html="citem.subtitle" v-bind:class="{'link-item':isSubtitleLink(citem)}" @click.stop="clickSubtitle(citem, undefined, $event)"></div>
        <div class="grid-btn image-grid-btn hover-btn menu-btn" v-if="(undefined!=citem.stdItem && citem.stdItem<=STD_ITEM_MAX) || (citem.menu && citem.menu.length>0)" role="button" @click.stop="itemMenu(citem, undefined, $event)" :aria-label="i18n('%1 (Menu)', stripLinkTags(citem.title))"></div>
        <div class="emblem" v-if="citem.emblem" :style="{background: citem.emblem.bgnd}">
         <img :src="citem.emblem | emblem()" loading="lazy"></img>
@@ -436,6 +437,7 @@ var lmsBrowse = Vue.component("lms-browse", {
       <v-list-tile-title v-html="item.titleLinks ? item.titleLinks : item.title" v-if="undefined!=item.stdItem && (item.stdItem==STD_ITEM_TRACK || item.stdItem==STD_ITEM_ALBUM_TRACK || item.stdItem==STD_ITEM_PLAYLIST_TRACK || item.stdItem==STD_ITEM_REMOTE_PLAYLIST_TRACK)" v-bind:class="{'browse-no-sub':!item.subtitle}"></v-list-tile-title>
       <v-list-tile-title v-else>{{item.title}}<b class="vlib-name" v-if="isTop && item.libname" v-bind:class="{'browse-no-sub':!item.subtitle}">{{SEPARATOR+item.libname}}</b></v-list-tile-title>
       <v-list-tile-sub-title v-if="wide>WIDE_NONE && item.subtitleContext" v-html="item.subtitleContext"></v-list-tile-sub-title>
+      <v-list-tile-sub-title v-else-if="item.slimbrowse && isSubtitleLink(item)"><obj class="link-item" @click.stop="clickSubtitle(item, index, $event)" v-html="item.subtitle"></obj></v-list-tile-sub-title>
       <v-list-tile-sub-title v-else v-html="item.subtitleLinks ? item.subtitleLinks : item.subtitle"></v-list-tile-sub-title>
      </v-list-tile-content>
 
@@ -1474,6 +1476,21 @@ var lmsBrowse = Vue.component("lms-browse", {
                 bus.$emit('browse-search', item.text);
             }
         },
+        isSubtitleLink(item) {
+            return (!IS_MOBILE || lmsOptions.touchLinks) && (this.isLibraryAlbumWithArtist(item) || this.isOnlineItemWithArtist(item));
+        },
+        isLibraryAlbumWithArtist(item) {
+            return this.subtitlesClickable && item.id && item.artist_id && item.id.startsWith("album_id:");
+        },
+        isOnlineItemWithArtist(item) {
+            if (!item.slimbrowse || !item.subtitle || /^\d+$/.test(item.subtitle) || SECTION_FAVORITES==item.section || item.fromFav) {
+                return false;
+            }
+            if (item.saveableTrack) {
+                return undefined!=item.menu && item.menu.includes(MORE_ACTION);
+            }
+            return STD_ITEM_ONLINE_ALBUM==item.stdItem;
+        },
         clickSubtitle(item, index, event) {
             storeClickOrTouchPos(event, this.menu);
             if (this.selection.size>0) {
@@ -1482,14 +1499,16 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
             if ((IS_MOBILE && !lmsOptions.touchLinks) && this.grid.allowed && this.grid.use) {
                 this.itemMenu(item, index, event);
-            } else if ((!IS_MOBILE || lmsOptions.touchLinks) && this.subtitlesClickable && item.id && item.artist_id && item.id.startsWith("album_id:")) {
+            } else if (!this.isSubtitleLink(item)) {
+                this.click(item, index, event);
+            } else if (this.isLibraryAlbumWithArtist(item)) {
                 if (item.subIsYear) {
                     bus.$emit("browse", "year", item.subtitle, item.subtitle, "browse");
                     return;
                 }
                 browseItemAction(this, GOTO_ARTIST_ACTION, item, null, event);
             } else {
-                this.click(item, index, event);
+                browseOnlineArtist(this, item, () => this.click(item, index, event));
             }
         },
         showHistory(event) {

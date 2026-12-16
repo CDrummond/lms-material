@@ -641,6 +641,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                     } else if (i.presetParams.favorites_url.startsWith("spotify:album:") ||
                                i.presetParams.favorites_url.startsWith("deezer://album:") ||
                                i.presetParams.favorites_url.startsWith("qobuz://album:") ||
+                               i.presetParams.favorites_url.startsWith("qobuz:album:") ||
                                i.presetParams.favorites_url.startsWith("tidal://album:")) {
                         i.stdItem = STD_ITEM_ONLINE_ALBUM;
                     } else if (i.presetParams.favorites_type=="audio" &&

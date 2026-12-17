@@ -960,3 +960,5 @@ function stringToColor(str) {
     hash = ((hash % TEXT_COLORS.length) + TEXT_COLORS.length) % TEXT_COLORS.length;
     return TEXT_COLORS[hash];
 }
+
+const DEFERRED_LOADED = true; // As this file is the last one

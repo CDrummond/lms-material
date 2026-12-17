@@ -297,6 +297,7 @@
      for (let i=0, len=js.length; i<len; ++i) {
        var element = document.createElement("script");
        element.src = path+js[i]+".js?r="+rev;
+       element.async = false; // Run them in this order
        document.body.appendChild(element);
      }
    }

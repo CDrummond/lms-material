@@ -1130,6 +1130,10 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
         },
         autoClick(item, attempt) {
+            if ('undefined'==typeof DEFERRED_LOADED) {
+                setTimeout(function () { this.autoClick(item, attempt); }.bind(this), 100);
+                return;
+            }
             if (attempt>=20) {
                 queryParams.expand = [];
                 this.expanding = false;

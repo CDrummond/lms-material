@@ -13,7 +13,8 @@ assert.ok(methods, 'autoExpand and autoClick not found');
 
 test('expand opens the named item even if home rows were added before it', () => {
     const timers = [], clicked = [];
-    const context = vm.createContext({ queryParams: { expand: ['Apps', 'TIDAL'] }, setTimeout: (f, ms) => ms < 1000 && timers.push(f) });
+    const context = vm.createContext({ queryParams: { expand: ['Apps', 'TIDAL'] },
+        setTimeout: (f, ms) => ms < 1000 && timers.push(f) });
     const view = vm.runInContext('({' + methods[0] + '})', context);
     view.playerId = () => 'player';
     view.top = [{ title: 'My Music' }, { title: 'Apps' }];
@@ -22,6 +23,7 @@ test('expand opens the named item even if home rows were added before it', () =>
     view.autoExpand(); // browseClick is in a script that is not loaded yet
     assert.equal(timers.length, 1);
 
+    context.DEFERRED_LOADED = true;
     context.browseClick = (v, item, index) => clicked.push([item.title, index]);
     view.items = [{ title: 'New Music', header: true }, { title: 'An album' }].concat(view.top);
     timers[0]();
@@ -31,7 +33,8 @@ test('expand opens the named item even if home rows were added before it', () =>
 
 test('expand waits for the player', () => {
     const timers = [], clicked = [];
-    const context = vm.createContext({ queryParams: { expand: ['Apps'] }, setTimeout: (f, ms) => ms < 1000 && timers.push(f),
+    const context = vm.createContext({ queryParams: { expand: ['Apps'] }, DEFERRED_LOADED: true,
+        setTimeout: (f, ms) => ms < 1000 && timers.push(f),
         browseClick: (v, item) => clicked.push(item.title) });
     const view = vm.runInContext('({' + methods[0] + '})', context);
     let player = '';

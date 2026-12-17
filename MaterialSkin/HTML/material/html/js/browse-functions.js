@@ -3747,5 +3747,3 @@ function browseSortCategories(all, artist, release, other) {
         return all;
     }
 }
-
-const DEFERRED_LOADED = true;

@@ -138,14 +138,18 @@
  }
 }
 
-@media (max-width: 440px) {
+/* JS adds .icon-only when innerWidth<=440. Do not gate these on a CSS
+ * max-width query: innerWidth and the CSS viewport can disagree by 1px
+ * around the breakpoint, which used to leave Radio covers at 139px while
+ * RecycleScroller rows were sized for 141px — covers spilled into Explorer.
+@media (max-width: 440px) {*/
  :root .icon-only {
   --min-grid-width:94px;
   --min-grid-height:141px;
   --grid-menu-offset:9px;
   --grid-icon-size:50px;
  }
-}
+/*}*/
 
 @supports not (color: color-mix(in srgb, red, green)) {
  :root {
@@ -445,6 +449,7 @@ html, .mini-player {
  background-color:var(--top-toolbar-color) !important;
  border-bottom:1px solid var(--top-toolbar-border-color);
  box-shadow:none!important;
+ overflow:hidden!important;
 }
 
 .trans-toolbar {
@@ -840,6 +845,13 @@ div.v-subheader {
  border-bottom: 1px solid var(--list-item-border-color);
 }
 
+/* WKWebView keeps a composited layer per recycled row (the scroller sets
+   will-change:transform). That layer is moved before its contents update,
+   so the previous row flashes at the new position on every list, not only home. */
+.vue-recycle-scroller.ready .vue-recycle-scroller__item-view {
+ will-change:auto;
+}
+
 .browse-html {
  border-bottom: none!important;
 }
@@ -968,6 +980,7 @@ div.v-subheader {
 
 .lms-image-grid .vue-recycle-scroller__item-view {
  border-bottom: 0px;
+ overflow:hidden;
 }
 
 .image-grid-item-img {
@@ -2352,8 +2365,14 @@ div.v-rating i.primary--text, div.v-rating i.accent--text {
 .bgnd-blur {
  backdrop-filter:var(--bgnd-filter);
  -webkit-backdrop-filter:var(--bgnd-filter);
- background:none!important;
+ /* Keep a solid wash so content never shows a pure black void under blur */
+ background-color:color-mix(in srgb, var(--background-color) 78%, transparent) !important;
  overflow:hidden;
+}
+@supports not (color: color-mix(in srgb, red, blue)) {
+ .bgnd-blur {
+  background-color:var(--background-color) !important;
+ }
 }
 
 .backdrop-blur {

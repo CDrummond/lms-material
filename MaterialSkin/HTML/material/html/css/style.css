@@ -950,10 +950,6 @@ div.v-subheader {
  overflow:visible;
 }
 
-.drag-preview {
- position:relative;
-}
-
 .grid-scroll {
  overflow-x:auto;
  overflow-y:hidden;

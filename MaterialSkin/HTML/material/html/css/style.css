@@ -945,6 +945,11 @@ div.v-subheader {
  margin-right:8px !important;
 }
 
+/* Items are shown in other rows while dragging */
+.lms-image-grid.drag-preview .vue-recycle-scroller__item-view {
+ overflow:visible;
+}
+
 .grid-scroll {
  overflow-x:auto;
  overflow-y:hidden;

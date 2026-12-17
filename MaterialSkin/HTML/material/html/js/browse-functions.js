@@ -3529,7 +3529,7 @@ function getFavItemId(item, repl) {
     return undefined;
 }
 
-function browseHandleDrop(view, to, ev) {
+function browseHandleDrop(view, to, ev, isInto) {
     view.stopScrolling = true;
     ev.preventDefault();
     bus.$emit('dragActive', false);
@@ -3548,34 +3548,17 @@ function browseHandleDrop(view, to, ev) {
                 }
             } else if (undefined!=section && (section==SECTION_FAVORITES || section==SECTION_PLAYLISTS)) {
                 if (section==SECTION_FAVORITES) {
-                    if (view.$store.state.sortFavorites && !view.items[to].isFavFolder) {
-                        return;
-                    }
                     var fromId = originalId(getFavItemId(view.items[view.dragIndex], "from_id:"))
                     var toId = originalId(getFavItemId(view.items[to], "to_id:"));
-                    if (view.items[to].isFavFolder) {
-                        if (view.$store.state.sortFavorites) {
-                            lmsCommand(view.playerId(), ["favorites", "move", fromId, toId+".0"]).then(({data}) => {
-                                view.refreshList();
-                            });
-                        } else {
-                            let choices = [
-                                {val:1, title:i18n("Move into '%1'", view.items[to].title), svg:"folder-favorite"},
-                                {val:2, title:i18n("Move position"), icon:ACTIONS[SCROLL_TO_ACTION].icon, svg:ACTIONS[SCROLL_TO_ACTION].svg}
-                            ]
-                            choose(i18n("Move '%1'", view.items[view.dragIndex].title), choices).then(choice => {
-                                if (undefined!=choice && choice.val>0) {
-                                    lmsCommand(view.playerId(), ["favorites", "move", fromId, toId+(1==choice.val ? ".0" : "")]).then(({data}) => {
-                                        view.refreshList();
-                                    });
-                                }
-                            });
+                    let command = ["favorites", "move", fromId, toId+(isInto ? ".0" : "")];
+                    lmsCommand(view.playerId(), command).then(({data}) => {
+                        view.refreshList();
+                    }).catch(err => {
+                        logAndShowError(err, undefined, command);
+                        if (undefined!=view.itemDrag) {
+                            browseDragCancel(view);
                         }
-                    } else {
-                        lmsCommand(view.playerId(), ["favorites", "move", fromId, toId]).then(({data}) => {
-                            view.refreshList();
-                        });
-                    }
+                    });
                 } else if (view.current.section==SECTION_PLAYLISTS) {
                     lmsCommand(view.playerId(), ["playlists", "edit", "cmd:move", originalId(view.current.id), "index:"+view.dragIndex, "toindex:"+to]).then(({data}) => {
                         view.refreshList();
@@ -3612,34 +3595,30 @@ function browseHandleDrop(view, to, ev) {
 
 const BROWSE_DRAG_DURATION = 200; // ms
 const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop};
+const BROWSE_DROP_TIMEOUT = 5000; // ms to wait for the changed list
+const BROWSE_FOLDER_EDGE = 0.25; // Part of a folder, at each end, where items are dropped beside and not into it
 
-// While an item of the home screen is dragged the others move out of the way, so that the screen always shows how it
-// would look after dropping. Until then this only moves what is on screen, and does not change the list itself.
+// While an item of the home screen, or a favorite, is dragged the others move out of the way, so that the screen always
+// shows how it would look after dropping. This only moves what is on screen, and does not change the list itself.
 function browseDragStart(view, index, ev) {
     if (undefined!=view.itemDrag) { // Browsers don't always send 'dragend'
         browseDragStop(view);
     }
-    let isGrid = view.grid.allowed && view.grid.use;
-    let shown = [];
-    for (let i=0, len=view.items.length; i<len; ++i) {
-        if (undefined==view.items[i].ihe && view.isShownOnHome(view.items[i])) {
-            shown.push(i);
-        }
+    let shown = browseDragSiblings(view, index);
+    if (shown.length<1) {
+        return;
     }
-    let drag = {shown:shown, from:shown.indexOf(index), to:undefined, listeners:{}};
-    if (isGrid) {
-        let cell = ev.currentTarget.parentNode;
-        let neighbour = cell.nextElementSibling || cell.previousElementSibling;
-        drag.elem = ev.currentTarget;
-        drag.columns = cell.parentNode.classList.contains('grid-scroll') ? shown.length : view.grid.numColumns;
-        drag.width = neighbour ? Math.abs(neighbour.getBoundingClientRect().left - cell.getBoundingClientRect().left) : cell.offsetWidth;
-        drag.height = view.grid.ih;
-    } else {
-        drag.elem = ev.currentTarget.parentNode; // Listeners of a v-list-tile are on its child
-        drag.columns = 1;
-        drag.width = drag.elem.offsetWidth;
-        drag.height = drag.elem.offsetHeight;
-    }
+    let isFavorite = browseIsFavorite(view, view.items[index]);
+    let drag = Object.assign(browseDragLayout(view, shown.length, shown.indexOf(index), ev.currentTarget), {
+        shown:shown,
+        ids:shown.map(i => browseDragId(view.items[i])),
+        folders:new Set(isFavorite ? [...shown.keys()].filter(pos => view.items[shown[pos]].isFavFolder) : []),
+        sorted:isFavorite && view.$store.state.sortFavorites,
+        to:undefined, // Position to move to, and...
+        into:undefined, // ...position of the folder to move into
+        dropped:false,
+        listeners:{}
+    });
 
     // Use the document, as items move below the pointer, and to notice when the pointer leaves them
     for (const [name, func] of Object.entries(BROWSE_DRAG_EVENTS)) {
@@ -3657,34 +3636,67 @@ function browseDragStart(view, index, ev) {
 
 function browseDragOver(view, ev) {
     let drag = view.itemDrag;
-    let to = view.scrollElement.contains(ev.target) ? browseDragPosition(drag, ev.clientX, ev.clientY) : undefined;
-    if (undefined!=to) {
+    let target = view.scrollElement.contains(ev.target) ? browseDragTarget(drag, browseDragPosition(view, drag, ev.clientX, ev.clientY)) : {};
+    if (undefined!=target.to || undefined!=target.into) {
         ev.preventDefault(); // Otherwise drop is never called!
     }
-    if (to!=drag.to) {
-        drag.to = to;
+    if (target.to!=drag.to || target.into!=drag.into) {
+        drag.to = target.to;
+        drag.into = target.into;
         view.dragStyles = browseDragStyles(drag);
+        view.dropIndex = undefined==drag.into ? -1 : drag.shown[drag.into];
         view.scrollAtEdge(ev);
     }
 }
 
 function browseDrop(view, ev) {
     let drag = view.itemDrag;
-    if (undefined!=drag.to) {
-        browseDragStop(view);
-        view.dragStyles = {}; // Items are where they should be already, so no animation
-        browseHandleDrop(view, drag.shown[drag.to], ev);
+    let isInto = undefined!=drag.into;
+    let pos = isInto ? drag.into : drag.to;
+    if (undefined==pos) {
+        return;
     }
+    if (pos==drag.from) {
+        browseDragStop(view);
+        view.dragStyles = {};
+    } else {
+        // Items are where they should be already, so leave them there until we get the changed list
+        browseDragUnlisten(drag);
+        drag.dropped = true;
+        setTimeout(() => {
+            if (view.itemDrag==drag) {
+                browseDragCancel(view);
+            }
+        }, BROWSE_DROP_TIMEOUT);
+    }
+    browseHandleDrop(view, drag.shown[pos], ev, isInto);
 }
 
 function browseDragEnd(view) {
-    let drag = view.itemDrag;
-    if (undefined==drag) { // Dropped
-        return;
+    if (undefined!=view.itemDrag && !view.itemDrag.dropped) {
+        browseDragCancel(view);
     }
-    // Cancelled, so move items back
+}
+
+function browseDragItemsChanged(view) {
+    let drag = view.itemDrag;
+    if (undefined!=drag) {
+        if (!drag.dropped) {
+            if (drag.shown.every((i, pos) => undefined!=view.items[i] && browseDragId(view.items[i])==drag.ids[pos])) {
+                return;
+            }
+            view.dragIndex = undefined; // This might be another item now
+            view.dropIndex = -1;
+        }
+        browseDragStop(view);
+    }
+    view.dragStyles = {};
+}
+
+// Move items back
+function browseDragCancel(view) {
+    let styles = browseDragStyles(Object.assign({}, view.itemDrag, {from:undefined, to:undefined}));
     browseDragStop(view);
-    let styles = browseDragStyles(Object.assign({}, drag, {from:undefined, to:undefined}));
     view.dragStyles = styles;
     setTimeout(() => {
         if (view.dragStyles==styles) {
@@ -3694,24 +3706,99 @@ function browseDragEnd(view) {
 }
 
 function browseDragStop(view) {
-    for (const [name, listener] of Object.entries(view.itemDrag.listeners)) {
-        document.removeEventListener(name, listener);
-    }
+    browseDragUnlisten(view.itemDrag);
     view.itemDrag = undefined;
 }
 
-// Position within the shown items that x,y is at, or undefined if it is not at any
-function browseDragPosition(drag, x, y) {
-    // Where the dragged item would be if it was not moved. This follows any scrolling.
-    let rect = drag.elem.getBoundingClientRect();
-    let moved = new DOMMatrix(getComputedStyle(drag.elem).transform);
-    let column = (drag.from % drag.columns) + Math.floor((x - (rect.left - moved.m41)) / drag.width);
-    let row = Math.floor(drag.from / drag.columns) + Math.floor((y - (rect.top - moved.m42)) / drag.height);
-    if (row<0 || row>Math.floor((drag.shown.length - 1) / drag.columns)) {
+function browseDragUnlisten(drag) {
+    for (const [name, listener] of Object.entries(drag.listeners)) {
+        document.removeEventListener(name, listener);
+    }
+}
+
+// Indexes of the items that the one at index can be sorted with
+function browseDragSiblings(view, index) {
+    let item = view.items[index];
+    let isSibling = i => false;
+    if (view.isTop && undefined==item.ihe) {
+        isSibling = i => undefined==i.ihe && view.isShownOnHome(i);
+    } else if (view.canDrop && browseIsFavorite(view, item)) {
+        isSibling = i => i.draggable && i.iheHdr==item.iheHdr;
+    }
+    return [...view.items.keys()].filter(i => isSibling(view.items[i]));
+}
+
+function browseIsFavorite(view, item) {
+    return SECTION_FAVORITES==(item.ihe ? item.section : view.current ? view.current.section : undefined);
+}
+
+function browseDragId(item) {
+    return item.id+' '+item.title; // IDs of favorites are just their position
+}
+
+// Where items are within the scrolled content. Don't use the dragged element later on, as that might show another item
+// once it is scrolled out of view.
+function browseDragLayout(view, count, from, target) {
+    let layout = {from:from, columns:1, row:undefined};
+    let elem = target;
+    if (view.grid.allowed && view.grid.use) {
+        let cell = target.parentNode;
+        let neighbour = cell.nextElementSibling || cell.previousElementSibling;
+        if (cell.parentNode.classList.contains('grid-scroll')) {
+            layout.row = cell.parentNode;
+        }
+        layout.columns = layout.row ? count : view.grid.numColumns;
+        layout.width = neighbour ? Math.abs(neighbour.getBoundingClientRect().left - cell.getBoundingClientRect().left) : cell.offsetWidth;
+        layout.height = view.gridRowHeight;
+    } else {
+        elem = target.parentNode; // Listeners of a v-list-tile are on its child
+        layout.width = elem.offsetWidth;
+        layout.height = LMS_LIST_ELEMENT_SIZE; // offsetHeight misses the space between
+    }
+    let rect = elem.getBoundingClientRect();
+    let moved = new DOMMatrix(getComputedStyle(elem).transform); // Might still move back from the last drag
+    let origin = browseDragOrigin(view, layout);
+    layout.left = rect.left - moved.m41 - origin.left - ((from % layout.columns) * layout.width);
+    layout.top = rect.top - moved.m42 - origin.top - (Math.floor(from / layout.columns) * layout.height);
+    return layout;
+}
+
+// Where the scrolled content starts
+function browseDragOrigin(view, layout) {
+    let rect = view.scrollElement.getBoundingClientRect();
+    return {left: rect.left - (layout.row ? layout.row.scrollLeft : 0), top: rect.top - view.scrollElement.scrollTop};
+}
+
+// Position within the shown items that x,y is at, and which part (0..1) of that. Undefined if it is not at any.
+function browseDragPosition(view, drag, x, y) {
+    let origin = browseDragOrigin(view, drag);
+    let column = (x - origin.left - drag.left) / drag.width;
+    let line = (y - origin.top - drag.top) / drag.height;
+    let last = drag.shown.length - 1;
+    if (line<0 || Math.floor(line)>Math.floor(last / drag.columns)) {
         return undefined;
     }
-    column = Math.max(0, Math.min(column, drag.columns - 1));
-    return Math.min((row * drag.columns) + column, drag.shown.length - 1);
+    if (1==drag.columns) {
+        return {pos:Math.floor(line), part:line % 1};
+    }
+    let pos = (Math.floor(line) * drag.columns) + Math.max(0, Math.min(Math.floor(column), drag.columns - 1));
+    return pos>last || column>=drag.columns ? {pos:Math.min(pos, last), part:1} : {pos:pos, part:Math.max(0, column) % 1};
+}
+
+// Where to move the dragged item. A folder stays where it is until the pointer reaches its far end, otherwise it would
+// move away before anything could be dropped into it. Nothing moves aside for an item that is dropped into a folder.
+function browseDragTarget(drag, at) {
+    if (undefined==at) {
+        return {};
+    }
+    if (at.pos==drag.from || !drag.folders.has(at.pos)) {
+        return {to:drag.sorted ? undefined : at.pos};
+    }
+    if (drag.sorted || (at.part>=BROWSE_FOLDER_EDGE && at.part<=1-BROWSE_FOLDER_EDGE)) {
+        return {into:at.pos};
+    }
+    let before = at.pos>drag.from ? at.pos-1 : at.pos;
+    return {to:at.part<BROWSE_FOLDER_EDGE ? before : before+1};
 }
 
 function browseDragStyles(drag) {

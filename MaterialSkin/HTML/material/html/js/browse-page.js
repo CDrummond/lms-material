@@ -42,7 +42,7 @@ var lmsBrowse = Vue.component("lms-browse", {
     template: `
 <div id="browse-view" v-bind:class="{'detailed-sub':showDetailedSubtoolbar, 'indent-both':showDetailedSubtoolbar && isTrackList && wide>WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-right':showDetailedSubtoolbar && isTrackList && wide==WIDE_COVER_IDENT && (!desktopLayout || !pinQueue), 'indent-left':showDetailedSubtoolbar && wide>=WIDE_INDENT_L && (!desktopLayout || !pinQueue), 'detailed-img-track-list':showDetailedSubtoolbar&&isImageTrackList}">
  <div class="noselect" v-bind:class="{'subtoolbar-cover':showDetailedSubtoolbar&&drawBgndImage,'subtoolbar-tracklist':showTrackListCommands}">
- <div class="subtoolbar" v-bind:class="{'toolbar-blur':showDetailedSubtoolbar}">
+ <div class="subtoolbar" v-bind:class="{'toolbar-blur':showDetailedSubtoolbar, 'drop-target':dropToParent}">
   <img v-if="currentImage && isTrackList && showDetailedSubtoolbar && wide<WIDE_COVER" :src="currentImage" class="sub-cover-fade sub-cover-track pointer"></img>
   <img v-else-if="currentImage && showDetailedSubtoolbar && wide<WIDE_COVER" :src="currentImage" class="sub-cover-fade sub-cover-right pointer"></img>
   <v-layout v-if="selection.size>0">
@@ -633,6 +633,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             searchActive: 0,
             dragActive: false,
             dropIndex: -1,
+            dropToParent: false, // Is a favorite dragged over the header?
             dragStyles: {}, // Index of item -> style while one is dragged. See browseDragStart
             highlightIndex: -1,
             highlightSubIndex: -1,
@@ -755,10 +756,16 @@ var lmsBrowse = Vue.component("lms-browse", {
             return !this.drawBgndImage && this.$store.state.browseBackdrop && this.$store.state.useDefaultBackdrops && this.showBgnd
         },
         toolbarTitle() {
+            if (this.dropToParent) {
+                return ACTIONS[MOVE_FAV_TO_PARENT_ACTION].title;
+            }
             let stdItem = this.current ? this.current.stdItem ? this.current.stdItem : this.current.altStdItem : undefined;
             return this.headerTitle + (this.current && stdItem==STD_ITEM_ALBUM && this.current.subIsYear ? " (" + this.current.subtitle + ")" : "");
         },
         toolbarSubTitle() {
+            if (this.dropToParent) {
+                return this.history.length>1 ? this.history[this.history.length-1].headerTitle.replace(/&/g, "&amp;").replace(/</g, "&lt;") : i18n("Favorites");
+            }
             if (undefined!=this.current && this.current.id==TOP_MYMUSIC_ID) {
                 return this.showLibName ? this.libraryName : undefined;
             }

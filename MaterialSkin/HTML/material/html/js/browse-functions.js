@@ -3548,17 +3548,9 @@ function browseHandleDrop(view, to, ev, isInto) {
                 }
             } else if (undefined!=section && (section==SECTION_FAVORITES || section==SECTION_PLAYLISTS)) {
                 if (section==SECTION_FAVORITES) {
-                    var fromId = originalId(getFavItemId(view.items[view.dragIndex], "from_id:"))
-                    var toId = originalId(getFavItemId(view.items[to], "to_id:"));
-                    let command = ["favorites", "move", fromId, toId+(isInto ? ".0" : "")];
-                    lmsCommand(view.playerId(), command).then(({data}) => {
-                        view.refreshList();
-                    }).catch(err => {
-                        logAndShowError(err, undefined, command);
-                        if (undefined!=view.itemDrag) {
-                            browseDragCancel(view);
-                        }
-                    });
+                    let fromId = originalId(getFavItemId(view.items[view.dragIndex], ""));
+                    let toId = originalId(getFavItemId(view.items[to], ""));
+                    browseMoveFavorite(view, [[fromId, toId+(isInto ? ".0" : "")]]);
                 } else if (view.current.section==SECTION_PLAYLISTS) {
                     lmsCommand(view.playerId(), ["playlists", "edit", "cmd:move", originalId(view.current.id), "index:"+view.dragIndex, "toindex:"+to]).then(({data}) => {
                         view.refreshList();
@@ -3616,6 +3608,8 @@ function browseDragStart(view, index, ev) {
         sorted:isFavorite && view.$store.state.sortFavorites,
         to:undefined, // Position to move to, and...
         into:undefined, // ...position of the folder to move into
+        toParent:false, // Over the header, to move out of the current folder
+        parentMoves:isFavorite ? browseParentMoves(getFavItemId(view.items[index], "")) : undefined,
         dropped:false,
         listeners:{}
     });
@@ -3636,16 +3630,22 @@ function browseDragStart(view, index, ev) {
 
 function browseDragOver(view, ev) {
     let drag = view.itemDrag;
+    let toParent = undefined!=drag.parentMoves && view.$el.querySelector('.subtoolbar').contains(ev.target);
     let target = view.scrollElement.contains(ev.target) ? browseDragTarget(drag, browseDragPosition(view, drag, ev.clientX, ev.clientY)) : {};
-    if (undefined!=target.to || undefined!=target.into) {
+    if (undefined!=target.to || undefined!=target.into || toParent) {
         ev.preventDefault(); // Otherwise drop is never called!
     }
-    if (target.to!=drag.to || target.into!=drag.into) {
+    if (target.to!=drag.to || target.into!=drag.into || toParent!=drag.toParent) {
         drag.to = target.to;
         drag.into = target.into;
+        drag.toParent = view.dropToParent = toParent;
         view.dragStyles = browseDragStyles(drag);
         view.dropIndex = undefined==drag.into ? -1 : drag.shown[drag.into];
-        view.scrollAtEdge(ev);
+        if (toParent) {
+            view.stopScrolling = true;
+        } else {
+            view.scrollAtEdge(ev);
+        }
     }
 }
 
@@ -3653,7 +3653,7 @@ function browseDrop(view, ev) {
     let drag = view.itemDrag;
     let isInto = undefined!=drag.into;
     let pos = isInto ? drag.into : drag.to;
-    if (undefined==pos) {
+    if (undefined==pos && !drag.toParent) {
         return;
     }
     if (pos==drag.from) {
@@ -3669,7 +3669,16 @@ function browseDrop(view, ev) {
             }
         }, BROWSE_DROP_TIMEOUT);
     }
-    browseHandleDrop(view, drag.shown[pos], ev, isInto);
+    if (drag.toParent) {
+        ev.preventDefault();
+        view.dropToParent = false;
+        view.dragIndex = undefined;
+        bus.$emit('dragActive', false);
+        browseMoveFavorite(view, drag.parentMoves);
+        view.history[view.history.length-1].needsRefresh = true;
+    } else {
+        browseHandleDrop(view, drag.shown[pos], ev, isInto);
+    }
 }
 
 function browseDragEnd(view) {
@@ -3708,6 +3717,7 @@ function browseDragCancel(view) {
 function browseDragStop(view) {
     browseDragUnlisten(view.itemDrag);
     view.itemDrag = undefined;
+    view.dropToParent = false;
 }
 
 function browseDragUnlisten(drag) {
@@ -3730,6 +3740,35 @@ function browseDragSiblings(view, index) {
 
 function browseIsFavorite(view, item) {
     return SECTION_FAVORITES==(item.ihe ? item.section : view.current ? view.current.section : undefined);
+}
+
+// How to move a favorite out of its folder, or undefined if it is not in one. It ends up right after the folder, as the
+// folder then keeps its ID, which is its position, and can be refreshed. LMS can only insert before an item, so first
+// move the favorite before the folder, and then the folder before the favorite.
+function browseParentMoves(id) {
+    let path = originalId(id).split('.');
+    if (path.length<(/^[0-9a-f]{8}$/i.test(path[0]) ? 3 : 2)) {
+        return undefined;
+    }
+    let folder = path.slice(0, -1);
+    let next = [...folder.slice(0, -1), parseInt(folder[folder.length-1])+1];
+    return [[path.join('.'), folder.join('.')], [next.join('.'), folder.join('.')]];
+}
+
+function browseMoveFavorite(view, moves) {
+    let command = ["favorites", "move", "from_id:"+moves[0][0], "to_id:"+moves[0][1]];
+    lmsCommand(view.playerId(), command).then(({data}) => {
+        if (moves.length>1) {
+            browseMoveFavorite(view, moves.slice(1));
+        } else {
+            view.refreshList();
+        }
+    }).catch(err => {
+        logAndShowError(err, i18n("Failed to move favorite!"), command);
+        if (undefined!=view.itemDrag) {
+            browseDragCancel(view);
+        }
+    });
 }
 
 function browseDragId(item) {

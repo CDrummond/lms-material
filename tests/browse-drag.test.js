@@ -17,7 +17,7 @@ function load(file, name) {
 }
 
 const context = vm.createContext({ BROWSE_DRAG_DURATION: 200, BROWSE_FOLDER_EDGE: 0.25 });
-vm.runInContext([load('utils.js', 'arrayMove'), ...['browseDragOrigin', 'browseDragPosition', 'browseDragTarget', 'browseDragStyles']
+vm.runInContext([load('utils.js', 'arrayMove'), load('utils.js', 'originalId'), ...['browseParentMoves', 'browseDragOrigin', 'browseDragPosition', 'browseDragTarget', 'browseDragStyles']
     .map(name => load('browse-functions.js', name))].join('\n'), context);
 const transforms = drag => Object.fromEntries(
     Object.entries(context.browseDragStyles(drag)).map(([index, style]) => [index, style.transform]));
@@ -102,4 +102,29 @@ test('items between the old and the new position move by one, also to another li
 
 test('nothing is moved while the pointer is elsewhere', () => {
     assert.ok(Object.values(transforms(makeDrag(3, 1))).every(t => t == 'none'));
+});
+
+test('a favorite moved out of its folder ends up after that folder', () => {
+    const top = [{ id: 'x' }, { id: 'folder', items: [{ id: 'a' }, { id: 'sub', items: [{ id: 'b' }, { id: 'c' }] }] }];
+    const ids = items => items.map(i => i.items ? [i.id, ids(i.items)] : i.id);
+    // What 'favorites move' makes LMS do
+    const move = ([from, to]) => {
+        const at = id => {
+            const path = id.split('.').slice(1).map(Number), last = path.pop();
+            return [path.reduce((items, i) => items[i].items, top), last];
+        };
+        const [source, index] = at(from), [target, pos] = at(to);
+        assert.ok(pos < target.length);
+        target.splice(pos, 0, source.splice(index, 1)[0]);
+    };
+    context.browseParentMoves('0123abcd.1.1.0').forEach(move);
+    assert.deepEqual(ids(top), ['x', ['folder', ['a', ['sub', ['c']], 'b']]]);
+    context.browseParentMoves('0123abcd.1.0').forEach(move);
+    assert.deepEqual(ids(top), ['x', ['folder', [['sub', ['c']], 'b']], 'a']);
+});
+
+test('only favorites within a folder can be moved out of it', () => {
+    assert.equal(context.browseParentMoves('0123abcd.1'), undefined);
+    assert.equal(context.browseParentMoves('1'), undefined);
+    assert.equal(context.browseParentMoves('1.2').length, 2);
 });

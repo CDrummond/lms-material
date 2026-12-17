@@ -1535,7 +1535,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 return false;
             }
             if (item.saveableTrack) {
-                return undefined!=item.menu && item.menu.includes(MORE_ACTION);
+                // Its own details. Those of the list are just the track itself, e.g. with older versions of the Qobuz plugin.
+                return undefined!=item.actions && undefined!=item.actions[ACTIONS[MORE_ACTION].cmd];
             }
             return STD_ITEM_ONLINE_ALBUM==item.stdItem;
         },
@@ -1556,7 +1557,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                 }
                 browseItemAction(this, GOTO_ARTIST_ACTION, item, null, event);
             } else {
-                browseOnlineArtist(this, item, () => this.click(item, index, event));
+                browseOnlineArtist(this, item, undefined, () => this.click(item, index, event));
             }
         },
         showHistory(event) {

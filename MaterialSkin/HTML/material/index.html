@@ -112,6 +112,7 @@
     <lms-groupvolume v-if="dialogs.groupvolume"></lms-groupvolume>
     <lms-manage-players v-if="dialogs.manage"></lms-manage-players>
     <lms-playerlist-dialog v-if="dialogs.playerlist"></lms-playerlist-dialog>
+    <lms-home-rows-dialog v-if="dialogs.homerows"></lms-home-rows-dialog>
     <lms-randommix v-if="dialogs.rndmix"></lms-randommix>
     <lms-favorite v-if="dialogs.favorite"></lms-favorite>
     <lms-rating-dialog v-if="dialogs.rating"></lms-rating-dialog>
@@ -258,6 +259,7 @@
   print("  <script src=\"html/js/itemlinks.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/resizer.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/splitter.js?r=$version\"></script>\n");
+  print("  <script src=\"html/js/home-lists.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/browse-page.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/nowplaying-page.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/progressbar.js?r=$version\"></script>\n");
@@ -307,7 +309,7 @@
      }
    }
    function loadOtherFiles() {
-     addJsToDocument("html/js/", ["browse-resp", "browse-functions", "nowplaying-functions", "prompt-dialog", "choice-dialog", "standarditems", "sync-dialog", "groupplayers-dialog", "ui-settings", "player-settings", "player-settings-plugin", "volume", "information", "randommix-dialog", "rating-dialog", "manage-players", "playerlist-dialog", "favorite-dialog", "sleep-dialog", "info-dialog", "iframe-dialog", "icon-dialog", "dstm-dialog", "savequeue-dialog", "addtoplaylist-dialog", "file-dialog", "groupvolume-dialog", "advancedsearch-dialog", "npshare-dialog", "gallery", "utils-deferred"],
+     addJsToDocument("html/js/", ["browse-resp", "browse-functions", "nowplaying-functions", "prompt-dialog", "choice-dialog", "standarditems", "sync-dialog", "groupplayers-dialog", "ui-settings", "player-settings", "player-settings-plugin", "volume", "information", "randommix-dialog", "rating-dialog", "manage-players", "playerlist-dialog", "home-rows-dialog", "favorite-dialog", "sleep-dialog", "info-dialog", "iframe-dialog", "icon-dialog", "dstm-dialog", "savequeue-dialog", "addtoplaylist-dialog", "file-dialog", "groupvolume-dialog", "advancedsearch-dialog", "npshare-dialog", "gallery", "utils-deferred"],
      [% PERL %]
      my $version=Plugins::MaterialSkin::Plugin->getPluginVersion();
      print("                \"$version\", )");

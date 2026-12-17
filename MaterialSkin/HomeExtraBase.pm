@@ -12,6 +12,7 @@ sub initPlugin {
 
     $class->SUPER::initPlugin(%args);
     
+    $extra->{package} = $class;
     $extra->{handler} = sub { $class->handleExtra(@_) }; 
 
     Plugins::MaterialSkin::Plugin->registerHomeExtra($args{tag}, $extra);

@@ -413,6 +413,7 @@ function browseHandleListResponse(view, item, command, resp, prevPage, appendIte
         view.canDrop = resp.canDrop;
         view.searchActive = item.id.startsWith(SEARCH_ID) ? 1 : 0;
         view.command = command;
+        view.command.itemId = item.id; // Some views don't set the command, so it can be that of an earlier one
         view.numHeaders = resp.numHeaders;
         view.currentBaseActions = view.baseActions;
         view.currentItemImage = resp.image;
@@ -1489,6 +1490,10 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
         }
     } else if (act===MORE_LIB_ACTION) {
         view.itemMoreMenu(item);
+    } else if (act===ADD_HOME_LIST_ACTION) {
+        addHomeList(view).catch(err => { logAndShowError(err); });
+    } else if (act===REMOVE_HOME_LIST_ACTION) {
+        removeHomeList(view);
     } else if (act===PIN_ACTION) {
         // If pinning a 'My Music' item, and we have virtual libraries (libraryName is only set if we do), then ask
         // user if we should save the library_id with the pinned item.

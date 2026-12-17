@@ -2704,9 +2704,19 @@ div.v-rating i.primary--text, div.v-rating i.accent--text {
  height:32px;
 }
 
-#playerlist-dialog-list .settings-list-thin-item {
+#playerlist-dialog-list .settings-list-thin-item, #home-rows-dialog-list .settings-list-thin-item {
  padding-top:6px!important;
  padding-bottom:6px!important;
+}
+.home-row-move {
+ transition:transform 0.2s;
+}
+.home-row-dragged {
+ opacity:0.3;
+}
+.home-row-handle {
+ cursor:move;
+ opacity:var(--sub-opacity);
 }
 .settings-list-thin-item .v-avatar {
  width:24px!important;

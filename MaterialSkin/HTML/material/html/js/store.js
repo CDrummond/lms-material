@@ -47,6 +47,7 @@ function updateUiSettings(state, val) {
     if (undefined!=val.detailedHomeItems && !arraysEqual(state.detailedHomeItems, val.detailedHomeItems)) {
         state.detailedHomeItems = checkHomeItems(val.detailedHomeItems);
         setLocalStorageVal('detailedHomeItems', JSON.stringify(state.detailedHomeItems));
+        pruneHomeLists(state.detailedHomeItems);
         browseDisplayChanged = true;
     }
     if (!VALID_SKIP_SECONDS.has(state.skipBSeconds)) {
@@ -329,7 +330,7 @@ function checkHomeItems(list) {
         extra.add(lmsOptions.home3rdPartyExtraLists[i].id);
     }
     for (let i=0, len=list.length; i<len; ++i) {
-        if (list[i].startsWith(DETAILED_HOME_STD_PREFIX) || extra.has(list[i])) {
+        if (list[i].startsWith(DETAILED_HOME_STD_PREFIX) || extra.has(list[i]) || undefined!=homeLists[list[i]]) {
             valid.push(list[i]);
         }
     }
@@ -611,6 +612,12 @@ const store = new Vuex.Store({
         },
         setUiSettings(state, val) {
             updateUiSettings(state, val);
+        },
+        // Unlike setUiSettings, this keeps the current view: the home screen reads its rows when shown next.
+        setDetailedHomeItems(state, val) {
+            state.detailedHomeItems = checkHomeItems(val);
+            setLocalStorageVal('detailedHomeItems', JSON.stringify(state.detailedHomeItems));
+            pruneHomeLists(state.detailedHomeItems);
         },
         setLang(state, val) {
             updateLang(state, val);

@@ -535,7 +535,7 @@ sub registerHomeExtra {
 
     $log->warn("Home Extra with id '$id' is already registered - overwriting") if $HOME_EXTRAS->{$id};
 
-    my $extras = { id => $id };
+    my $extras = { id => $id, package => scalar caller };
     foreach (keys %$args) {
         $extras->{$_} = $args->{$_}
     }
@@ -599,9 +599,19 @@ sub getHomeExtra3rdPartyItems {
             title       => Slim::Utils::Strings::getString($item->{title}),
             subtitle    => Slim::Utils::Strings::getString($item->{subtitle}),
             icon        => $item->{icon},
-            needsPlayer => $item->{needsPlayer}
+            needsPlayer => $item->{needsPlayer},
+            app         => _homeExtraApp($item)
         }
     } keys %$HOME_EXTRAS ]));
+}
+
+# Command of the app whose plugin registered a Home Extra, e.g. 'tidal' for one from Plugins::TIDAL::HomeExtraMix. Used
+# to show where it is from.
+sub _homeExtraApp {
+    my $item = shift;
+    my ($plugin) = $item->{package} =~ /^((?:Slim::Plugin|Plugins)::\w+)/ or return undef;
+    $plugin .= '::Plugin';
+    return $plugin->can('tag') ? $plugin->tag : undef;
 }
 
 sub setHomeExtraTitle {

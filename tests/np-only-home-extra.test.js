@@ -28,6 +28,9 @@ function runCase({ single, css, items = ['std_new', 'std_playlists'] }) {
             return Promise.resolve({ data: { id: requestId } });
         },
         logError(error) { throw error; },
+        homeLists: {},
+        addHomeListResults: data => data,
+        refreshHomeLists() {},
     };
     const getHomeExtra = vm.runInNewContext('({ ' + method + ' }).getHomeExtra', context);
     const state = { detailedHomeItems: [...items], sortFavorites: false, library: undefined };

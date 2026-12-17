@@ -3610,14 +3610,14 @@ function browseHandleDrop(view, to, ev) {
     view.dragIndex = undefined;
 }
 
-const HOME_DRAG_DURATION = 200; // ms
-const HOME_DRAG_EVENTS = {dragenter:browseHomeDragOver, dragover:browseHomeDragOver, drop:browseHomeDrop};
+const BROWSE_DRAG_DURATION = 200; // ms
+const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop};
 
 // While an item of the home screen is dragged the others move out of the way, so that the screen always shows how it
 // would look after dropping. Until then this only moves what is on screen, and does not change the list itself.
-function browseHomeDragStart(view, index, ev) {
-    if (undefined!=view.homeDrag) { // Browsers don't always send 'dragend'
-        browseHomeDragStop(view);
+function browseDragStart(view, index, ev) {
+    if (undefined!=view.itemDrag) { // Browsers don't always send 'dragend'
+        browseDragStop(view);
     }
     let isGrid = view.grid.allowed && view.grid.use;
     let shown = [];
@@ -3642,66 +3642,66 @@ function browseHomeDragStart(view, index, ev) {
     }
 
     // Use the document, as items move below the pointer, and to notice when the pointer leaves them
-    for (const [name, func] of Object.entries(HOME_DRAG_EVENTS)) {
+    for (const [name, func] of Object.entries(BROWSE_DRAG_EVENTS)) {
         drag.listeners[name] = e => func(view, e);
         document.addEventListener(name, drag.listeners[name]);
     }
-    view.homeDrag = drag;
+    view.itemDrag = drag;
     // Delay, as otherwise the drag image would be dimmed as well
     setTimeout(() => {
-        if (view.homeDrag==drag) {
-            view.homeDragStyles = browseHomeDragStyles(drag);
+        if (view.itemDrag==drag) {
+            view.dragStyles = browseDragStyles(drag);
         }
     }, 0);
 }
 
-function browseHomeDragOver(view, ev) {
-    let drag = view.homeDrag;
-    let to = view.scrollElement.contains(ev.target) ? browseHomeDragPosition(drag, ev.clientX, ev.clientY) : undefined;
+function browseDragOver(view, ev) {
+    let drag = view.itemDrag;
+    let to = view.scrollElement.contains(ev.target) ? browseDragPosition(drag, ev.clientX, ev.clientY) : undefined;
     if (undefined!=to) {
         ev.preventDefault(); // Otherwise drop is never called!
     }
     if (to!=drag.to) {
         drag.to = to;
-        view.homeDragStyles = browseHomeDragStyles(drag);
+        view.dragStyles = browseDragStyles(drag);
         view.scrollAtEdge(ev);
     }
 }
 
-function browseHomeDrop(view, ev) {
-    let drag = view.homeDrag;
+function browseDrop(view, ev) {
+    let drag = view.itemDrag;
     if (undefined!=drag.to) {
-        browseHomeDragStop(view);
-        view.homeDragStyles = {}; // Items are where they should be already, so no animation
+        browseDragStop(view);
+        view.dragStyles = {}; // Items are where they should be already, so no animation
         browseHandleDrop(view, drag.shown[drag.to], ev);
     }
 }
 
-function browseHomeDragEnd(view) {
-    let drag = view.homeDrag;
+function browseDragEnd(view) {
+    let drag = view.itemDrag;
     if (undefined==drag) { // Dropped
         return;
     }
     // Cancelled, so move items back
-    browseHomeDragStop(view);
-    let styles = browseHomeDragStyles(Object.assign({}, drag, {from:undefined, to:undefined}));
-    view.homeDragStyles = styles;
+    browseDragStop(view);
+    let styles = browseDragStyles(Object.assign({}, drag, {from:undefined, to:undefined}));
+    view.dragStyles = styles;
     setTimeout(() => {
-        if (view.homeDragStyles==styles) {
-            view.homeDragStyles = {};
+        if (view.dragStyles==styles) {
+            view.dragStyles = {};
         }
-    }, HOME_DRAG_DURATION);
+    }, BROWSE_DRAG_DURATION);
 }
 
-function browseHomeDragStop(view) {
-    for (const [name, listener] of Object.entries(view.homeDrag.listeners)) {
+function browseDragStop(view) {
+    for (const [name, listener] of Object.entries(view.itemDrag.listeners)) {
         document.removeEventListener(name, listener);
     }
-    view.homeDrag = undefined;
+    view.itemDrag = undefined;
 }
 
 // Position within the shown items that x,y is at, or undefined if it is not at any
-function browseHomeDragPosition(drag, x, y) {
+function browseDragPosition(drag, x, y) {
     // Where the dragged item would be if it was not moved. This follows any scrolling.
     let rect = drag.elem.getBoundingClientRect();
     let moved = new DOMMatrix(getComputedStyle(drag.elem).transform);
@@ -3714,7 +3714,7 @@ function browseHomeDragPosition(drag, x, y) {
     return Math.min((row * drag.columns) + column, drag.shown.length - 1);
 }
 
-function browseHomeDragStyles(drag) {
+function browseDragStyles(drag) {
     let styles = {};
     let order = drag.shown.map((item, pos) => pos);
     if (undefined!=drag.to) {
@@ -3725,7 +3725,7 @@ function browseHomeDragStyles(drag) {
         let y = (Math.floor(to / drag.columns) - Math.floor(from / drag.columns)) * drag.height;
         styles[drag.shown[from]] = {
             transform: from==to ? 'none' : `translate(${x}px, ${y}px)`,
-            transition: `transform ${HOME_DRAG_DURATION}ms`,
+            transition: `transform ${BROWSE_DRAG_DURATION}ms`,
             opacity: from==drag.from ? 0.3 : undefined
         };
     });

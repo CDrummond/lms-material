@@ -32,15 +32,15 @@ function makeDrag(columns, from, scrolled = 0) {
 }
 
 const context = vm.createContext({
-    HOME_DRAG_DURATION: 200,
+    BROWSE_DRAG_DURATION: 200,
     getComputedStyle: () => ({ transform: '' }),
     DOMMatrix: function() { return { m41: 70, m42: 30 }; },
 });
-vm.runInContext([load('utils.js', 'arrayMove'), load('browse-functions.js', 'browseHomeDragPosition'),
-    load('browse-functions.js', 'browseHomeDragStyles')].join('\n'), context);
-const position = context.browseHomeDragPosition;
+vm.runInContext([load('utils.js', 'arrayMove'), load('browse-functions.js', 'browseDragPosition'),
+    load('browse-functions.js', 'browseDragStyles')].join('\n'), context);
+const position = context.browseDragPosition;
 const transforms = drag => Object.fromEntries(
-    Object.entries(context.browseHomeDragStyles(drag)).map(([index, style]) => [index, style.transform]));
+    Object.entries(context.browseDragStyles(drag)).map(([index, style]) => [index, style.transform]));
 
 test('position in a scrolled row does not depend on where the dragged item is shown', () => {
     const drag = makeDrag(7, 1, 100);

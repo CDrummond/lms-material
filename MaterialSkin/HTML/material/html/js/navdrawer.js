@@ -100,20 +100,20 @@ Vue.component('lms-navdrawer', {
       <v-icon v-if="item.isplaying" class="playing-badge">play_arrow</v-icon>
       <v-icon v-if="item.icon.icon">{{item.icon.icon}}</v-icon><img v-else class="svg-img" :src="item.icon.svg | svgIcon(darkUi)"></img>
      </v-list-tile-avatar>
-     <v-list-tile-content>
+     <v-list-tile-content v-bind:class="{'statusplayer':connected && player && item.id === player.id && (playerStatus.sleepTime || playerStatus.alarmStr || willContinePlayback)}">
       <v-list-tile-title>{{item.name}}</v-list-tile-title>
      </v-list-tile-content>
-      <v-list-tile-action v-if="index<10 && keyboardControl" class="menu-shortcut menu-shortcut-player" v-bind:class="{'menu-shortcut-player-apple':IS_APPLE}">{{index|playerShortcut}}</v-list-tile-action>
-      <v-list-tile-action>
-       <v-btn v-if="item.canpoweroff" icon style="float:right" v-longpress:nomove="togglePower" :id="index+'-power-btn'" :title="(item.id==player.id && playerStatus.ison) || item.ison ? i18n('Switch off %1', item.name) : i18n('Switch on %1', item.name)"><v-icon v-bind:class="{'dimmed': (item.id==player.id ? !playerStatus.ison : !item.ison)}">power_settings_new</v-icon></v-btn>
-      </v-list-tile-action>
-    </v-list-tile>
-    <v-list-tile v-if="connected && player && item.id === player.id && (playerStatus.sleepTime || playerStatus.alarmStr || willContinePlayback)" class="hide-for-mini status">
-     <div v-if="willContinePlayback && !playerStatus.sleepTime && !playerStatus.alarmStr" class="ellipsis"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon> {{trans.transferShort}}</div>
-     <div v-else-if="willContinePlayback"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon></div>
-     <div v-if="playerStatus.sleepTime" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'sleep', player)"><v-icon class="player-status-icon">hotel</v-icon> {{playerStatus.sleepTime | displayTime}}</div>
-     <div v-if="playerStatus.alarmStr && (maxWidth>320 || (!willContinePlayback && !playerStatus.sleepTime))" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon> {{playerStatus.alarmStr}}</div>
-     <div v-else-if="playerStatus.alarmStr" class="link-item" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon></div>
+     <v-list-tile-action v-if="index<10 && keyboardControl" class="menu-shortcut menu-shortcut-player" v-bind:class="{'menu-shortcut-player-apple':IS_APPLE}">{{index|playerShortcut}}</v-list-tile-action>
+     <v-list-tile-action>
+      <v-btn v-if="item.canpoweroff" icon style="float:right" v-longpress:nomove="togglePower" :id="index+'-power-btn'" :title="(item.id==player.id && playerStatus.ison) || item.ison ? i18n('Switch off %1', item.name) : i18n('Switch on %1', item.name)"><v-icon v-bind:class="{'dimmed': (item.id==player.id ? !playerStatus.ison : !item.ison)}">power_settings_new</v-icon></v-btn>
+     </v-list-tile-action>
+     <div v-if="connected && player && item.id === player.id && (playerStatus.sleepTime || playerStatus.alarmStr || willContinePlayback)" class="hide-for-mini status">
+      <div v-if="willContinePlayback && !playerStatus.sleepTime && !playerStatus.alarmStr" class="ellipsis"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon> {{trans.transferShort}}</div>
+      <div v-else-if="willContinePlayback"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon></div>
+      <div v-if="playerStatus.sleepTime" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'sleep', player)"><v-icon class="player-status-icon">hotel</v-icon> {{playerStatus.sleepTime | displayTime}}</div>
+      <div v-if="playerStatus.alarmStr && (maxWidth>320 || (!willContinePlayback && !playerStatus.sleepTime))" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon> {{playerStatus.alarmStr}}</div>
+      <div v-else-if="playerStatus.alarmStr" class="link-item" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon></div>
+     </div>
     </v-list-tile>
    </template>
 

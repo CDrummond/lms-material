@@ -579,24 +579,27 @@ html, .mini-player {
 
 .v-navigation-drawer .status {
  opacity:var(--sub-opacity);
+ position:absolute;
+ bottom:2px;
+ margin-left:28px!important;
+ margin-right:0px!important;
+ display:flex;
 }
 .v-navigation-drawer .status div {
  font-size:var(--small-font-size)!important;
  padding-right:4px;
 }
-.v-navigation-drawer .status .link-item i {
+.v-navigation-drawer .status .link-item i{
  margin-top:-4px;
 }
 
-.v-navigation-drawer .status .v-list__tile {
- height:14px!important;
- margin-left:36px!important;
- margin-right:0px!important;
-}
 .v-navigation-drawer .v-list__tile__avatar {
  min-width:40px;
 }
 
+.v-navigation-drawer .statusplayer {
+ margin-top:-12px;
+}
 .np-info .v-list__tile__title, .np-info .browse-header .v-list__tile__title, .np-info .grid-header .v-list__tile__title {
  font-size:calc(var(--std-font-size) * var(--np-zoom-list)) !important;
 }

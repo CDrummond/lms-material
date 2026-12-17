@@ -9,6 +9,8 @@
    - thanks to Ben Wiley for initial implementation.
 6. Add 'Go to artist' for online albums and tracks - thanks to herr kaste.
 7. Allow almost any list to be added to home screen - thanks to herr kaste.
+8. Place player status items (sleep, alarm, etc.) within block of player in
+   navigation drawer.
 
 6.5.2
 -----

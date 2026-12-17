@@ -7,7 +7,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'MaterialSkin',
-    'HTML', 'material', 'html', 'js', 'browse-page.js'), 'utf8');
+    'HTML', 'material', 'html', 'js', 'browse-page.js'), 'utf8').replace(/\r\n/g, '\n');
 
 // Execute the actual Vue method, not a copy of the intended guard.
 const match = source.match(/        getHomeExtra\(\) \{[\s\S]*?\n        \},(?=\n        handleHomeExtra\()/);
@@ -31,6 +31,9 @@ function runCase({ single, css, items = ['std_new', 'std_playlists'] }) {
         homeLists: {},
         addHomeListResults: data => data,
         refreshHomeLists() {},
+        drawHomeSoon(draw) { draw(); },
+        drawHomeNow() {},
+        haveHomeListsOnScreen: () => true,
     };
     const getHomeExtra = vm.runInNewContext('({ ' + method + ' }).getHomeExtra', context);
     const state = { detailedHomeItems: [...items], sortFavorites: false, library: undefined };

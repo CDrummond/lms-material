@@ -308,10 +308,7 @@ function queueDragPreview(sizes, dragged, to) {
     if (undefined==to || preview.dragged.has(to)) {
         return preview;
     }
-    let order = sizes.map((s, i) => i).filter(i => !preview.dragged.has(i));
-    let sorted = [...preview.dragged].sort((a, b) => a-b);
-    // As LMS moves one after the other they end up after 'to' if (at least) the first was above
-    order.splice(order.indexOf(to) + (sorted[0]<to ? 1 : 0), 0, ...sorted);
+    let order = orderAfterDrop(sizes.length, dragged, to);
     let tops = [];
     sizes.reduce((top, size, i) => { tops[i] = top; return top+size; }, 0);
     order.reduce((top, i) => { preview.offsets[i] = top-tops[i]; return top+sizes[i]; }, 0);
@@ -1663,6 +1660,10 @@ var lmsQueue = Vue.component("lms-queue", {
                 this.clearSelection();
             }
             window.mskQueueDrag = this.getSelectedUrls();
+            // To show where these would be in a playlist. See browseQueueDragStart
+            window.mskQueueDragItems = this.draggedItems().sort((a, b) => a-b).map(i => this.items[i]).map(i => {
+                return {url:i.url, image:i.image, title:i.tooltip, subtitle:[i.artist, i.album].filter(s => s).join(SEPARATOR)};
+            });
             QUEUE_DRAG_EVENTS.forEach(name => document.addEventListener(name, this.previewDrag, true));
             // Delay, as otherwise the drag image would be dimmed as well
             setTimeout(function () { this.updateDragPreview(); }.bind(this), 0);
@@ -1765,7 +1766,7 @@ var lmsQueue = Vue.component("lms-queue", {
             }
             this.dragIndex = undefined;
             this.dropIndex = -1;
-            window.mskQueueDrag = undefined;
+            window.mskQueueDrag = window.mskQueueDragItems = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); }.bind(this), 250);
         },

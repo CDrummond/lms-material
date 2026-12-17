@@ -3557,6 +3557,11 @@ function browseHandleDrop(view, to, ev, isInto) {
                         if (lmsOptions.playlistImages && view.history.length>0) {
                             view.history[view.history.length-1].needsRefresh = true;
                         }
+                    }).catch(err => {
+                        logAndShowError(err);
+                        if (undefined!=view.itemDrag) {
+                            browseDragCancel(view);
+                        }
                     });
                 }
             } else if (view.isTop) {
@@ -3590,8 +3595,9 @@ const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, d
 const BROWSE_DROP_TIMEOUT = 5000; // ms to wait for the changed list
 const BROWSE_FOLDER_EDGE = 0.25; // Part of a folder, at each end, where items are dropped beside and not into it
 
-// While an item of the home screen, or a favorite, is dragged the others move out of the way, so that the screen always
-// shows how it would look after dropping. This only moves what is on screen, and does not change the list itself.
+// While an item of the home screen, a favorite, or tracks of a playlist are dragged the others move out of the way, so that
+// the screen always shows how it would look after dropping. This only moves what is on screen, and does not change the list
+// itself.
 function browseDragStart(view, index, ev) {
     if (undefined!=view.itemDrag) { // Browsers don't always send 'dragend'
         browseDragStop(view);
@@ -3601,21 +3607,47 @@ function browseDragStart(view, index, ev) {
         return;
     }
     let isFavorite = browseIsFavorite(view, view.items[index]);
-    let drag = Object.assign(browseDragLayout(view, shown.length, shown.indexOf(index), ev.currentTarget), {
+    let from = shown.indexOf(index);
+    browseDragListen(view, Object.assign(browseDragLayout(view, shown.length, from, ev.currentTarget), {
         shown:shown,
-        ids:shown.map(i => browseDragId(view.items[i])),
+        from:from,
+        dragged:view.selection.size>0 ? shown.flatMap((i, pos) => view.selection.has(i) ? [pos] : []) : [from],
         folders:new Set(isFavorite ? [...shown.keys()].filter(pos => view.items[shown[pos]].isFavFolder) : []),
         sorted:isFavorite && view.$store.state.sortFavorites,
         to:undefined, // Position to move to, and...
         into:undefined, // ...position of the folder to move into
         toParent:false, // Over the header, to move out of the current folder
-        parentMoves:isFavorite ? browseParentMoves(getFavItemId(view.items[index], "")) : undefined,
-        dropped:false,
-        listeners:{}
-    });
+        parentMoves:isFavorite ? browseParentMoves(getFavItemId(view.items[index], "")) : undefined
+    }));
+}
 
+// Tracks dragged from the queue are shown as if they were in the playlist already. LMS does not add a track that is in the
+// playlist, so leave these out.
+function browseQueueDragStart(view) {
+    if (undefined==window.mskQueueDragItems || view.isTop || !view.current || view.current.section!=SECTION_PLAYLISTS ||
+        !view.current.id.startsWith("playlist_id") || view.current.remotePlaylist || view.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE || (undefined!=view.itemDrag && view.itemDrag.dropped)) {
+        return;
+    }
+    let urls = new Set(view.items.map(i => i.trackUrl));
+    let ghosts = window.mskQueueDragItems.filter(i => !urls.has(i.url) && urls.add(i.url));
+    if (undefined!=view.itemDrag) {
+        browseDragStop(view);
+    }
+    let first = view.scrollElement.querySelector('#item0');
+    let layout = first ? browseDragLayout(view, view.items.length, 0, first.firstElementChild) : {columns:1, left:0, top:0, height:LMS_LIST_ELEMENT_SIZE};
+    browseDragListen(view, Object.assign(layout, {
+        shown:[...view.items.keys()],
+        dragged:[],
+        ghosts:ghosts,
+        folders:new Set()
+    }), {dragend:browseDragEnd});
+}
+
+function browseDragListen(view, drag, events) {
+    drag.ids = drag.shown.map(i => browseDragId(view.items[i]));
+    drag.listeners = {};
     // Use the document, as items move below the pointer, and to notice when the pointer leaves them
-    for (const [name, func] of Object.entries(BROWSE_DRAG_EVENTS)) {
+    for (const [name, func] of Object.entries(Object.assign({}, BROWSE_DRAG_EVENTS, events))) {
         drag.listeners[name] = e => func(view, e);
         document.addEventListener(name, drag.listeners[name]);
     }
@@ -3639,6 +3671,7 @@ function browseDragOver(view, ev) {
         drag.to = target.to;
         drag.into = target.into;
         drag.toParent = view.dropToParent = toParent;
+        view.dragGhosts = drag.ghosts && undefined!=drag.to ? {items:drag.ghosts, top:drag.top+(drag.to*drag.height), height:drag.height} : undefined;
         view.dragStyles = browseDragStyles(drag);
         view.dropIndex = undefined==drag.into ? -1 : drag.shown[drag.into];
         if (toParent) {
@@ -3656,7 +3689,7 @@ function browseDrop(view, ev) {
     if (undefined==pos && !drag.toParent) {
         return;
     }
-    if (pos==drag.from) {
+    if (drag.dragged.includes(pos)) {
         browseDragStop(view);
         view.dragStyles = {};
     } else {
@@ -3676,6 +3709,10 @@ function browseDrop(view, ev) {
         bus.$emit('dragActive', false);
         browseMoveFavorite(view, drag.parentMoves);
         view.history[view.history.length-1].needsRefresh = true;
+    } else if (drag.ghosts) {
+        ev.preventDefault();
+        bus.$emit('dragActive', false);
+        browseAddToPlaylist(view, drag.ghosts.map(i => i.url), originalId(view.current.id), pos, view.listSize);
     } else {
         browseHandleDrop(view, drag.shown[pos], ev, isInto);
     }
@@ -3704,7 +3741,7 @@ function browseDragItemsChanged(view) {
 
 // Move items back
 function browseDragCancel(view) {
-    let styles = browseDragStyles(Object.assign({}, view.itemDrag, {from:undefined, to:undefined}));
+    let styles = browseDragStyles(Object.assign({}, view.itemDrag, {dragged:[], to:undefined}));
     browseDragStop(view);
     view.dragStyles = styles;
     setTimeout(() => {
@@ -3718,6 +3755,7 @@ function browseDragStop(view) {
     browseDragUnlisten(view.itemDrag);
     view.itemDrag = undefined;
     view.dropToParent = false;
+    view.dragGhosts = undefined;
 }
 
 function browseDragUnlisten(drag) {
@@ -3732,6 +3770,8 @@ function browseDragSiblings(view, index) {
     let isSibling = i => false;
     if (view.isTop && undefined==item.ihe) {
         isSibling = i => undefined==i.ihe && view.isShownOnHome(i);
+    } else if (view.canDrop && item.stdItem==STD_ITEM_PLAYLIST_TRACK && view.current.section==SECTION_PLAYLISTS) {
+        isSibling = i => i.stdItem==item.stdItem && view.listSize<=LMS_MAX_PLAYLIST_EDIT_SIZE;
     } else if (view.canDrop && browseIsFavorite(view, item)) {
         isSibling = i => i.draggable && i.iheHdr==item.iheHdr;
     }
@@ -3778,7 +3818,7 @@ function browseDragId(item) {
 // Where items are within the scrolled content. Don't use the dragged element later on, as that might show another item
 // once it is scrolled out of view.
 function browseDragLayout(view, count, from, target) {
-    let layout = {from:from, columns:1, row:undefined};
+    let layout = {columns:1, row:undefined};
     let elem = target;
     if (view.grid.allowed && view.grid.use) {
         let cell = target.parentNode;
@@ -3813,6 +3853,9 @@ function browseDragPosition(view, drag, x, y) {
     let origin = browseDragOrigin(view, drag);
     let column = (x - origin.left - drag.left) / drag.width;
     let line = (y - origin.top - drag.top) / drag.height;
+    if (drag.ghosts) {
+        return drag.ghosts.length<1 ? undefined : {pos:Math.max(0, Math.min(Math.floor(line), drag.shown.length))}; // Can also be added at the end
+    }
     let last = drag.shown.length - 1;
     if (line<0 || Math.floor(line)>Math.floor(last / drag.columns)) {
         return undefined;
@@ -3842,17 +3885,20 @@ function browseDragTarget(drag, at) {
 
 function browseDragStyles(drag) {
     let styles = {};
-    let order = drag.shown.map((item, pos) => pos);
-    if (undefined!=drag.to) {
-        arrayMove(order, drag.from, drag.to);
+    let order = [...drag.shown.keys()];
+    if (undefined!=drag.to && drag.dragged.length>0 && !drag.dragged.includes(drag.to)) {
+        order = orderAfterDrop(order.length, drag.dragged, drag.to);
     }
     order.forEach((from, to) => {
+        if (drag.ghosts && to>=drag.to) {
+            to += drag.ghosts.length;
+        }
         let x = ((to % drag.columns) - (from % drag.columns)) * drag.width;
         let y = (Math.floor(to / drag.columns) - Math.floor(from / drag.columns)) * drag.height;
         styles[drag.shown[from]] = {
             transform: from==to ? 'none' : `translate(${x}px, ${y}px)`,
             transition: `transform ${BROWSE_DRAG_DURATION}ms`,
-            opacity: from==drag.from ? 0.3 : undefined
+            opacity: drag.dragged.includes(from) ? 0.3 : undefined
         };
     });
     return styles;

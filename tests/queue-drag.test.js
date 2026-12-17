@@ -17,7 +17,7 @@ function load(file, name) {
 }
 
 const context = vm.createContext({});
-vm.runInContext([load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview'), load('queue-page.js', 'queueGhostPosition'), load('queue-page.js', 'queueGhostPreview')].join('\n'), context);
+vm.runInContext([load('utils.js', 'orderAfterDrop'), load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview'), load('queue-page.js', 'queueGhostPosition'), load('queue-page.js', 'queueGhostPreview')].join('\n'), context);
 
 // Order in which the items are shown
 function shown(sizes, dragged, to) {

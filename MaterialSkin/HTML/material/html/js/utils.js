@@ -901,6 +901,16 @@ function arrayMove(arr, from, to) {
     return arr;
 }
 
+// Order of items once the dragged ones are dropped at 'to', all are indexes. As LMS moves one after the other they end up
+// after 'to' if (at least) the first was above.
+function orderAfterDrop(count, dragged, to) {
+    let moved = new Set(dragged);
+    let sorted = [...moved].sort((a, b) => a-b);
+    let order = [...Array(count).keys()].filter(i => !moved.has(i));
+    order.splice(order.indexOf(to) + (sorted[0]<to ? 1 : 0), 0, ...sorted);
+    return order;
+}
+
 function getIndex(list, field) {
     if (undefined==list || list.length<1) {
         return -1;

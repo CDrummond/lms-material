@@ -177,7 +177,7 @@ var lmsBrowse = Vue.component("lms-browse", {
     </template>
    </div>
   </div>
-  <div class="lms-list" id="browse-list" style="overflow:auto;" v-bind:class="{'lms-image-grid':grid.allowed&&grid.use,'lms-grouped-image-grid':grid.allowed&&grid.use && variableGridHeight,'lms-image-grid-jump':grid.allowed&&grid.use && filteredJumplist.length>1,'lms-list-jump':!(grid.allowed&&grid.use) && filteredJumplist.length>1,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop, 'browse-track-list':showTrackListCommands, 'drag-preview':Object.keys(dragStyles).length>0}">
+  <div class="lms-list" id="browse-list" style="overflow:auto;" v-bind:class="{'lms-image-grid':grid.allowed&&grid.use,'lms-grouped-image-grid':grid.allowed&&grid.use && variableGridHeight,'lms-image-grid-jump':grid.allowed&&grid.use && filteredJumplist.length>1,'lms-list-jump':!(grid.allowed&&grid.use) && filteredJumplist.length>1,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop, 'browse-track-list':showTrackListCommands, 'drag-preview':Object.keys(dragStyles).length>0 || undefined!=dragGhosts}">
 
    <RecycleScroller v-if="grid.allowed&&grid.use" :items="grid.rows" :item-size="variableGridHeight ? null : gridRowHeight" page-mode key-field="id" :buffer="LMS_SCROLLER_GRID_BUFFER">
     <div slot-scope="{item}" :class="[grid.few?'image-grid-few':'image-grid-full-width', GRID_TEXT_ONLY==grid.type && items.length>0 && items[0].stdItem==STD_ITEM_GENRE ? 'genre-grid' : '', GRID_TEXT_ONLY!=grid.type && (variableGridHeight ? item.hasSub : grid.haveSubtitle)?'image-grid-with-sub':'',grid.type==GRID_ICON_ONLY_ONLY?'icon-only':'',item.ihe&&!item.header&&!item.spacer?'grid-scroll':'']">
@@ -458,6 +458,15 @@ var lmsBrowse = Vue.component("lms-browse", {
      </div>
     </v-list-tile>
    </template>
+   <div v-if="undefined!=dragGhosts" class="drag-ghosts" :style="{transform:'translateY('+dragGhosts.top+'px)'}">
+    <v-list-tile avatar v-for="(item, index) in dragGhosts.items" :key="index" class="lms-avatar lms-list-item" :style="{height:dragGhosts.height+'px'}">
+     <v-list-tile-avatar :tile="true" class="lms-avatar"><img :src="item.image" onerror="this.src=DEFAULT_COVER"></img></v-list-tile-avatar>
+     <v-list-tile-content>
+      <v-list-tile-title v-html="item.title"></v-list-tile-title>
+      <v-list-tile-sub-title v-html="item.subtitle"></v-list-tile-sub-title>
+     </v-list-tile-content>
+    </v-list-tile>
+   </div>
    <div style="height:68px; background:transparent" v-if="browseSearch"></div>
    <div style="height:20px; background:transparent" v-else></div> <!-- add padding -->
   </div>
@@ -633,6 +642,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             searchActive: 0,
             dragActive: false,
             dropIndex: -1,
+            dragGhosts: undefined, // Tracks from the queue, where they would be in the playlist
             dropToParent: false, // Is a favorite dragged over the header?
             dragStyles: {}, // Index of item -> style while one is dragged. See browseDragStart
             highlightIndex: -1,
@@ -2738,6 +2748,9 @@ var lmsBrowse = Vue.component("lms-browse", {
             this.dragActive = act;
             if (!act) {
                 this.dropIndex = -1;
+            } else {
+                // The queue first sends this, and then states what is dragged
+                setTimeout(function () { browseQueueDragStart(this); }.bind(this), 0);
             }
         }.bind(this));
         this.queueSelection=false;

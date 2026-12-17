@@ -749,7 +749,7 @@ Vue.component('lms-navdrawer', {
             let haveGroup = playerList && playerList.length>0 && playerList[playerList.length-1].isgroup;
             let settingsHeight = ((this.menuLength  + (queryParams.appQuit ? 1 : 0) + (this.customSettingsActions ? this.customSettingsActions.length : 0)) * itemHeight) + titleHeight;
             let numPlayers = (playerList ? playerList.length : 0);
-            let playerheight = ((numPlayers + (this.showManagePlayers ? 1 : 0) + (this.showContinuePlayback ? 1 : 0) + (this.customPlayerActions ? this.customPlayerActions.length : 0)) * itemHeight) + (haveGroup ? titleHeight*2 : 0) /*titles*/;
+            let playerheight = ((numPlayers + (this.showManagePlayers ? 1 : 0) + (this.customPlayerActions ? this.customPlayerActions.length : 0)) * itemHeight) + (haveGroup ? titleHeight*2 : 0) /*titles*/;
             let shortcutHeight = this.showShortcuts ? 100 : 0;
             let minPlayerHeight = Math.max(4*48, playerheight);
             return (this.height-(queryParams.topPad+queryParams.botPad+settingsHeight+shortcutHeight+ itemHeight/*top bar*/))<minPlayerHeight;

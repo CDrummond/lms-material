@@ -651,15 +651,18 @@ var lmsBrowse = Vue.component("lms-browse", {
             let used = this.tbarActions.length + (undefined==this.homeListAction ? 0 : 1);
             if (used<3 && this.currentActions.length>0) {
                 let slots = 3 - used;
-                if (this.currentActions.length>slots) {
-                    return slots - 1;
+                if (this.currentActions.length>slots || this.canCopyLink) {
+                    return Math.min(slots - 1, this.currentActions.length);
                 }
                 return this.currentActions.length;
             }
             return 0;
         },
         hasActionsMenu() {
-            return this.homeListActionInMenu || this.numCurrentActionsInToolbar<this.currentActions.length;
+            return this.homeListActionInMenu || this.canCopyLink || this.numCurrentActionsInToolbar<this.currentActions.length;
+        },
+        canCopyLink() {
+            return undefined!=browseExpandTitles(this);
         },
         homeListAction() {
             return homeListAction(this);
@@ -1459,10 +1462,15 @@ var lmsBrowse = Vue.component("lms-browse", {
                 }
                 actions.push(loop[i]);
             }
+            let extra = [];
             if (this.homeListActionInMenu) {
-                let more = actions.findIndex(a => MORE_LIB_ACTION==a.action); // Always last
-                actions.splice(more<0 ? actions.length : more, 0, {action:this.homeListAction});
+                extra.push({action:this.homeListAction});
             }
+            if (this.canCopyLink) {
+                extra.push({action:COPY_LINK_ACTION});
+            }
+            let more = actions.findIndex(a => MORE_LIB_ACTION==a.action); // Always last
+            actions.splice(more<0 ? actions.length : more, 0, ...extra);
             showMenu(this, {show:true, currentActions:actions, x:event.clientX, y:event.clientY});
         },
         doContext(type) {

@@ -94,6 +94,7 @@ const PQ_REMOVE_ARTIST_ACTION = 72;
 const USE_ALT_GRID_ACTION     = 73;
 const ADD_HOME_LIST_ACTION    = 74;
 const REMOVE_HOME_LIST_ACTION = 75;
+const COPY_LINK_ACTION        = 76;
 
 const HIDE_FOR_PARTY = new Set([
     DIVIDER, PLAY_ACTION, PLAY_ALBUM_ACTION, PLAY_ALL_ACTION, INSERT_ACTION, MORE_ACTION, MORE_LIB_ACTION, RENAME_ACTION, REMOVE_ACTION,
@@ -189,7 +190,8 @@ var ACTIONS=[
     {cmd:"pq-rmar",      svg:"artist"},
     {cmd:"use-sl",       svg:"grid-plus"},
     {cmd:"add-home-lst", svg:"home-plus"},
-    {cmd:"rem-home-lst", svg:"home-minus"}
+    {cmd:"rem-home-lst", svg:"home-minus"},
+    {cmd:"copy-link",    icon:"link"}
 ];
 
 var PMGR_EDIT_GROUP_ACTION       = {cmd:"edit",     icon:"edit"};
@@ -294,6 +296,7 @@ function updateActionStrings() {
     ACTIONS[NEW_RANDOM_MIX_ACTION].title=i18n("Random mix");
     ACTIONS[ADD_HOME_LIST_ACTION].title=i18n("Show on home screen");
     ACTIONS[REMOVE_HOME_LIST_ACTION].title=i18n("Remove from home screen");
+    ACTIONS[COPY_LINK_ACTION].title=i18n("Copy link");
 
     let albumActs = [GOTO_ALBUM_ACTION, PLAY_ALBUM_ACTION, PQ_REMOVE_ALBUM_ACTION, PQ_TOGGLE_VIEW_ACTION];
     for (let i=0, len=albumActs.length; i<len; ++i) {

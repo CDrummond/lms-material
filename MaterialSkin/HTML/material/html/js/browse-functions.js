@@ -58,6 +58,43 @@ function browseCheckExpand(view) {
     }
 }
 
+// URL that opens the current list via 'expand', or undefined if its entry would not be found that way.
+function browseLink(view) {
+    let titles = browseExpandTitles(view);
+    if (undefined==titles) {
+        return undefined;
+    }
+    // Keep player, layout, etc, but not what is only done once
+    let params = window.location.search.substring(1).split("&").filter(p => p.length>0 && !/^(expand|page|action|clearcache)(=|$)/.test(p));
+    params.push("expand="+titles.map(encodeURIComponent).join("/"));
+    return window.location.origin+window.location.pathname+"?"+params.join("&");
+}
+
+// Titles of the entries that were clicked to get to the current list. These are only known if each list was opened from the
+// one before. This is not so for e.g. what was searched for, or is opened from a home screen row, or an item's menu.
+function browseExpandTitles(view) {
+    let lists = view.history.concat([view]);
+    let titles = [];
+    for (let i=1, len=lists.length; i<len; ++i) {
+        let opened = lists[i].current;
+        if (!opened || "search"==opened.type || "entry"==opened.type || browseIsMoreList(lists[i])) {
+            return undefined;
+        }
+        // 'expand' opens the first one with the title
+        let found = (1==i ? view.top : lists[i-1].items).find(item => item.title==opened.title);
+        if (undefined==found || (found!==opened && (undefined==found.id || found.id!=opened.id))) {
+            return undefined;
+        }
+        titles.push(opened.title);
+    }
+    return titles.length>0 ? titles : undefined;
+}
+
+// Details of an item, from 'More' in its menu
+function browseIsMoreList(list) {
+    return undefined!=list.command && list.command.ismore && list.command.itemId==list.current.id;
+}
+
 // lmsLastKeyPress is defined in server.js
 function browseHandleKey(view, event) {
     if (event.target.tagName.toLowerCase() !== 'input' && !event.ctrlKey && !event.altKey && !event.metaKey && undefined!=view.jumplist && view.jumplist.length>1 &&
@@ -1490,6 +1527,8 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
         }
     } else if (act===MORE_LIB_ACTION) {
         view.itemMoreMenu(item);
+    } else if (act===COPY_LINK_ACTION) {
+        copyTextToClipboard(browseLink(view), true);
     } else if (act===ADD_HOME_LIST_ACTION) {
         addHomeList(view).catch(err => { logAndShowError(err); });
     } else if (act===REMOVE_HOME_LIST_ACTION) {

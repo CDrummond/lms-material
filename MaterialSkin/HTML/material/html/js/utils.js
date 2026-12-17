@@ -107,7 +107,8 @@ function parseQueryParams() {
                 resp.dontEmbed.add(parts[j]);
             }
         } else if ("expand"==kv[0] && kv.length>1) {
-            resp.expand=decodeURIComponent(kv[1]).split("/");
+            resp.expand=kv[1].split("/").map(decodeURIComponent); // In this order, as a title can have a (then encoded) "/"
+            setLocalStorageVal("page", "browse");
         } else if ("npRatio"==kv[0]) {
             resp.npRatio=parseFloat(kv[1]);
         } else if (INT_QPARAMS.has(kv[0])) {

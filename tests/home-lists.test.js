@@ -168,6 +168,7 @@ test('a row says whose albums it has', () => {
     assert.equal(context.homeListTitle(artist, 'Albums'), 'Kevin Morby - Albums');
     assert.equal(context.homeListTitle(list(['item_id:2'], ['My Mix'], ['Apps', 'TIDAL', 'My Mix']), 'My Mix'), 'My Mix');
     assert.equal(context.homeListTitle(list(['item_id:1.0'], ['New', 'Albums'], ['Apps', 'TIDAL', 'New', 'Albums']), 'Albums'), 'New - Albums');
+    assert.equal(context.homeListTitle(list(['item_id:0.0_AC%2FDC%20live_.1'], ['Search', 'New search', 'Artists'], []), 'Artists'), 'AC/DC live_ - Artists');
     assert.equal(context.homeListTitle(list(['artist_id:5'], undefined, ['Sonic Youth']), 'Sonic Youth'), 'Sonic Youth');
     assert.equal(context.homeRowOrigin({ isHomeList: true, ...artist }, { tidal: 'TIDAL' }), 'Apps \u203a TIDAL \u203a Kevin Morby \u203a Albums');
 });

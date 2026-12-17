@@ -156,8 +156,14 @@ function homeListTitle(list, title) {
         return title;
     }
     // With an id, e.g. of a TIDAL artist, the menu starts there. So its name is not in the path.
-    let titles = list.path.length<2 && list.params.some(p => p.startsWith("id:")) ? list.from : list.path;
+    let titles = list.path.length<2 && list.params.some(p => p.startsWith("id:")) ? list.from : namedSearches(list);
     return titles.length>1 ? titles.slice(-2).join(SEPARATOR) : title;
+}
+
+// The path, but with the text that was searched for instead of e.g. "New search". It is in the item_id, as in "7_zappa.2"
+function namedSearches(list) {
+    let positions = homeListPositions(list);
+    return list.path.map((t, i) => positions[i].includes("_") ? decodeURIComponent(positions[i].replace(/^[^_]*_/, "")) : t);
 }
 
 function removeHomeList(view) {

@@ -1844,7 +1844,7 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
         }
     } else if (act==GOTO_ARTIST_ACTION) {
         if (view.isOnlineItemWithArtist(item)) {
-            browseOnlineArtist(view, item, () => logAndShowError(undefined, i18n("No entries found")));
+            browseOnlineArtist(view, item, act, () => logAndShowError(undefined, i18n("No entries found")));
         } else if (undefined!=item.artist_ids && item.artist_ids.length>1) {
             var choices = [];
             for (var i=0, len=item.artist_ids.length; i<len; ++i) {
@@ -1864,6 +1864,8 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
             }
             view.fetchItems(browseReplaceCommandTerms(view, {command:["albums"], params:["artist_id:"+artist_id, ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER]}), {cancache:false, id:"artist_id:"+item.artist_id, title:item.id.startsWith("album_id:") ? item.subtitle : item.artist, stdItem:STD_ITEM_ARTIST});
         }
+    } else if (act==GOTO_ALBUM_ACTION && view.isOnlineItemWithArtist(item)) {
+        browseOnlineArtist(view, item, act, () => logAndShowError(undefined, i18n("No entries found")));
     } else if (act==GOTO_ALBUM_ACTION) {
         view.fetchItems({command:["tracks"], params:["album_id:"+item.album_id, trackTags(true), SORT_KEY+"tracknum"]}, {cancache:false, id:"album_id:"+item.album_id, title:item.album, stdItem:STD_ITEM_ALBUM});
     } else if (ADD_TO_PLAYLIST_ACTION==act) {
@@ -2170,7 +2172,7 @@ function browseItemMenu(view, item, index, event) {
             });
         }
     } else {
-        showMenu(view, {show:true, item:item, itemMenu:view.isOnlineItemWithArtist(item) ? browseAddGotoArtist(item.menu) : item.menu, x:event.clientX, y:event.clientY, index:index});
+        showMenu(view, {show:true, item:item, itemMenu:view.isOnlineItemWithArtist(item) ? browseAddGotoArtist(item, view.current) : item.menu, x:event.clientX, y:event.clientY, index:index});
     }
 }
 
@@ -2435,15 +2437,17 @@ function browseGoBack(view, refresh) {
 }
 
 // Same place as in the menu of a library album: the first entry after those to play
-function browseAddGotoArtist(menu) {
-    let pos = menu.indexOf(DIVIDER);
-    return pos<0 ? menu.concat([DIVIDER, GOTO_ARTIST_ACTION])
-                 : menu.slice(0, pos+1).concat([GOTO_ARTIST_ACTION], menu.slice(pos+1));
+function browseAddGotoArtist(item, current) {
+    let pos = item.menu.indexOf(DIVIDER);
+    let inAlbum = current && STD_ITEM_ONLINE_ALBUM==current.stdItem;
+    let actions = item.saveableTrack && !inAlbum ? [GOTO_ARTIST_ACTION, GOTO_ALBUM_ACTION] : [GOTO_ARTIST_ACTION];
+    return pos<0 ? item.menu.concat([DIVIDER], actions)
+                 : item.menu.slice(0, pos+1).concat(actions, item.menu.slice(pos+1));
 }
 
 // An album or track of a service doesn't say how to get to its artist, but its details (what 'More' shows) have an
-// entry for each.
-function browseOnlineArtist(view, item, notFound) {
+// entry for each. Likewise for the album of a track. Without an action the user can choose from what is in the subtitle.
+function browseOnlineArtist(view, item, act, notFound) {
     if (view.fetchingItem!=undefined) {
         return;
     }
@@ -2459,15 +2463,18 @@ function browseOnlineArtist(view, item, notFound) {
         }
         view.fetchingItem = undefined;
         let resp = parseBrowseResp(data, item, view.options);
-        let artists = browseArtistEntries(resp.items.concat(resp.actionItems || []), item.subtitle);
-        if (artists.length<1) {
+        let entries = resp.items.concat(resp.actionItems || []);
+        let artists = GOTO_ALBUM_ACTION==act ? [] : browseArtistEntries(entries, item.subtitle);
+        let albums = GOTO_ARTIST_ACTION==act || !item.saveableTrack ? [] : browseAlbumEntries(entries, GOTO_ALBUM_ACTION==act ? undefined : item.subtitle);
+        let choices = artists.concat(albums);
+        if (choices.length<1) {
             notFound();
-        } else if (artists.length<2) {
-            browseOpenArtistEntry(view, artists[0], resp.baseActions);
+        } else if (choices.length<2) {
+            browseOpenArtistEntry(view, item, choices[0], resp.baseActions);
         } else {
-            choose(ACTIONS[GOTO_ARTIST_ACTION].title, artists).then(choice => {
+            choose(albums.length>0 ? i18n("Go to") : ACTIONS[GOTO_ARTIST_ACTION].title, choices).then(choice => {
                 if (undefined!=choice) {
-                    browseOpenArtistEntry(view, choice, resp.baseActions);
+                    browseOpenArtistEntry(view, item, choice, resp.baseActions);
                 }
             });
         }
@@ -2478,22 +2485,41 @@ function browseOnlineArtist(view, item, notFound) {
 }
 
 // Entries are named e.g. "Artist: NAME", but translated. So look for the names that are in the item's subtitle,
-// which is e.g. "NAME, OTHER NAME (1975)"
+// which is e.g. "NAME, OTHER NAME (1975)", or "NAME, OTHER NAME - ALBUM"
 function browseArtistEntries(entries, subtitle) {
-    let names = ", " + subtitle.replace(/ \(\d{4}\)$/, "") + ", ";
-    let artists = [];
-    for (let i=0, len=entries.length; i<len; ++i) {
-        let match = "text"==entries[i].type ? undefined : /^[^:]+:\s*(.+)$/.exec(entries[i].title);
-        if (match && names.includes(", " + match[1] + ", ") && !artists.some(a => a.title==match[1])) {
-            artists.push({title:match[1], id:entries[i].id, entry:entries[i]});
-        }
-    }
-    return artists;
+    let names = ", " + subtitle.replace(/ \(\d{4}\)$/, "").replaceAll(" - ", ", ") + ", ";
+    return browseNamedEntries(entries.filter(e => !browseIsAlbumEntry(e)), name => names.includes(", " + name.replaceAll(" - ", ", ") + ", "))
+               .map(e => Object.assign(e, {stdItem:STD_ITEM_ONLINE_ARTIST, svg:ACTIONS[GOTO_ARTIST_ACTION].svg}));
 }
 
-function browseOpenArtistEntry(view, artist, baseActions) {
-    view.fetchItems(browseBuildCommand(view, artist.entry, "go", undefined, undefined, baseActions),
-                    {cancache:false, id:artist.id, title:artist.title, stdItem:STD_ITEM_ONLINE_ARTIST});
+// Some services show "NAME - ALBUM" for a track, e.g. Qobuz, others just the name. Any album is fine without a subtitle.
+function browseAlbumEntries(entries, subtitle) {
+    let names = subtitle + " - ";
+    return browseNamedEntries(entries.filter(browseIsAlbumEntry), name => undefined==subtitle || names.includes(" - " + name + " - "))
+               .map(e => Object.assign(e, {stdItem:STD_ITEM_ONLINE_ALBUM, svg:ACTIONS[GOTO_ALBUM_ACTION].svg, icon:ACTIONS[GOTO_ALBUM_ACTION].icon}));
+}
+
+// TIDAL and Deezer open it by type and id
+function browseIsAlbumEntry(entry) {
+    return STD_ITEM_ONLINE_ALBUM==entry.stdItem ||
+           (undefined!=entry.actions && undefined!=entry.actions.go && undefined!=entry.actions.go.params && "album"==entry.actions.go.params.type);
+}
+
+function browseNamedEntries(entries, isWanted) {
+    let found = [];
+    for (let i=0, len=entries.length; i<len; ++i) {
+        let match = "text"==entries[i].type ? undefined : /^[^:]+:\s*(.+)$/.exec(entries[i].title);
+        if (match && isWanted(match[1]) && !found.some(f => f.title==match[1])) {
+            found.push({title:match[1], id:entries[i].id, entry:entries[i]});
+        }
+    }
+    return found;
+}
+
+function browseOpenArtistEntry(view, item, choice, baseActions) {
+    let image = choice.entry.image || (STD_ITEM_ONLINE_ALBUM==choice.stdItem ? item.image : undefined); // A track has the cover of its album
+    view.fetchItems(browseBuildCommand(view, choice.entry, "go", undefined, undefined, baseActions),
+                    {cancache:false, id:choice.id, title:choice.title, stdItem:choice.stdItem, image:image});
 }
 
 function browseBuildCommand(view, item, commandName, doReplacements, allowLibId, slimBrowseBaseActions) {

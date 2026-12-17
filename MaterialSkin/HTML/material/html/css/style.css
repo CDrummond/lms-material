@@ -580,16 +580,16 @@ html, .mini-player {
 .v-navigation-drawer .status {
  opacity:var(--sub-opacity);
 }
-.v-navigation-drawer .status .link-item {
+.v-navigation-drawer .status div {
  font-size:var(--small-font-size)!important;
  padding-right:4px;
 }
-.v-navigation-drawer .status .link-item i{
+.v-navigation-drawer .status .link-item i {
  margin-top:-4px;
 }
 
 .v-navigation-drawer .status .v-list__tile {
- height:22px!important;
+ height:14px!important;
  margin-left:36px!important;
  margin-right:0px!important;
 }

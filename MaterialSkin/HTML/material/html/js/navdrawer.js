@@ -109,8 +109,8 @@ Vue.component('lms-navdrawer', {
       </v-list-tile-action>
     </v-list-tile>
     <v-list-tile v-if="connected && player && item.id === player.id && (playerStatus.sleepTime || playerStatus.alarmStr || willContinePlayback)" class="hide-for-mini status">
-     <div v-if="willContinePlayback && !playerStatus.sleepTime && !playerStatus.alarmStr" class="link-item ellipsis" @click="bus.$emit('showMessage', trans.transfer)"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon> {{trans.transfer}}</div>
-     <div v-else-if="willContinePlayback" class="link-item" @click="bus.$emit('showMessage', trans.transfer)"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon></div>
+     <div v-if="willContinePlayback && !playerStatus.sleepTime && !playerStatus.alarmStr" class="ellipsis"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon> {{trans.transferShort}}</div>
+     <div v-else-if="willContinePlayback"><v-icon class="player-status-icon">{{ACTIONS[PQ_MOVE_QUEUE_ACTION].icon}}</v-icon></div>
      <div v-if="playerStatus.sleepTime" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'sleep', player)"><v-icon class="player-status-icon">hotel</v-icon> {{playerStatus.sleepTime | displayTime}}</div>
      <div v-if="playerStatus.alarmStr && (maxWidth>320 || (!willContinePlayback && !playerStatus.sleepTime))" class="link-item ellipsis" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon> {{playerStatus.alarmStr}}</div>
      <div v-else-if="playerStatus.alarmStr" class="link-item" @click="show=false; bus.$emit('dlg.open', 'playersettings', undefined, 'alarms')"><v-icon class="player-status-icon">alarm</v-icon></div>
@@ -216,7 +216,7 @@ Vue.component('lms-navdrawer', {
             show: false,
             showMenu: false,
             trans:{groupPlayers:undefined, standardPlayers:undefined, connectionLost:undefined, updatesAvailable:undefined, restartRequired:undefined,
-                   shortcuts:undefined, generalUser: undefined, unknownUser:undefined, transfer:undefined },
+                   shortcuts:undefined, generalUser: undefined, unknownUser:undefined, transfer:undefined, transferShort:undefined },
             menuItems: [],
             shortcuts: [],
             users: [],
@@ -380,7 +380,8 @@ Vue.component('lms-navdrawer', {
             TB_APP_QUIT.title=i18n('Quit');
             this.trans = { groupPlayers:i18n("Group Players"), standardPlayers:i18n("Standard Players"), connectionLost:i18n('Server connection lost!'),
                            updatesAvailable:i18n('Updates available'), restartRequired:i18n('Restart required'), shortcuts:i18n('Shortcuts'),
-                           generalUser:"LYRION", unknownUser:i18n("Unknown"), transfer:i18n('Transfer playback on player selection') };
+                           generalUser:"LYRION", unknownUser:i18n("Unknown"), transfer:i18n('Transfer playback on player selection'),
+                           transferShort:i18n('Transfer playback') };
             if (LMS_KIOSK_MODE) {
                 this.menuItems = [];
                 this.menuLength = this.menuItems.length;

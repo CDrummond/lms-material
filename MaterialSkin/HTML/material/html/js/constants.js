@@ -65,6 +65,7 @@ const LMS_VOLUME_CLOSE_TIMEOUT = 10000;
 const LMS_QUEUE_CLOSE_TIMEOUT = 15*1000;
 const LMS_CACHE_VERSION = 60411;
 const LMS_LIST_ELEMENT_SIZE = 48;
+const BROWSE_ITEMS_PARAMS = ["tags:aAbcCKWdegGiJkKloPqrRStTuEyY4", "features:hi"]; // For lists of apps, etc.
 const LMS_LIST_3LINE_ELEMENT_SIZE = 70;
 const LMS_ALBUM_QUEUE_HEADER = 68;
 const LMS_GROUP_QUEUE_HEADER = 82; // Group header has 2 lines before track - album name/group name

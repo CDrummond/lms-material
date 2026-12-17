@@ -343,12 +343,28 @@ var app = new Vue({
 
         if (!queryParams.dontTrapBack) {
             window.mskHistoryLen = 0;
+            // After a reload we are still at the same position. So if a list is opened again then the items for those that
+            // lead to it are there already.
+            let isReload = window.history.state && window.history.state.pos>0;
+            window.mskHistoryPos = isReload ? window.history.state.pos : 0;
+            window.mskReopening = isReload && (queryParams.expand.length>0 || queryParams.open.length>0);
             // https://stackoverflow.com/questions/43329654/android-back-button-on-a-progressive-web-application-closes-de-app
             window.addEventListener('load', function() {
                 addBrowserHistoryItem();
             }, false);
             window.addEventListener('popstate', function(event) {
+                let pos = event.state && event.state.pos ? event.state.pos : 0;
+                let prevPos = window.mskHistoryPos;
+                window.mskHistoryPos = pos;
+                if (pos>prevPos) {
+                    bus.$emit('browserForward', pos);
+                    event.preventDefault();
+                    return;
+                }
+                window.mskBackFrom = prevPos;
                 bus.$emit('esc');
+                window.mskBackFrom = undefined;
+                bus.$emit('browserHistoryChanged'); // The address might be that of another list, or a dialog was closed
                 window.mskHistoryLen--;
                 if (window.mskHistoryLen<0) {
                     window.mskHistoryLen=0;

@@ -611,7 +611,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             topExtraCfg: {items: [], needsPlayer:false},
             grid: {allowed:true, use:getLocalStorageBool('grid', true), numItems:0, numColumns:0, ih:GRID_MIN_HEIGHT, rows:[], few:false, haveSubtitle:true, multiSize:false, type:GRID_STANDARD},
             fetchingItem:undefined,
-            expanding:queryParams.expand.length>0, // Don't show the lists on the way to the wanted one
+            expanding:queryParams.expand.length>0 || queryParams.open.length>0, // Don't show the lists on the way to the wanted one
             hoverBtns: !IS_MOBILE,
             trans: { ok:undefined, cancel: undefined, close: undefined, selectMultiple:undefined, addsel:undefined, playsel:undefined,shufflesel:undefined,
                      deletesel:undefined, removeall:undefined, invertSelect:undefined, choosepos:undefined, goHome:undefined, goBack:undefined,
@@ -662,7 +662,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             return this.homeListActionInMenu || this.canCopyLink || this.numCurrentActionsInToolbar<this.currentActions.length;
         },
         canCopyLink() {
-            return undefined!=browseExpandTitles(this);
+            return undefined!=browseLink(this);
         },
         homeListAction() {
             return homeListAction(this);
@@ -1108,7 +1108,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                         this.layoutGrid(true);
                     }
                 };
-                if (showRows && this.topExtra.length<1 && queryParams.expand.length<1) {
+                if (showRows && this.topExtra.length<1 && !this.expanding) {
                     drawHomeSoon(draw); // The rows might be here in time
                 } else {
                     draw();
@@ -1117,8 +1117,12 @@ var lmsBrowse = Vue.component("lms-browse", {
             this.getHomeExtra();
         },
         autoExpand() {
-            if (queryParams.expand.length>0) {
+            if (this.expanding) {
                 setTimeout(function () { this.expanding = false; }.bind(this), 3000); // Show how far we got
+            }
+            if (queryParams.open.length>0) {
+                this.whenReady(() => { browseOpenLink(this); });
+            } else if (queryParams.expand.length>0) {
                 let item = this.top.find(i => i.title==queryParams.expand[0]);
                 if (undefined==item) {
                     queryParams.expand = [];
@@ -1127,6 +1131,15 @@ var lmsBrowse = Vue.component("lms-browse", {
                     queryParams.expand.shift();
                     this.autoClick(item, 0);
                 }
+            }
+        },
+        // Deferred JS is loaded, and the player is known. Don't wait for long for the latter, as there might be none.
+        whenReady(func, attempt) {
+            let isLoaded = 'undefined'!=typeof DEFERRED_LOADED;
+            if (isLoaded && (this.playerId().length>1 || attempt>=10)) {
+                func();
+            } else {
+                setTimeout(function () { this.whenReady(func, isLoaded ? (attempt || 0)+1 : 0); }.bind(this), 100);
             }
         },
         autoClick(item, attempt) {
@@ -1714,6 +1727,11 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         closeSearch() {
             this.goBack();
+        },
+        showLink() {
+            if ('undefined'!=typeof DEFERRED_LOADED) {
+                browseShowLink(this);
+            }
         },
         backBtnPressed(longPress) {
             if (this.$store.state.visibleMenus.size<1) {
@@ -2558,6 +2576,8 @@ var lmsBrowse = Vue.component("lms-browse", {
             if (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown : this.$store.state.page=='browse') {
                 if (this.selection.size>0) {
                     this.clearSelection();
+                } else if (this.history.length==1 && this.isReopened && undefined!=window.mskBackFrom && !browseIsHomeUrl()) {
+                    browseReload(this); // We only know the link of the list that we came from
                 } else if (this.history.length>0) {
                     this.goBack();
                 } else {
@@ -2634,6 +2654,15 @@ var lmsBrowse = Vue.component("lms-browse", {
         }.bind(this));
         bus.$on('browse', function(cmd, params, title, page, clearHistory, subtitle) {
             browseGoToItem(this, cmd, params, title, page, clearHistory, subtitle);
+        }.bind(this));
+
+        bus.$on('browserForward', function(pos) {
+            if (undefined==this.$store.state.activeDialog) {
+                browseGoForward(this, pos);
+            }
+        }.bind(this));
+        bus.$on('browserHistoryChanged', function() {
+            this.$nextTick(function () { this.showLink(); });
         }.bind(this));
 
         bus.$on('refreshList', function(section) {
@@ -2836,6 +2865,14 @@ var lmsBrowse = Vue.component("lms-browse", {
                 this.highlightIndex = -1;
                 this.highlightSubIndex = -1;
             }
+        },
+        expanding(val) {
+            if (!val) {
+                window.mskReopening = false;
+            }
+        },
+        current() {
+            this.showLink();
         },
         fetchingItem(val) {
             // The next list is requested at once. So if there is no request then this is the last one, or it failed.

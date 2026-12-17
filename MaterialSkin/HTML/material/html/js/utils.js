@@ -53,7 +53,7 @@ function parseQueryParams() {
     }
     var query = queryString.split('&');
     var resp = { actions:[], debug:new Set(), hide:new Set(), dontEmbed:new Set(), layout:undefined, player:undefined, single:false,
-        css:undefined, addpad:false, party:false, setTitle:false, expand:[], npRatio:1.33333333, topPad:0, botPad:0, dlgPad:0, tbarBtns:undefined, tbarBtnsPos:'r', tbarBtnsStyle:'gnome',
+        css:undefined, addpad:false, party:false, setTitle:false, expand:[], open:[], openTitle:'', openType:undefined, npRatio:1.33333333, topPad:0, botPad:0, dlgPad:0, tbarBtns:undefined, tbarBtnsPos:'r', tbarBtnsStyle:'gnome',
         nativeStatus:0, nativeColors:0, nativePlayer:0, nativeUiChanges:0, nativeTheme:0, nativeCover:0, nativePlayerPower:0, nativeAccent:0,
         nativeTitlebar:0, nativeTextColor:0, nativeConnectionStatus:0, appSettings:undefined, appQuit:undefined, appLaunchPlayer:undefined, altBtnLayout:IS_WINDOWS, dontTrapBack:false, npAutoClose:true};
 
@@ -108,7 +108,14 @@ function parseQueryParams() {
             }
         } else if ("expand"==kv[0] && kv.length>1) {
             resp.expand=kv[1].split("/").map(decodeURIComponent); // In this order, as a title can have a (then encoded) "/"
-            setLocalStorageVal("page", "browse");
+            showBrowsePage();
+        } else if ("open"==kv[0] && kv.length>1) {
+            resp.open=kv[1].split("/").map(decodeURIComponent);
+            showBrowsePage();
+        } else if ("openTitle"==kv[0] && kv.length>1) {
+            resp.openTitle=decodeURIComponent(kv[1]);
+        } else if ("openType"==kv[0]) {
+            resp.openType=parseInt(kv[1]);
         } else if ("npRatio"==kv[0]) {
             resp.npRatio=parseFloat(kv[1]);
         } else if (INT_QPARAMS.has(kv[0])) {
@@ -125,6 +132,13 @@ function parseQueryParams() {
         resp.single = false;
     }
     return resp;
+}
+
+// For a link to a list. But not upon reload, as then the list might just have been the last one on the browse page.
+function showBrowsePage() {
+    if (!window.history.state) {
+        setLocalStorageVal("page", "browse");
+    }
 }
 
 function logJsonMessage(type, msg) {
@@ -1343,9 +1357,19 @@ function roleIntValue(val) {
 }
 
 function addBrowserHistoryItem() {
-    if (!queryParams.dontTrapBack && window.mskHistoryLen<200) {
-        window.history.pushState({ }, '' );
+    if (!queryParams.dontTrapBack && window.mskHistoryLen<200 && !window.mskReopening) {
+        window.mskHistoryPos++;
+        forgetForwardLists(window.mskHistoryPos);
+        window.history.pushState({pos:window.mskHistoryPos}, '' );
     }
+}
+
+// Lists that were left with the browser's back button, by their position in its history. These are for its forward button.
+var forwardLists = {};
+
+// A new item replaces all that could be gone forward to.
+function forgetForwardLists(pos) {
+    Object.keys(forwardLists).filter(p => p>=pos).forEach(p => { delete forwardLists[p]; });
 }
 
 function updateBgndImage(view, url) {

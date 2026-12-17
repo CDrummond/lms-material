@@ -58,16 +58,84 @@ function browseCheckExpand(view) {
     }
 }
 
-// URL that opens the current list via 'expand', or undefined if its entry would not be found that way.
+// URL that opens the current list, or undefined if there is none. That is either via 'expand', or if its entry would not
+// be found that way, then with the command that fetches the list.
 function browseLink(view) {
+    let encode = values => values.map(v => encodeURIComponent(v).replaceAll("%3A", ":")).join("/");
     let titles = browseExpandTitles(view);
-    if (undefined==titles) {
+    if (undefined!=titles) {
+        return browseUrl(["expand="+encode(titles)]);
+    }
+    let command = browseLastingCommand(view);
+    if (undefined!=command) {
+        return browseUrl(["open="+encode(command), "openTitle="+encodeURIComponent(stripLinkTags(view.headerTitle))]
+                             .concat(undefined==view.current.stdItem ? [] : ["openType="+view.current.stdItem]));
+    }
+    return undefined;
+}
+
+// The current URL, but with other parameters for the list
+function browseUrl(listParams) {
+    // Keep player, layout, etc, but not what is only done once
+    let params = window.location.search.substring(1).split("&").filter(p => p.length>0 && !/^(expand|open|openTitle|openType|page|action|clearcache)(=|$)/.test(p));
+    params = params.concat(listParams);
+    return window.location.origin+window.location.pathname+(params.length>0 ? "?"+params.join("&") : "");
+}
+
+// Command, and its parameters, of a list of an app, or the details of an item. Undefined if it can't be used later on.
+function browseLastingCommand(view) {
+    let command = view.command;
+    if (!view.current || !command || command.itemId!=view.current.id || 2!=command.command.length || !browseIsLinkCommand(command.command) ||
+        isTemporaryList(command)) {
         return undefined;
     }
-    // Keep player, layout, etc, but not what is only done once
-    let params = window.location.search.substring(1).split("&").filter(p => p.length>0 && !/^(expand|page|action|clearcache)(=|$)/.test(p));
-    params.push("expand="+titles.map(encodeURIComponent).join("/"));
-    return window.location.origin+window.location.pathname+"?"+params.join("&");
+    // Position in the queue, text that has been entered, etc.
+    if (command.params.some(p => /^(playlist_index|search|touchToPlay|xmlBrowseInterimCM):/.test(p))) {
+        return undefined;
+    }
+    return command.command.concat(homeListCommand(command).params.filter(p => !p.startsWith("tags:")));
+}
+
+// Anybody can make a link, so it must not be able to do more than to fetch a list
+function browseIsLinkCommand(command) {
+    return "items"==command[1] && /^\w+$/.test(command[0]) && "favorites"!=command[0];
+}
+
+// Open the list of a link made with browseLastingCommand
+function browseOpenLink(view) {
+    let open = queryParams.open;
+    queryParams.open = [];
+    if (!browseIsLinkCommand(open)) {
+        view.expanding = false;
+        return;
+    }
+    view.isReopened = window.mskReopening;
+    view.fetchItems({command: open.slice(0, 2), params: open.slice(2).concat(BROWSE_ITEMS_PARAMS)},
+                    Object.assign({id: "link:"+open.slice(0, 2).join("."), title: queryParams.openTitle, slimbrowse: true, cancache: false, isLink: true,
+                                   stdItem: isNaN(queryParams.openType) ? undefined : queryParams.openType}, browseItemBeforeReload()));
+}
+
+function browseIsHomeUrl() {
+    return !/[?&](expand|open)=/.test(window.location.search);
+}
+
+// The item of the current link, if this is not the first time that it is opened
+function browseItemBeforeReload() {
+    let item = (window.history.state || {}).item;
+    return undefined==item ? undefined : Object.assign({isLink: false}, item);
+}
+
+// Show the link of the current list in the address bar, so that it can be bookmarked, or opened again by reloading the page.
+function browseShowLink(view) {
+    if (queryParams.expand.length>0 || queryParams.open.length>0 || view.isReloading) { // Not opened yet
+        return;
+    }
+    let url = (browseLink(view) || browseUrl([]))+window.location.hash;
+    if (url!=window.location.href) {
+        // What is not part of the link, but there after a reload: the image, how to play it, etc.
+        let item = view.current && /[?&]open=/.test(url) ? JSON.parse(JSON.stringify(view.current)) : undefined;
+        window.history.replaceState(Object.assign({}, window.history.state, {item: item}), '', url);
+    }
 }
 
 // Titles of the entries that were clicked to get to the current list. These are only known if each list was opened from the
@@ -146,6 +214,12 @@ function browseHandleKey(view, event) {
 
 function browseAddHistory(view) {
     addBrowserHistoryItem();
+    view.history.push(browseSnapshot(view));
+    view.prevPage = undefined;
+}
+
+// All that is needed to show the current list again
+function browseSnapshot(view) {
     var prev = {};
     prev.items = view.items;
     prev.listSize = view.listSize;
@@ -177,8 +251,7 @@ function browseAddHistory(view) {
     prev.searchActive = view.searchActive;
     prev.canDrop = view.canDrop;
     prev.itemCustomActions = view.itemCustomActions;
-    view.prevPage = undefined;
-    view.history.push(prev);
+    return prev;
 }
 
 function browseActions(view, item, args, count, showWorks, addRoleAndServices, isVariousArtists) {
@@ -773,8 +846,13 @@ function browseHandleListResponse(view, item, command, resp, prevPage, appendIte
                 view.tbarActions=[ADD_ALL_ACTION, PLAY_ALL_ACTION];
             }
 
+            // Opened with a link, so it is not known how to play the list itself
+            if (view.tbarActions.length==0 && view.current && view.current.isLink && view.items.some(i => "audio"==i.type || "itemplay"==i.style)) {
+                view.tbarActions=[ADD_ALL_ACTION, PLAY_ALL_ACTION];
+            }
+
             // Select track -> More -> Album:AlbumTitle -> Tracks
-            if (view.tbarActions.length==0 && view.current && ((view.current.actions && view.current.actions.play) || view.current.stdItem)) {
+            if (view.tbarActions.length==0 && view.current && !view.current.isLink && ((view.current.actions && view.current.actions.play) || view.current.stdItem)) {
                 view.tbarActions=[ADD_ACTION, PLAY_ACTION];
             }
         }
@@ -2400,6 +2478,9 @@ function browseGoBack(view, refresh) {
     } else if (view.searchActive) {
         view.searchActive = 0;
     }
+    if (undefined!=window.mskBackFrom) {
+        forwardLists[window.mskBackFrom] = {history:view.history.slice(), list:browseSnapshot(view)};
+    }
     if (view.prevPage) {
         var nextPage = ""+view.prevPage;
         if (view.$store.state.desktopLayout) {
@@ -2421,8 +2502,36 @@ function browseGoBack(view, refresh) {
         return;
     }
     view.next = next;
+    let prev = view.history.pop();
+    browseRestore(view, prev, searchWasActive);
+    if (refresh || prev.needsRefresh) {
+        view.refreshList();
+    } else {
+        browseRestoreScroll(view, prev);
+    }
+}
+
+// Upon the browser's forward button
+function browseGoForward(view, pos) {
+    let forward = forwardLists[pos];
+    if (undefined!=forward) {
+        view.history = forward.history;
+        view.isTop = false;
+        browseRestore(view, forward.list, false);
+        browseRestoreScroll(view, forward.list);
+    } else if (window.location.href!=(browseLink(view) || browseUrl([]))+window.location.hash) {
+        browseReload(view); // It was left before the page was loaded, so only its link is known
+    }
+}
+
+// Open the list that is in the address bar, and not the current one
+function browseReload(view) {
+    view.isReloading = true;
+    window.location.reload();
+}
+
+function browseRestore(view, prev, searchWasActive) {
     view.selection = new Set();
-    var prev = view.history.pop();
     view.items = prev.items;
     view.listSize = prev.listSize;
     view.allTracksItem = prev.allTracksItem;
@@ -2462,17 +2571,15 @@ function browseGoBack(view, refresh) {
     if (!view.$store.state.gridPerView && gridWasActive!=gridWillBeActive) {
         view.setLayoutAction();
     }
+}
 
-    if (refresh || prev.needsRefresh) {
-        view.refreshList();
-    } else {
-        view.$nextTick(function () {
-            view.setBgndCover();
-            view.filterJumplist();
-            view.layoutGrid(true);
-            setScrollTop(view, prev.pos>0 ? prev.pos : 0);
-        });
-    }
+function browseRestoreScroll(view, prev) {
+    view.$nextTick(function () {
+        view.setBgndCover();
+        view.filterJumplist();
+        view.layoutGrid(true);
+        setScrollTop(view, prev.pos>0 ? prev.pos : 0);
+    });
 }
 
 // Same place as in the menu of a library album: the first entry after those to play
@@ -2753,8 +2860,7 @@ function browseBuildCommand(view, item, commandName, doReplacements, allowLibId,
                 }
             }
         } else {
-            cmd.params.push("tags:aAbcCKWdegGiJkKloPqrRStTuEyY4");
-            cmd.params.push("features:hi");
+            cmd.params = cmd.params.concat(BROWSE_ITEMS_PARAMS);
         }
     }
 

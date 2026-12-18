@@ -1860,14 +1860,9 @@ var lmsQueue = Vue.component("lms-queue", {
                 return;
             }
             ev.preventDefault();
-            let indexes = this.draggedItems();
             // Items are shown as removed already, so leave them like that until we get the changed queue
             this.keepDragPreview();
-            if (indexes.length>1) {
-                this.removeIndexes(indexes);
-            } else {
-                bus.$emit('playerCommand', ["playlist", "delete", indexes[0]]);
-            }
+            this.removeIndexes(this.draggedItems());
             this.clearSelection();
             this.dragIndex = undefined;
             this.canDropRemove = false;

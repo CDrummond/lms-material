@@ -177,7 +177,7 @@ var lmsBrowse = Vue.component("lms-browse", {
     </template>
    </div>
   </div>
-  <div class="lms-list" id="browse-list" style="overflow:auto;" v-bind:class="{'lms-image-grid':grid.allowed&&grid.use,'lms-grouped-image-grid':grid.allowed&&grid.use && variableGridHeight,'lms-image-grid-jump':grid.allowed&&grid.use && filteredJumplist.length>1,'lms-list-jump':!(grid.allowed&&grid.use) && filteredJumplist.length>1,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop, 'browse-track-list':showTrackListCommands}">
+  <div class="lms-list" id="browse-list" style="overflow:auto;" v-bind:class="{'lms-image-grid':grid.allowed&&grid.use,'lms-grouped-image-grid':grid.allowed&&grid.use && variableGridHeight,'lms-image-grid-jump':grid.allowed&&grid.use && filteredJumplist.length>1,'lms-list-jump':!(grid.allowed&&grid.use) && filteredJumplist.length>1,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop, 'browse-track-list':showTrackListCommands, 'drag-preview':Object.keys(homeDragStyles).length>0}">
 
    <RecycleScroller v-if="grid.allowed&&grid.use" :items="grid.rows" :item-size="variableGridHeight ? null : GRID_TEXT_ONLY==grid.type ? grid.ih : (grid.ih - (grid.haveSubtitle || isTop || current.id.startsWith(TOP_ID_PREFIX) ? 0 : GRID_SINGLE_LINE_DIFF))" page-mode key-field="id" :buffer="LMS_SCROLLER_GRID_BUFFER">
     <div slot-scope="{item}" :class="[grid.few?'image-grid-few':'image-grid-full-width', GRID_TEXT_ONLY==grid.type && items.length>0 && items[0].stdItem==STD_ITEM_GENRE ? 'genre-grid' : '', GRID_TEXT_ONLY!=grid.type && (variableGridHeight ? item.hasSub : grid.haveSubtitle)?'image-grid-with-sub':'',grid.type==GRID_ICON_ONLY_ONLY?'icon-only':'',item.ihe&&!item.header&&!item.spacer?'grid-scroll':'']">
@@ -235,7 +235,7 @@ var lmsBrowse = Vue.component("lms-browse", {
 
      <div v-else align="center" style="vertical-align: top" v-for="(citem, col) in item.items" @contextmenu.prevent="contextMenu(citem, isTop ? citem.gidx : (item.rs+col), $event)">
       <div v-if="undefined==citem" class="image-grid-item defcursor"></div>
-      <div v-else class="image-grid-item" @click="click(citem, isTop ? citem.gidx : (item.rs+col), $event)" :title="citem | itemTooltip" :draggable="citem.draggable || isTop" @dragstart="dragStart(isTop ? citem.gidx : (item.rs+col), $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover="dragOver(isTop ? citem.gidx : (item.rs+col), $event)" @drop="drop(isTop ? citem.gidx : (item.rs+col), $event)" v-bind:class="{'search-highlight':highlightIndex==(isTop ? citem.gidx : (item.rs+col)), 'list-active': (menu.show && (isTop ? citem.gidx : (item.rs+col))==menu.index) || (fetchingItem==item.id), 'drop-target':dragActive && (isTop ? citem.gidx : (item.rs+col))==dropIndex}">
+      <div v-else class="image-grid-item" @click="click(citem, isTop ? citem.gidx : (item.rs+col), $event)" :title="citem | itemTooltip" :draggable="citem.draggable || isTop" @dragstart="dragStart(isTop ? citem.gidx : (item.rs+col), $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover="dragOver(isTop ? citem.gidx : (item.rs+col), $event)" @drop="drop(isTop ? citem.gidx : (item.rs+col), $event)" v-bind:class="{'search-highlight':highlightIndex==(isTop ? citem.gidx : (item.rs+col)), 'list-active': (menu.show && (isTop ? citem.gidx : (item.rs+col))==menu.index) || (fetchingItem==item.id), 'drop-target':dragActive && (isTop ? citem.gidx : (item.rs+col))==dropIndex}" :style="isTop ? homeDragStyles[citem.gidx] : undefined">
        <div v-if="selection.size>0 && browseCanSelect(citem)" class="check-btn grid-btn image-grid-select-btn" @click.stop="select(citem, isTop ? citem.gidx : (item.rs+col), $event)" :title="ACTIONS[citem.selected ? UNSELECT_ACTION : SELECT_ACTION].title" v-bind:class="{'check-btn-checked':citem.selected}"></div>
        <img v-else-if="citem.multi" class="multi-disc" :src="(1==citem.multi ? 'group-multi' : 'album-multi') | svgIcon(true)" loading="lazy"></img>
        <img v-else-if="citem.overlay" class="multi-disc" :src="citem.overlay | svgIcon(true)" loading="lazy"></img>
@@ -410,7 +410,7 @@ var lmsBrowse = Vue.component("lms-browse", {
       <text-field :focus="index==0 && !IS_MOBILE" :title="item.title" :type="item.type" @value="entry(item, $event)"></text-field>
      </v-list-tile-content>
     </v-list-tile>
-    <v-list-tile v-else-if="!(isTop && (disabled.has(item.id) || hidden.has(item.id) || (item.id==TOP_RADIO_ID && lmsOptions.combineAppsAndRadio)) || (queryParams.party && HIDE_TOP_FOR_PARTY.has(item.id)))" avatar @click="click(item, index, $event)" :key="item.id" class="lms-avatar lms-list-item" :id="'item'+index" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover="dragOver(index, $event)" @drop="drop(index, $event)" :draggable="isTop || (item.draggable && (current.section!=SECTION_FAVORITES || 0==selection.size))" @contextmenu.prevent="contextMenu(item, index, $event)" v-bind:class="{'drop-target': dragActive && index==dropIndex, 'search-highlight':highlightIndex==index, 'highlight':item.highlight, 'list-active': (menu.show && index==menu.index) || (fetchingItem==item.id)}">
+    <v-list-tile v-else-if="!isTop || isShownOnHome(item)" avatar @click="click(item, index, $event)" :key="item.id" class="lms-avatar lms-list-item" :id="'item'+index" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover="dragOver(index, $event)" @drop="drop(index, $event)" :draggable="isTop || (item.draggable && (current.section!=SECTION_FAVORITES || 0==selection.size))" @contextmenu.prevent="contextMenu(item, index, $event)" v-bind:class="{'drop-target': dragActive && index==dropIndex, 'search-highlight':highlightIndex==index, 'highlight':item.highlight, 'list-active': (menu.show && index==menu.index) || (fetchingItem==item.id)}" :style="isTop ? homeDragStyles[index] : undefined">
      <v-list-tile-avatar v-if="item.selected" :tile="true" class="lms-avatar">
       <v-icon>check_box</v-icon>
      </v-list-tile-avatar>
@@ -633,6 +633,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             searchActive: 0,
             dragActive: false,
             dropIndex: -1,
+            homeDragStyles: {}, // Index of home item -> style while one is dragged
             highlightIndex: -1,
             highlightSubIndex: -1,
             hRgb: "000",
@@ -2040,7 +2041,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                     for (let i=0, len=this.items.length; i<len; ++i) {
                         if (undefined!=this.items[i].ihe) {
                             topExtraItems.push(this.items[i]);
-                        } else if (!this.disabled.has(this.items[i].id) && !(this.hidden.has(this.items[i].id)  || (this.items[i].id==TOP_RADIO_ID && lmsOptions.combineAppsAndRadio)) && (!queryParams.party || !HIDE_TOP_FOR_PARTY.has(this.items[i].id))) {
+                        } else if (this.isShownOnHome(this.items[i])) {
                             items.push(this.items[i]);
                         }
                         this.items[i].gidx = i;
@@ -2276,6 +2277,11 @@ var lmsBrowse = Vue.component("lms-browse", {
                 document.documentElement.style.setProperty('--jump-list-adjust', now);
             }
         },
+        isShownOnHome(item) {
+            return !this.disabled.has(item.id) && !this.hidden.has(item.id) &&
+                   !(item.id==TOP_RADIO_ID && lmsOptions.combineAppsAndRadio) &&
+                   !(queryParams.party && HIDE_TOP_FOR_PARTY.has(item.id));
+        },
         dragStart(which, ev) {
             if (undefined==which || queryParams.party || (LMS_KIOSK_MODE && HIDE_FOR_KIOSK.has(ADD_TO_FAV_ACTION)) ||
                 (!this.$store.state.desktopLayout && this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE) ||
@@ -2304,8 +2310,12 @@ var lmsBrowse = Vue.component("lms-browse", {
             if (this.selection.size>0 && (!this.selection.has(which) || this.current.isFavFolder)) {
                 this.clearSelection();
             }
+            if (this.isTop && undefined==this.items[which].ihe) {
+                browseHomeDragStart(this, which, ev);
+            }
         },
         dragEnd() {
+            browseHomeDragEnd(this);
             setListElemClass(this.dragElem, 'dragging', false);
             this.dragElem = undefined;
             this.stopScrolling = true;
@@ -2316,6 +2326,9 @@ var lmsBrowse = Vue.component("lms-browse", {
             setTimeout(function () { bus.$emit('dragActive', false); }.bind(this), 250);
         },
         dragOver(index, ev) {
+            if (undefined!=this.homeDrag) {
+                return; // See browseHomeDragOver
+            }
             if (index!=this.dropIndex && undefined!=index) {
                 if (this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE) {
                     return;
@@ -2323,33 +2336,36 @@ var lmsBrowse = Vue.component("lms-browse", {
                 if ( ((this.canDrop && undefined!=window.mskBrowseDrag) || (undefined!=window.mskQueueDrag && this.current.section==SECTION_PLAYLISTS)) &&
                 (!this.current || !this.current.isFavFolder || !this.options.sortFavorites || this.items[index].isFavFolder)) {
                     this.dropIndex = index;
-                    // Drag over item at top/bottom of list to start scrolling
-                    this.stopScrolling = true;
-                    if (ev.clientY < (queryParams.topPad + 110)) {
-                        this.stopScrolling = false;
-                        this.scrollList(-5)
-                    }
-
-                    let distance = 28 + queryParams.botPad + this.queueEmpty ? 0 :
-                        (this.$store.state.desktopLayout
-                            ? 72
-                            : (52 +
-                                (this.$store.state.mobileBar==MBAR_NONE
-                                    ? 0
-                                    : this.$store.state.mobileBar==MBAR_THIN
-                                        ? 22
-                                        : this.$store.state.mobileBar==MBAR_THICK
-                                        ? 48
-                                            : 0)));
-                    if (ev.clientY > (window.innerHeight - distance)) {
-                        this.stopScrolling = false;
-                        this.scrollList(5)
-                    }
+                    this.scrollAtEdge(ev);
                 } else {
                     this.dropIndex = undefined;
                 }
             }
             ev.preventDefault(); // Otherwise drop is never called!
+        },
+        // Drag over item at top/bottom of list to start scrolling
+        scrollAtEdge(ev) {
+            this.stopScrolling = true;
+            if (ev.clientY < (queryParams.topPad + 110)) {
+                this.stopScrolling = false;
+                this.scrollList(-5)
+            }
+
+            let distance = 28 + queryParams.botPad + this.queueEmpty ? 0 :
+                (this.$store.state.desktopLayout
+                    ? 72
+                    : (52 +
+                        (this.$store.state.mobileBar==MBAR_NONE
+                            ? 0
+                            : this.$store.state.mobileBar==MBAR_THIN
+                                ? 22
+                                : this.$store.state.mobileBar==MBAR_THICK
+                                ? 48
+                                    : 0)));
+            if (ev.clientY > (window.innerHeight - distance)) {
+                this.stopScrolling = false;
+                this.scrollList(5)
+            }
         },
         scrollList(step) {
             var pos = this.scrollElement.scrollTop + step;
@@ -2364,6 +2380,9 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
         },
         drop(to, ev) {
+            if (undefined!=this.homeDrag) {
+                return; // See browseHomeDrop
+            }
             browseHandleDrop(this, to, ev);
         },
         setWide() {

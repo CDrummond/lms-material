@@ -3636,6 +3636,128 @@ function browseHandleDrop(view, to, ev) {
     view.dragIndex = undefined;
 }
 
+const HOME_DRAG_DURATION = 200; // ms
+const HOME_DRAG_EVENTS = {dragenter:browseHomeDragOver, dragover:browseHomeDragOver, drop:browseHomeDrop};
+
+// While an item of the home screen is dragged the others move out of the way, so that the screen always shows how it
+// would look after dropping. Until then this only moves what is on screen, and does not change the list itself.
+function browseHomeDragStart(view, index, ev) {
+    if (undefined!=view.homeDrag) { // Browsers don't always send 'dragend'
+        browseHomeDragStop(view);
+    }
+    let isGrid = view.grid.allowed && view.grid.use;
+    let shown = [];
+    for (let i=0, len=view.items.length; i<len; ++i) {
+        if (undefined==view.items[i].ihe && view.isShownOnHome(view.items[i])) {
+            shown.push(i);
+        }
+    }
+    let drag = {shown:shown, from:shown.indexOf(index), to:undefined, listeners:{}};
+    if (isGrid) {
+        let cell = ev.currentTarget.parentNode;
+        let neighbour = cell.nextElementSibling || cell.previousElementSibling;
+        drag.elem = ev.currentTarget;
+        drag.columns = cell.parentNode.classList.contains('grid-scroll') ? shown.length : view.grid.numColumns;
+        drag.width = neighbour ? Math.abs(neighbour.getBoundingClientRect().left - cell.getBoundingClientRect().left) : cell.offsetWidth;
+        drag.height = view.grid.ih;
+    } else {
+        drag.elem = ev.currentTarget.parentNode; // Listeners of a v-list-tile are on its child
+        drag.columns = 1;
+        drag.width = drag.elem.offsetWidth;
+        drag.height = drag.elem.offsetHeight;
+    }
+
+    // Use the document, as items move below the pointer, and to notice when the pointer leaves them
+    for (const [name, func] of Object.entries(HOME_DRAG_EVENTS)) {
+        drag.listeners[name] = e => func(view, e);
+        document.addEventListener(name, drag.listeners[name]);
+    }
+    view.homeDrag = drag;
+    // Delay, as otherwise the drag image would be dimmed as well
+    setTimeout(() => {
+        if (view.homeDrag==drag) {
+            view.homeDragStyles = browseHomeDragStyles(drag);
+        }
+    }, 0);
+}
+
+function browseHomeDragOver(view, ev) {
+    let drag = view.homeDrag;
+    let to = view.scrollElement.contains(ev.target) ? browseHomeDragPosition(drag, ev.clientX, ev.clientY) : undefined;
+    if (undefined!=to) {
+        ev.preventDefault(); // Otherwise drop is never called!
+    }
+    if (to!=drag.to) {
+        drag.to = to;
+        view.homeDragStyles = browseHomeDragStyles(drag);
+        view.scrollAtEdge(ev);
+    }
+}
+
+function browseHomeDrop(view, ev) {
+    let drag = view.homeDrag;
+    if (undefined!=drag.to) {
+        browseHomeDragStop(view);
+        view.homeDragStyles = {}; // Items are where they should be already, so no animation
+        browseHandleDrop(view, drag.shown[drag.to], ev);
+    }
+}
+
+function browseHomeDragEnd(view) {
+    let drag = view.homeDrag;
+    if (undefined==drag) { // Dropped
+        return;
+    }
+    // Cancelled, so move items back
+    browseHomeDragStop(view);
+    let styles = browseHomeDragStyles(Object.assign({}, drag, {from:undefined, to:undefined}));
+    view.homeDragStyles = styles;
+    setTimeout(() => {
+        if (view.homeDragStyles==styles) {
+            view.homeDragStyles = {};
+        }
+    }, HOME_DRAG_DURATION);
+}
+
+function browseHomeDragStop(view) {
+    for (const [name, listener] of Object.entries(view.homeDrag.listeners)) {
+        document.removeEventListener(name, listener);
+    }
+    view.homeDrag = undefined;
+}
+
+// Position within the shown items that x,y is at, or undefined if it is not at any
+function browseHomeDragPosition(drag, x, y) {
+    // Where the dragged item would be if it was not moved. This follows any scrolling.
+    let rect = drag.elem.getBoundingClientRect();
+    let moved = new DOMMatrix(getComputedStyle(drag.elem).transform);
+    let column = (drag.from % drag.columns) + Math.floor((x - (rect.left - moved.m41)) / drag.width);
+    let row = Math.floor(drag.from / drag.columns) + Math.floor((y - (rect.top - moved.m42)) / drag.height);
+    if (row<0 || row>Math.floor((drag.shown.length - 1) / drag.columns)) {
+        return undefined;
+    }
+    column = Math.max(0, Math.min(column, drag.columns - 1));
+    return Math.min((row * drag.columns) + column, drag.shown.length - 1);
+}
+
+function browseHomeDragStyles(drag) {
+    let styles = {};
+    let order = drag.shown.map((item, pos) => pos);
+    if (undefined!=drag.to) {
+        arrayMove(order, drag.from, drag.to);
+    }
+    order.forEach((from, to) => {
+        let x = ((to % drag.columns) - (from % drag.columns)) * drag.width;
+        let y = (Math.floor(to / drag.columns) - Math.floor(from / drag.columns)) * drag.height;
+        styles[drag.shown[from]] = {
+            transform: from==to ? 'none' : `translate(${x}px, ${y}px)`,
+            transition: `transform ${HOME_DRAG_DURATION}ms`,
+            opacity: from==drag.from ? 0.3 : undefined
+        };
+    });
+    return styles;
+}
+
 function browseSelectVLib(view) {
     lmsList("", ["libraries"]).then(({data}) => {
         if (data && data.result && data.result.folder_loop && data.result.folder_loop.length>0) {

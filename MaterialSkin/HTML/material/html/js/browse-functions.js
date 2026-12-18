@@ -3533,14 +3533,14 @@ function browseHandleDrop(view, to, ev, isInto) {
     view.stopScrolling = true;
     ev.preventDefault();
     bus.$emit('dragActive', false);
-    if (view.dragIndex!=undefined && to!=view.dragIndex) {
+    if (view.dragIndex!=undefined && to!=view.dragIndex && !view.selection.has(to)) {
         var item = view.items[view.dragIndex];
         let section = item.ihe ? item.section : view.current ? view.current.section : undefined;
         if (view.isTop || (undefined!=section && (section==SECTION_FAVORITES || (section==SECTION_PLAYLISTS && item.stdItem==STD_ITEM_PLAYLIST_TRACK)))) {
             var sel = Array.from(view.selection);
             view.clearSelection();
             if (sel.length>0) {
-                if (section!=SECTION_FAVORITES && sel.indexOf(to)<0) {
+                if (section!=SECTION_FAVORITES) {
                     bus.$emit('movePlaylistItems', view.current.id, sel.sort(function(a, b) { return a<b ? -1 : 1; }), to);
                     if (lmsOptions.playlistImages && view.history.length>0) {
                         view.history[view.history.length-1].needsRefresh = true;

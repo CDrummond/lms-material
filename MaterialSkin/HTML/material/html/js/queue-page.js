@@ -1887,12 +1887,10 @@ var lmsQueue = Vue.component("lms-queue", {
                 } else {
                     this.endDragPreview(true);
                 }
-                if (to!=this.dragIndex) {
+                if (isMoved) {
                     if (this.selection.size>0) {
-                        if (isMoved) {
-                            var selection = Array.from(this.selection);
-                            bus.$emit('moveQueueItems', selection.sort(function(a, b) { return a<b ? -1 : 1; }), to);
-                        }
+                        var selection = Array.from(this.selection);
+                        bus.$emit('moveQueueItems', selection.sort(function(a, b) { return a<b ? -1 : 1; }), to);
                     } else {
                         bus.$emit('playerCommand', ["playlist", "move", this.dragIndex, to]);
                     }

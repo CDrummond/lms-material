@@ -17,7 +17,7 @@ function load(file, name) {
 }
 
 const context = vm.createContext({});
-vm.runInContext([load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview')].join('\n'), context);
+vm.runInContext([load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview'), load('queue-page.js', 'queueGhostPosition'), load('queue-page.js', 'queueGhostPreview')].join('\n'), context);
 
 // Order in which the items are shown
 function shown(sizes, dragged, to) {
@@ -58,4 +58,19 @@ test('items are shown in the order they will have', () => {
 test('nothing moves while the pointer is elsewhere, or at a dragged item', () => {
     assert.equal(context.queueDragPreview([40, 40, 40], [1], undefined).offsets.length, 0);
     assert.equal(context.queueDragPreview([40, 40, 40], [0, 2], 2).offsets.length, 0);
+});
+
+test('dragged in items go before the item whose upper half is under the pointer', () => {
+    const sizes = [70, 40, 40];
+    assert.deepEqual([-5, 34, 35, 89, 90, 129, 130, 500].map(y => context.queueGhostPosition(sizes, y)), [0, 0, 1, 1, 2, 2, 3, 3]);
+});
+
+test('items from there on make room for the dragged in ones', () => {
+    const ghosts = [{}, {}];
+    const preview = context.queueGhostPreview([70, 40, 40], ghosts, 48, 1);
+    assert.equal(preview.ghostTop, 70);
+    assert.deepEqual([0, 1, 2].map(i => preview.offsets[i] || 0), [0, 96, 96]);
+    assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, 3).ghostTop, 150);
+    assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, 3).offsets.length, 0);
+    assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, undefined).ghosts, undefined);
 });

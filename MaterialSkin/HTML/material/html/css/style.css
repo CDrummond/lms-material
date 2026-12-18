@@ -858,6 +858,7 @@ div.v-subheader {
 
 .indent-left .vue-recycle-scroller__item-view a,
 .indent-left .lms-list-item a,
+.indent-left .browse-text .v-list__tile,
 .indent-both .browse-html,
 .indent-right .browse-html {
  padding-left:calc(64px - var(--jump-list-adjust)) !important;
@@ -865,6 +866,7 @@ div.v-subheader {
 
 .indent-left.detailed-img-track-list .vue-recycle-scroller__item-view a,
 .indent-left.detailed-img-track-list .lms-list-item a,
+.indent-left.detailed-img-track-list .browse-text .v-list__tile,
 .indent-both.detailed-img-track-list .browse-html,
 .indent-right.detailed-img-track-list .browse-html {
  padding-left:calc(10px - var(--jump-list-adjust)) !important;
@@ -885,12 +887,14 @@ div.v-subheader {
 
 .indent-right .vue-recycle-scroller__item-view a,
 .indent-right .lms-list-item a,
+.indent-right .browse-text .v-list__tile,
 .indent-right .browse-html {
  padding-right:64px !important;
 }
 
 .indent-both.detailed-img-track-list .vue-recycle-scroller__item-view a,
 .indent-both.detailed-img-track-list .lms-list-item a,
+.indent-both.detailed-img-track-list .browse-text .v-list__tile,
 .indent-both.detailed-img-track-list .browse-html {
  padding-left:calc(107px - var(--jump-list-adjust)) !important;
  padding-right:161px !important;
@@ -898,11 +902,13 @@ div.v-subheader {
 
 .indent-both .vue-recycle-scroller__item-view a,
 .indent-both .lms-list-item a,
+.indent-both .browse-text .v-list__tile,
 .indent-both .browse-html {
  padding-left:calc(161px - var(--jump-list-adjust)) !important;
  padding-right:161px !important;
 }
 
+.lms-list .browse-text .v-list__tile a,
 .browse-html a,
 .detailed-sub .browse-html a,
 .indent-both .browse-html a {
@@ -4525,6 +4531,9 @@ div.v-subheader {
  height:var(--sub-toolbar-height);
  padding-left:1px;
  padding-right:1px;
+}
+.indent-left .browse-tracklist-commands {
+ padding-left:57px;
 }
 /*.browse-tracklist-commands .context-button:first-of-type {
  background-color:var(--std-background-color);

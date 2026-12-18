@@ -361,7 +361,7 @@ var lmsQueue = Vue.component("lms-queue", {
   template: `
 <div :class="[showQueue ? nowPlayingExpanded || maiShown ? 'pq-unpinned-np'+nowPlayingWide : (!pinQueue ? 'pq-unpinned' : '') : '']" id="queue-view">
 <lms-resizer v-if="!pinQueue && windowWide>0" varname="pq-unpinned-width"></lms-resizer>
- <div class="subtoolbar noselect" v-bind:class="{'list-details':pinQueue, 'drop-target':dragRemove}" v-if="!desktopLayout || showQueue" @drop="dropRemove($event)">
+ <div class="subtoolbar noselect" v-bind:class="{'list-details':pinQueue, 'drop-target frosted':dragRemove}" v-if="!desktopLayout || showQueue" @drop="dropRemove($event)">
   <div v-if="canDropRemove" class="ellipsis subtoolbar-title subtoolbar-title-single pq-drop-remove">{{trans.dropRemove}}</div>
   <v-layout v-if="selection.size>0">
    <v-layout row wrap>

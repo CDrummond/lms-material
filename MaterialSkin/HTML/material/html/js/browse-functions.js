@@ -94,6 +94,12 @@ function browseHandleKey(view, event) {
 
 function browseAddHistory(view) {
     addBrowserHistoryItem();
+    view.history.push(browseSnapshot(view));
+    view.prevPage = undefined;
+}
+
+// All that is needed to show the current list again
+function browseSnapshot(view) {
     var prev = {};
     prev.items = view.items;
     prev.listSize = view.listSize;
@@ -125,8 +131,7 @@ function browseAddHistory(view) {
     prev.searchActive = view.searchActive;
     prev.canDrop = view.canDrop;
     prev.itemCustomActions = view.itemCustomActions;
-    view.prevPage = undefined;
-    view.history.push(prev);
+    return prev;
 }
 
 function browseActions(view, item, args, count, showWorks, addRoleAndServices, isVariousArtists) {
@@ -365,6 +370,7 @@ function browseHandleListResponse(view, item, command, resp, prevPage, appendIte
             browseGoBack(view, );
             return;
         }
+        forgetForwardLists(window.mskHistoryPos+1);
         // Only add history if view is not a search response replacing a search response...
         if ((SEARCH_ID!=item.id && ADV_SEARCH_ID!=item.id) || undefined==view.current || (SEARCH_ID!=view.current.id && ADV_SEARCH_ID!=view.current.id)) {
             let addToHistory = true;
@@ -2378,6 +2384,11 @@ function browseGoBack(view, refresh) {
     } else if (view.searchActive) {
         view.searchActive = 0;
     }
+    if (undefined!=window.mskBackFrom) {
+        let list = browseSnapshot(view);
+        list.searchActive = searchWasActive;
+        forwardLists[window.mskBackFrom] = {history:view.history.slice(), list:list};
+    }
     if (view.prevPage) {
         var nextPage = ""+view.prevPage;
         if (view.$store.state.desktopLayout) {
@@ -2399,8 +2410,44 @@ function browseGoBack(view, refresh) {
         return;
     }
     view.next = next;
+    let prev = view.history.pop();
+    browseRestore(view, prev, searchWasActive);
+    if (refresh || prev.needsRefresh) {
+        view.refreshList();
+    } else {
+        browseRestoreScroll(view, prev);
+    }
+}
+
+// Upon the browser's forward button
+function browseGoForward(view, pos) {
+    let forward = forwardLists[pos];
+    delete forwardLists[pos];
+    let history = forward.history.slice();
+    let parent = history[history.length-1];
+    if (view.history.length==history.length-1 && view.current==parent.current) {
+        // The list that we leave might have changed since
+        parent = browseSnapshot(view);
+        parent.needsRefresh = undefined!=view.fetchingItem;
+        history = view.history.concat(parent);
+    }
+    if (undefined!=view.fetchingItem) {
+        view.nextReqId();
+        view.fetchingItem = undefined;
+    }
+    if (view.$store.state.desktopLayout) {
+        bus.$emit('npclose');
+    } else {
+        view.$store.commit('setPage', 'browse');
+    }
+    view.history = history;
+    view.isTop = false;
+    browseRestore(view, forward.list, false);
+    browseRestoreScroll(view, forward.list);
+}
+
+function browseRestore(view, prev, searchWasActive) {
     view.selection = new Set();
-    var prev = view.history.pop();
     view.items = prev.items;
     view.listSize = prev.listSize;
     view.allTracksItem = prev.allTracksItem;
@@ -2440,17 +2487,15 @@ function browseGoBack(view, refresh) {
     if (!view.$store.state.gridPerView && gridWasActive!=gridWillBeActive) {
         view.setLayoutAction();
     }
+}
 
-    if (refresh || prev.needsRefresh) {
-        view.refreshList();
-    } else {
-        view.$nextTick(function () {
-            view.setBgndCover();
-            view.filterJumplist();
-            view.layoutGrid(true);
-            setScrollTop(view, prev.pos>0 ? prev.pos : 0);
-        });
-    }
+function browseRestoreScroll(view, prev) {
+    view.$nextTick(function () {
+        view.setBgndCover();
+        view.filterJumplist();
+        view.layoutGrid(true);
+        setScrollTop(view, prev.pos>0 ? prev.pos : 0);
+    });
 }
 
 // Same place as in the menu of a library album: the first entry after those to play

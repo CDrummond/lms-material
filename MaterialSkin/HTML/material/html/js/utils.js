@@ -1374,7 +1374,40 @@ function roleIntValue(val) {
 
 function addBrowserHistoryItem() {
     if (!queryParams.dontTrapBack && window.mskHistoryLen<200) {
-        window.history.pushState({ }, '' );
+        window.mskHistoryPos++;
+        forgetForwardLists(window.mskHistoryPos);
+        window.history.pushState({pos:window.mskHistoryPos}, '' );
+    }
+}
+
+function historyStatePos(state) {
+    return state && state.pos ? state.pos : 0;
+}
+
+// Lists that were left with the browser's back button, by their position in its history. These are for its forward button.
+var forwardLists = {};
+
+// A new item replaces all that could be gone forward to.
+function forgetForwardLists(pos) {
+    Object.keys(forwardLists).filter(p => p>=pos).forEach(p => { delete forwardLists[p]; });
+}
+
+// Favorites are identified by their position. Don't restore a list if it or a parent might now refer to another favorite.
+function forgetForwardFavorites() {
+    const isFavorite = list => list.current && SECTION_FAVORITES==list.current.section;
+    for (let pos of Object.keys(forwardLists)) {
+        let forward = forwardLists[pos];
+        if (isFavorite(forward.list) || forward.history.some(isFavorite)) {
+            delete forwardLists[pos];
+        }
+    }
+}
+
+// Not each item in the browser's history has a list, e.g. menus add one, too. So don't stop at these when going forward.
+function skipToForwardList(pos) {
+    let next = Object.keys(forwardLists).map(Number).filter(p => p>pos);
+    if (next.length>0) {
+        window.history.go(Math.min(...next)-pos);
     }
 }
 

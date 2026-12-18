@@ -508,7 +508,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             this.largeView = false;
         }.bind(this));
         bus.$on('expandNowPlaying', function(val) {
-            addBrowserHistoryItem();
+            if (undefined==window.mskBackFrom) { // Else its item is still there
+                addBrowserHistoryItem();
+            }
             if (window.innerHeight>=LMS_MIN_NP_LARGE_INFO_HEIGHT) {
                 if (val) {
                     this.info.show = false;
@@ -664,7 +666,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             if (!LMS_P_MAI) {
                 return;
             }
-            addBrowserHistoryItem();
+            if (undefined==window.mskBackFrom) { // Else its item is still there
+                addBrowserHistoryItem();
+            }
             if ((window.innerHeight>=LMS_MIN_NP_LARGE_INFO_HEIGHT && this.playerStatus.playlist.count>0) || this.info.show) {
                 if (!this.$store.state.desktopLayout && !this.info.show && MBAR_REP_NAV==this.$store.state.mobileBar) {
                     // Store current page so that can revert

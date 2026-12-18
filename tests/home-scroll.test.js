@@ -22,7 +22,7 @@ function load(levels) {
     const scrolled = [];
     const view = { $store: { state: { detailedHomeItems: [] } }, history: Array.from({ length: levels }, (_, i) => ({ pos: 370 + i })), scrollElement: {}, grid: {}, top: [],
                    $nextTick: f => f.call(view), getHomeExtra() {}, setBgndCover() {}, filterJumplist() {}, layoutGrid() {} };
-    const context = vm.createContext({ view, setTimeout: f => f(), clearTimeout() {}, setScrollTop: (view, pos) => scrolled.push(pos), IS_MOBILE: true,
+    const context = vm.createContext({ view, window: {}, setTimeout: f => f(), clearTimeout() {}, setScrollTop: (view, pos) => scrolled.push(pos), IS_MOBILE: true,
         GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4 });
     const functions = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     vm.runInContext(['browseFetchHome', 'browseGoHome', 'browseGoBack'].map(name => functions.match(new RegExp('^function ' + name + '\\([\\s\\S]*?\\n\\}$', 'm'))[0]).join('\n'), context);

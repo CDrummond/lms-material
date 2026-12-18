@@ -320,7 +320,7 @@ function load(depth = 0) {
 
     const read = file => fs.readFileSync(path.join(js, file), 'utf8').replace(/\r\n/g, '\n');
     const functions = read('browse-functions.js'), card = read('nowplaying-card.js');
-    const code = ['browseAddHistory', 'browseClick', 'browseGoHome', 'browseGoBack']
+    const code = ['browseAddHistory', 'browseClick', 'browseGoHome', 'browseGoBack', 'browseSnapshot', 'browseRestore', 'browseRestoreScroll']
         .map(name => functions.match(new RegExp('^function ' + name + '\\([\\s\\S]*?\\n\\}$', 'm'))[0]);
     const checkDepth = read('browse-page.js').match(/^        (checkDepth\(\) \{[\s\S]*?\n        \}),$/m)[1];
     vm.runInContext([card.match(/^const NP_CARD_(FRAME|PAGE_SPEED) .*$/mg).join('\n'), card.match(/^function npCardPath[\s\S]*?^}/m)[0],

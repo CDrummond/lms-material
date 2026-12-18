@@ -1629,6 +1629,9 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
         },
         refreshList(restorePosition) {
+            if (this.isTop || (this.current && SECTION_FAVORITES==this.current.section)) {
+                forgetForwardFavorites();
+            }
             if (this.isTop) {
                 if (this.$store.state.detailedHomeItems.length>0) {
                     this.getHomeExtra();
@@ -1641,12 +1644,16 @@ var lmsBrowse = Vue.component("lms-browse", {
             var pos = undefined==restorePosition || restorePosition ? this.scrollElement.scrollTop : 0;
             var stdItem = this.current ? (this.current.stdItem ? this.current.stdItem : this.current.altStdItem) : undefined;
             var count = stdItem==STD_ITEM_PLAYLIST ? this.items.length : LMS_BATCH_SIZE;
+            var current = this.current;
             this.fetchingItem = this.current.id;
             // Slow to load large playlists, so limit refresh length for these...
             if (stdItem==STD_ITEM_PLAYLIST && count>LMS_MAX_PLAYLIST_EDIT_SIZE) {
                 return;
             }
             lmsList(this.playerId(), this.command.command, this.command.params, 0, count, this.current.cancache).then(({data}) => {
+                if (this.current!=current) {
+                    return; // Another list is shown by now
+                }
                 var resp = parseBrowseResp(data, this.current, this.options, this.current.cancache && browseCanUseCache(this) ? cacheKey(this.command.command, this.command.params, 0, LMS_BATCH_SIZE) : undefined);
                 this.items=resp.items;
                 this.listSize=resp.listSize;
@@ -2607,6 +2614,18 @@ var lmsBrowse = Vue.component("lms-browse", {
         bus.$on('browse', function(cmd, params, title, page, clearHistory, subtitle) {
             browseGoToItem(this, cmd, params, title, page, clearHistory, subtitle);
         }.bind(this));
+        bus.$on('browserForward', function(pos) {
+            let state = this.$store.state;
+            // On mobile Info stays open on the Now Playing page while browsing a list from there.
+            if (undefined!=state.activeDialog && (state.desktopLayout || 'info-dialog'!=state.activeDialog)) {
+                return;
+            }
+            if (undefined!=forwardLists[pos]) {
+                browseGoForward(this, pos);
+            } else {
+                skipToForwardList(pos);
+            }
+        }.bind(this));
 
         bus.$on('browse-online', function(track, act, name, page, libId) {
             browseOnlineTrack(this, track, act, name, page, libId);
@@ -2614,7 +2633,7 @@ var lmsBrowse = Vue.component("lms-browse", {
 
         bus.$on('refreshList', function(section) {
             if (undefined==section || section==SECTION_PODCASTS || (this.current && this.current.section==section) ||
-                (section==SECTION_FAVORITES && this.isTop && this.$store.state.detailedHomeItems.length>0)) {
+                (section==SECTION_FAVORITES && this.isTop)) {
                 this.refreshList();
             }
         }.bind(this));

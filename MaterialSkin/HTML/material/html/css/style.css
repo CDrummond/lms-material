@@ -2777,10 +2777,7 @@ div.v-rating i.primary--text, div.v-rating i.accent--text {
 .home-row-dragged, .player-row-dragged {
  opacity:0.3;
 }
-.home-row-handle {
- cursor:move;
- opacity:var(--sub-opacity);
-}
+
 .settings-list-thin-item .v-avatar {
  width:24px!important;
  height:24px!important;

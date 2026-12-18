@@ -29,7 +29,6 @@ Vue.component('lms-home-rows-dialog', {
       </v-list-tile-content>
      </template>
     </v-checkbox>
-    <v-list-tile-action><v-icon class="home-row-handle">drag_handle</v-icon></v-list-tile-action>
    </v-list-tile>
    <v-subheader v-if="available.length>0" key="available">{{i18n("Available")}}</v-subheader>
    <v-list-tile v-for="(item, index) in available" :key="item.id" v-if="!item.hidden" class="settings-list-thin-item">

@@ -2175,7 +2175,6 @@ sub _handleHomeExtraCmd {
         $count = $request->getParam('_p3'); # _quantity (count)
     }
     my $libId = $request->getParam('library_id');
-    my $userId = $request->getParam('user_id');
     
     $index = 0 unless $index;
     $count = NUM_HOME_ITEMS unless $count;
@@ -2227,9 +2226,6 @@ sub _handleHomeExtraCmd {
             if ($libId) {
                 push(@cmd, "library_id:${libId}");
             }
-            if ($userId) {
-                push(@cmd, "user_id:${userId}");
-            }
             my $req = Slim::Control::Request::executeRequest(undef, \@cmd);
             my $cnt = 0;
             foreach my $item ( @{ $req->getResult('albums_loop') || [] } ) {
@@ -2256,9 +2252,6 @@ sub _handleHomeExtraCmd {
             if ($libId) {
                 push(@cmd, "library_id:${libId}");
             }
-            if ($userId) {
-                push(@cmd, "user_id:${userId}");
-            }
             my $req = Slim::Control::Request::executeRequest(undef, \@cmd);
             my $cnt = 0;
             foreach my $item ( @{ $req->getResult('artists_loop') || [] } ) {
@@ -2273,9 +2266,6 @@ sub _handleHomeExtraCmd {
     }
     if ($request->getParam('radios')) {
         my @cmd = ("material-skin-query", "radios", $index, $count+1);
-        if ($userId) {
-            push(@cmd, "user_id:${userId}");
-        }
         my $req = Slim::Control::Request::executeRequest(undef, \@cmd);
         my $cnt = 0;
         foreach my $item ( @{ $req->getResult('radios_loop') || [] } ) {
@@ -2288,17 +2278,11 @@ sub _handleHomeExtraCmd {
     }
     if ($request->getParam('favorites')) {
         my @cmd = ("favorites", "items", $index, $count, "menu:favorites", "menu:1");
-        if ($userId) {
-            push(@cmd, "user_id:${userId}");
-        }
         my $req = Slim::Control::Request::executeRequest(undef, \@cmd);
         $request->addResult("material_home_favorites_obj", $req->getResults());
     }
     if ($request->getParam('playlists')) {
         my @cmd = ("material-skin-query", "playlists", $index, $count+1, "tags:suxE", "menu:1");
-        if ($userId) {
-            push(@cmd, "user_id:${userId}");
-        }
         my $req = Slim::Control::Request::executeRequest(undef, \@cmd);
         my $cnt = 0;
         foreach my $item ( @{ $req->getResult('playlists_loop') || [] } ) {
@@ -2323,7 +2307,6 @@ sub _handleHomeExtraCmd {
                     index    => $index,
                     quantity => $extra->{count} && $extra->{count} > $count ? $extra->{count} : $count,
                 };
-                $args->{user_id} = $userId if $userId;
                 my $features = $request->getParam('features');
                 $args->{features} = $features if $features;
 
@@ -2402,7 +2385,6 @@ sub _cliCommandQuery {
     # List of favourites, but streams only - no artists, albums, folders, etc.
     if ($cmd eq 'radios') {
         my $feed = Slim::Plugin::Favorites::OpmlFavorites->new($request->client)->xmlbrowser(0);
-        # TODO: user_id
         _traverseFavoritesTree($request, $feed, 0);
         $request->setStatusDone();
         return;
@@ -2416,7 +2398,6 @@ sub _cliCommandQuery {
     #
     if ($cmd eq 'playlists') {
         my $folder = $request->getParam('folder_id');
-        my $userId = $request->getParam('user_id');
         my $search = $request->getParam('search');
         my $tags = $request->getParam('tags');
         my $index  = $request->getParam('_index');
@@ -2427,9 +2408,6 @@ sub _cliCommandQuery {
         }
         if ($search) {
             push(@plcmd, "search:${search}")
-        }
-        if ($userId) {
-            push(@plcmd, "user_id:${userId}");
         }
 
         my @keys = ("id", "playlist", "textkey", "extid", "url");

@@ -52,12 +52,6 @@ Vue.component('lms-navdrawer', {
      <v-list-tile-avatar><v-icon>{{continuePlayback ? 'check_box' : 'check_box_outline_blank'}}</v-icon></v-list-tile-avatar>
      <v-list-tile-content><v-list-tile-title>{{trans.transfer}}</v-list-tile-title></v-list-tile-content>
     </v-list-tile>
-    <v-divider v-if="LMS_P_USERS || showCustomSystemActions"></v-divider>
-    <v-list-tile role="menuitem" @click="switchUser" v-if="LMS_P_USERS">
-     <v-list-tile-avatar><img class="svg-img" :src="'user-switch' | svgIcon(darkUi)"></img>
-     </v-list-tile-avatar>
-     <v-list-tile-content><v-list-tile-title>{{i18n('Switch user')}}</v-list-tile-title></v-list-tile-content>
-    </v-list-tile>
     <template v-if="showCustomSystemActions" v-for="(action, index) in customSystemActions">
      <v-list-tile role="menuitem" @click="doCustomAction(action)" v-if="undefined==action.players || action.players.indexOf(player.id)>=0">
       <v-list-tile-avatar><v-icon v-if="action.icon">{{action.icon}}</v-icon><img v-else-if="action.svg" class="svg-img" :src="action.svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
@@ -68,15 +62,7 @@ Vue.component('lms-navdrawer', {
   </v-menu>
   <v-list-tile @click.prevent="close">
    <v-list-tile-avatar v-if="(undefined==queryParams.dragleft || queryParams.dragleft<=48) && ('l'!=queryParams.tbarBtnsPos)" :title="i18n('Close')"><v-btn icon flat @click="show=false"><v-icon v-bind:class="{'apple-back':IS_APPLE}">{{BACK_ARROW}}<v-icon></v-btn></v-list-tile-avatar>
-   <div v-if="LMS_P_USERS" class="nd-user">
-    <div class="nd-avatar">
-     <img v-if="undefined!=userAvatar.img" class="user-img" :src="userAvatar.img"></img>
-     <img v-else-if="undefined!=userAvatar.svg" class="svg-img" :src="userAvatar.svg | svgIcon(darkUi)"></img>
-     <v-icon v-else>{{userAvatar.icon}}</v-icon>
-    </div>
-    <div class="ellipsis">{{userName}}</div>
-   </div>
-   <div v-else class="lyrion-logo" v-longpress:nomove="clickLogo"><img :src="'lyrion-logo' | svgIcon(darkUi)"></img></div>
+   <div class="lyrion-logo" v-longpress:nomove="clickLogo"><img :src="'lyrion-logo' | svgIcon(darkUi)"></img></div>
    <v-list-tile-action>
     <v-btn icon @click="menuAction(TB_INFO.id)" style="position:absolute;right:16px" :title="updatesAvailable ? trans.updatesAvailable : restartRequired ? trans.restartRequired : TB_INFO.title">
      <img v-if="updatesAvailable" class="svg-img" :src="'update' | infoIcon(darkUi, true)"></img>
@@ -219,7 +205,6 @@ Vue.component('lms-navdrawer', {
                    shortcuts:undefined, generalUser: undefined, unknownUser:undefined, transfer:undefined, transferShort:undefined },
             menuItems: [],
             shortcuts: [],
-            users: [],
             customSystemActions:undefined,
             customSettingsActions:undefined,
             customPlayerActions:undefined,
@@ -646,22 +631,6 @@ Vue.component('lms-navdrawer', {
             this.show=false;
             storeClickOrTouchPos(event, this.menu);
             bus.$emit('dlg.open', 'playerlist');
-        },
-        switchUser() {
-            lmsCommand("", ["users", "list"]).then(({data}) => {
-                if (data && data.result && data.result.users_loop) {
-                    let users = [{id:-1, title:this.trans.generalUser, svg:'lyrion-icon'}];
-                    for (let i=0, list=data.result.users_loop, len=list.length; i<len; ++i) {
-                        users.push({id:parseInt(list[i].id), title:list[i].name, icon:'person', img:list[i].avatar});
-                    }
-                    choose(i18n("Select user profile"), users).then(choice => {
-                        if (undefined!=choice && choice.id!=this.$store.state.user.id) {
-                            this.$store.commit('setUser', {id:choice.id, name:choice.title});
-                        }
-                    });
-                }
-            }).catch(err => {
-            });
         }
     },
     computed: {
@@ -705,7 +674,7 @@ Vue.component('lms-navdrawer', {
             return this.enabledPlayers ? this.enabledPlayers.length : 0
         },
         enableMenuButton() {
-            return this.numPlayers>1 || LMS_P_USERS || this.showCustomSystemActions
+            return this.numPlayers>1 || this.showCustomSystemActions
         },
         noPlayer () {
             return !this.$store.state.players || this.$store.state.players.length<1
@@ -757,16 +726,6 @@ Vue.component('lms-navdrawer', {
         },
         homeButton() {
             return this.$store.state.homeButton
-        },
-        userName() {
-            return this.$store.state.user.id==-1 ? this.trans.generalUser : undefined==this.$store.state.user.name ? this.trans.unknownUser : this.$store.state.user.name
-        },
-        userAvatar() {
-            return this.$store.state.user.id==-1
-                       ? {svg:'lyrion-icon'}
-                       : this.$store.state.user.avatar
-                          ? {img:this.$store.state.user.avatar}
-                          : {icon:'person'}
         }
     },
     filters: {
@@ -796,19 +755,6 @@ Vue.component('lms-navdrawer', {
         },
         'showMenu': function(val) {
             this.$store.commit('menuVisible', {name:'navdrawer-title', shown:val});
-            if (val) {
-                lmsCommand("", ["users", "list"]).then(({data}) => {
-                    this.users = [];
-                    if (data && data.result && data.result.users_loop && data.result.users_loop.length>0) {
-                        for (let i=0, list=data.result.users_loop, len=list.length; i<len; ++i) {
-                            this.users.push({id:parseInt(list[i].id), name:list[i].name, avatar:list[i].avatar, icon:'person'});
-                        }
-                        this.users.sort(nameSort);
-                        this.users.unshift({id:-1, name:this.trans.generalUser, svg:'lyrion-icon'});
-                    }
-                }).catch(err => {
-                });
-            }
         }
     },
     beforeDestroy() {

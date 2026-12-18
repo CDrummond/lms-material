@@ -718,17 +718,6 @@ const store = new Vuex.Store({
                 });
             }
 
-            if (LMS_P_USERS && !queryParams.party && lmsOptions.userId!=-1) {
-                lmsCommand("", ["users", "details", "id:"+lmsOptions.userId]).then(({data}) => {
-                    if (data && data.result && parseInt(data.result.id)==lmsOptions.userId) {
-                        state.user.id = lmsOptions.userId;
-                        state.user.name = data.result.name;
-                        state.user.avatar = data.result.avatar;
-                    }
-                }).catch(err => {
-                });
-            }
-
             setDesktopWideCoverPad(state.nowPlayingFull);
             // Read defaults, stored on server
             lmsCommand("", ["pref", LMS_MATERIAL_UI_DEFAULT_PREF, "?"]).then(({data}) => {
@@ -986,14 +975,6 @@ const store = new Vuex.Store({
         setHome3rdPartyExtraLists(state, val) {
             lmsOptions.home3rdPartyExtraLists = val;
             state.detailedHomeItems = checkHomeItems(state.detailedHomeItems);
-            bus.$emit('refresh-home');
-        },
-        setUser(state, user) {
-            state.user.id = user.id;
-            state.user.name = user.name;
-            state.user.avatar = user.avatar;
-            lmsOptions.userId = user.id;
-            setLocalStorageVal('userId', user.id);
             bus.$emit('refresh-home');
         }
     }

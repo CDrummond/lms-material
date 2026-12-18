@@ -180,10 +180,6 @@ function lmsCommand(playerid, command, commandId, timeout) {
     const URL = "/jsonrpc.js";
     var data = { id: undefined==commandId ? 0 : commandId, method: "slim.request", params: [playerid, command]};
 
-    if (bus && bus.$store && bus.$store.state && bus.$store.state.user && bus.$store.state.user.id!=-1) {
-        data.params[1].push("user_id:"+bus.$store.state.user.id);
-    }
-
     if (isPluginList(command)) {
         // By default LMS only marks tracks with touchToPlay (see canPlayListFromItem) if the player is not playing.
         data.params[1].push("defeatDestructiveTouchToPlay:0");

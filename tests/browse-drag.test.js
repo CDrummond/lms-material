@@ -17,7 +17,7 @@ function load(file, name) {
 }
 
 const context = vm.createContext({ BROWSE_DRAG_DURATION: 200, BROWSE_FOLDER_EDGE: 0.25 });
-vm.runInContext([load('utils.js', 'arrayMove'), load('utils.js', 'originalId'), ...['browseParentMoves', 'browseDragOrigin', 'browseDragPosition', 'browseDragTarget', 'browseDragStyles']
+vm.runInContext([load('utils.js', 'orderAfterDrop'), load('utils.js', 'originalId'), ...['browseParentMoves', 'browseDragOrigin', 'browseDragPosition', 'browseDragTarget', 'browseDragStyles']
     .map(name => load('browse-functions.js', name))].join('\n'), context);
 const transforms = drag => Object.fromEntries(
     Object.entries(context.browseDragStyles(drag)).map(([index, style]) => [index, style.transform]));
@@ -25,7 +25,7 @@ const transforms = drag => Object.fromEntries(
 function makeDrag(columns, from, more = {}) {
     return {
         shown: [10, 11, 13, 14, 15, 17, 18], // 12 and 16 are hidden
-        from, columns, width: 100, height: 50, left: 4, top: 8,
+        from, dragged: [from], columns, width: 100, height: 50, left: 4, top: 8,
         folders: new Set(), sorted: false, ...more,
     };
 }
@@ -98,6 +98,29 @@ test('items between the old and the new position move by one, also to another li
         17: 'none',
         18: 'none',
     });
+});
+
+test('several tracks move together, and leave their places', () => {
+    const drag = makeDrag(1, 1, { dragged: [0, 1, 5], to: 3 });
+    assert.deepEqual(transforms(drag), {
+        10: 'translate(0px, 100px)',
+        11: 'translate(0px, 100px)',
+        13: 'translate(0px, -100px)',
+        14: 'translate(0px, -100px)',
+        15: 'translate(0px, 50px)',
+        17: 'translate(0px, -50px)',
+        18: 'none',
+    });
+});
+
+test('tracks from the queue can be dropped anywhere in a playlist', () => {
+    const drag = makeDrag(1, undefined, { dragged: [], ghosts: [{}, {}] });
+    assert.equal(position(drag, 10, -5)[0], 0);
+    assert.equal(position(drag, 10, 60)[0], 1);
+    assert.equal(position(drag, 10, 1000)[0], 7);
+    assert.ok(Object.values(transforms(drag)).every(t => t == 'none'));
+    drag.to = 5;
+    assert.deepEqual(Object.values(transforms(drag)), ['none', 'none', 'none', 'none', 'none', 'translate(0px, 100px)', 'translate(0px, 100px)']);
 });
 
 test('nothing is moved while the pointer is elsewhere', () => {

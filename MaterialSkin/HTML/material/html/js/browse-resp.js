@@ -2305,6 +2305,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                 resp.items.push({
                               id: uniqueId("track_id:"+i.id, resp.items.length),
                               playlist_track_id: "track_id:"+i.id,
+                              trackUrl: i.url, // 'url' is for radios
                               title: addSubtitle(title, i),
                               subtitle: undefined!=rs ? undefined==subtitle ? rs : subtitle+SEPARATOR+rs : subtitle,
                               subtitleContext: subtitleContext,

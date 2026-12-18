@@ -675,7 +675,7 @@ var lmsQueue = Vue.component("lms-queue", {
             if (playerStatus.playlist.timestamp!=this.timestamp || (playerStatus.playlist.timestamp>0 && this.items.length<1) ||
                 (playerStatus.playlist.timestamp<=0 && this.items.length>0) || this.listSize!=playerStatus.playlist.count) {
                 // Items moved or added before the current track change its index, but the queue should stay where it is
-                let current = this.currentIndex>=0 && this.currentIndex<this.items.length ? this.items[this.currentIndex] : undefined;
+                let current = this.items[this.currentIndex];
                 let sameTrack = undefined!=current && undefined!=playerStatus.current && current.url==playerStatus.current.url;
                 if (playerStatus.playlist.current!=this.currentIndex && !sameTrack) {
                     this.autoScrollRequired = true;
@@ -1659,10 +1659,8 @@ var lmsQueue = Vue.component("lms-queue", {
             }
             // Dragging does not click, so neither closes the menu nor stops a click from opening it
             this.menu.show = false;
-            if (this.clickTimer) {
-                clearTimeout(this.clickTimer);
-                this.clickTimer = undefined;
-            }
+            clearTimeout(this.clickTimer);
+            this.clickTimer = undefined;
             bus.$emit('dragActive', true);
             window.mskDragActive = true;
             ev.dataTransfer.dropEffect = 'move';
@@ -1672,8 +1670,6 @@ var lmsQueue = Vue.component("lms-queue", {
             ev.dataTransfer.setDragImage(this.dragElem, 0, 0);
             this.dragIndex = which;
             this.dragTo = undefined;
-            this.dragRemove = false;
-            this.dragAtTop = false;
             this.stopScrolling = false;
             if (this.selection.size>0 && !this.selection.has(which)) {
                 this.clearSelection();
@@ -1691,7 +1687,7 @@ var lmsQueue = Vue.component("lms-queue", {
         },
         // Items dragged from the browse view are shown where they would be added
         browseDragStart() {
-            if (undefined==window.mskBrowseDragItems || undefined!=this.dragIndex || undefined!=this.browseDrag) {
+            if (undefined==window.mskBrowseDragItems) {
                 return;
             }
             this.browseDrag = window.mskBrowseDragItems;
@@ -1710,17 +1706,16 @@ var lmsQueue = Vue.component("lms-queue", {
         // While items are dragged the others move out of the way, so that the queue always shows how it would look after dropping.
         // This only changes where items are shown, the queue itself is updated once LMS has moved them.
         previewDrag(ev) {
-            let list = document.getElementById('queue-list');
             let toolbar = this.$el.querySelector('.subtoolbar');
             let remove = this.canDropRemove && null!=toolbar && toolbar.contains(ev.target);
             let atTop = false;
             let to = undefined;
             if (remove) {
                 ev.preventDefault(); // Otherwise drop is never called!
-            } else if (list && list.contains(ev.target)) {
-                let y = ev.clientY - list.getBoundingClientRect().top + list.scrollTop;
-                to = undefined!=this.browseDrag ? queueGhostPosition(this.itemSizes(), y) : queueDragPosition(this.itemSizes(), y);
-                atTop = this.canDropRemove && ev.clientY<list.getBoundingClientRect().top+QUEUE_SCROLL_EDGE;
+            } else if (this.scrollElement.contains(ev.target)) {
+                let y = ev.clientY - this.scrollElement.getBoundingClientRect().top;
+                to = (undefined==this.dragIndex ? queueGhostPosition : queueDragPosition)(this.itemSizes(), y + this.scrollElement.scrollTop);
+                atTop = this.canDropRemove && y<QUEUE_SCROLL_EDGE;
             }
             if (to!=this.dragTo || remove!=this.dragRemove || atTop!=this.dragAtTop) {
                 this.dragTo = to;
@@ -1856,7 +1851,7 @@ var lmsQueue = Vue.component("lms-queue", {
         },
         // Dropped on the toolbar: remove the dragged items
         dropRemove(ev) {
-            if (!this.dragRemove || undefined==this.dragIndex) {
+            if (!this.dragRemove) {
                 return;
             }
             ev.preventDefault();
@@ -1865,8 +1860,6 @@ var lmsQueue = Vue.component("lms-queue", {
             this.removeIndexes(this.draggedItems());
             this.clearSelection();
             this.dragIndex = undefined;
-            this.canDropRemove = false;
-            this.dragRemove = false;
         },
         setBgndCover() {
             var url = this.$store.state.queueBackdrop ? this.coverUrl : undefined;

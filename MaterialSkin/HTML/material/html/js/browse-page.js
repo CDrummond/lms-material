@@ -2814,6 +2814,7 @@ var lmsBrowse = Vue.component("lms-browse", {
     },
     watch: {
         'items': function() {
+            // The first items are set before browse-functions.js is loaded
             if (undefined!=this.itemDrag || Object.keys(this.dragStyles).length>0) {
                 browseDragItemsChanged(this);
             }

@@ -2756,10 +2756,10 @@ div.v-rating i.primary--text, div.v-rating i.accent--text {
  padding-top:6px!important;
  padding-bottom:6px!important;
 }
-.home-row-move {
+.home-row-move, .player-row-move {
  transition:transform 0.2s;
 }
-.home-row-dragged {
+.home-row-dragged, .player-row-dragged {
  opacity:0.3;
 }
 .home-row-handle {
@@ -3941,11 +3941,6 @@ div.v-subheader {
 .highlight-drop {
  border-radius:4px;
  background-color:var(--drop-target-color)!important;
-}
-
-.highlight-drag {
- border-radius:4px;
- background-color:var(--list-item-border-color);
 }
 
 .save-queue-dialog .error--text {

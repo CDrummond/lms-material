@@ -1723,7 +1723,7 @@ var lmsQueue = Vue.component("lms-queue", {
                 ev.preventDefault(); // Otherwise drop is never called!
             } else if (list && list.contains(ev.target)) {
                 ev.preventDefault(); // Otherwise drop is never called!
-                let y = ev.clientY - list.querySelector('.vue-recycle-scroller').getBoundingClientRect().top;
+                let y = ev.clientY - list.getBoundingClientRect().top + list.scrollTop;
                 to = undefined!=this.browseDrag ? queueGhostPosition(this.itemSizes(), y) : queueDragPosition(this.itemSizes(), y);
                 atTop = this.canDropRemove && ev.clientY<list.getBoundingClientRect().top+QUEUE_SCROLL_EDGE;
             }

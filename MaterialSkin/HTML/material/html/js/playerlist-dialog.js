@@ -225,6 +225,11 @@ Vue.component('lms-playerlist-dialog', {
             }
             ev.preventDefault();
             this.drag.dropped = true; // Players are where they should be already
+            if (this.drag.to!=this.drag.from) {
+                // Otherwise the new order would be lost. Set the weights first, as these are used once "alpha" changes.
+                this.players.forEach((p, i) => { p.weight = i; });
+                this.alpha = false;
+            }
             this.dragEnd();
         }
     },

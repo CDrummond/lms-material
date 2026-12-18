@@ -1596,6 +1596,12 @@ var lmsQueue = Vue.component("lms-queue", {
                 ev.stopPropagation();
                 return;
             }
+            // Dragging does not click, so neither closes the menu nor stops a click from opening it
+            this.menu.show = false;
+            if (this.clickTimer) {
+                clearTimeout(this.clickTimer);
+                this.clickTimer = undefined;
+            }
             bus.$emit('dragActive', true);
             ev.dataTransfer.dropEffect = 'move';
             ev.dataTransfer.setData('text/plain', this.items[which].title);

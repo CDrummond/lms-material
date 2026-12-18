@@ -618,7 +618,10 @@ var lmsQueue = Vue.component("lms-queue", {
             this.playlist.modified=playerStatus.playlist.modified;
             if (playerStatus.playlist.timestamp!=this.timestamp || (playerStatus.playlist.timestamp>0 && this.items.length<1) ||
                 (playerStatus.playlist.timestamp<=0 && this.items.length>0) || this.listSize!=playerStatus.playlist.count) {
-                if (playerStatus.playlist.current!=this.currentIndex) {
+                // Items moved or added before the current track change its index, but the queue should stay where it is
+                let current = this.currentIndex>=0 && this.currentIndex<this.items.length ? this.items[this.currentIndex] : undefined;
+                let sameTrack = undefined!=current && undefined!=playerStatus.current && current.url==playerStatus.current.url;
+                if (playerStatus.playlist.current!=this.currentIndex && !sameTrack) {
                     this.autoScrollRequired = true;
                 }
                 this.currentIndex = playerStatus.playlist.current;

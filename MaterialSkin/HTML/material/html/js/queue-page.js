@@ -1695,7 +1695,7 @@ var lmsQueue = Vue.component("lms-queue", {
             if (undefined==window.mskBrowseDragItems || undefined!=this.dragIndex || undefined!=this.browseDrag) {
                 return;
             }
-            this.browseDrag = {ghosts:window.mskBrowseDragItems, dropped:false};
+            this.browseDrag = window.mskBrowseDragItems;
             this.dragTo = undefined;
             QUEUE_DRAG_EVENTS.forEach(name => document.addEventListener(name, this.previewDrag, true));
             document.addEventListener('dragend', this.browseDragEnd, true);
@@ -1703,8 +1703,8 @@ var lmsQueue = Vue.component("lms-queue", {
         browseDragEnd() {
             QUEUE_DRAG_EVENTS.forEach(name => document.removeEventListener(name, this.previewDrag, true));
             document.removeEventListener('dragend', this.browseDragEnd, true);
-            if (undefined!=this.browseDrag && !this.browseDrag.dropped) {
-                this.endDragPreview(true);
+            if (undefined!=this.browseDrag) { // Not dropped in the queue
+                this.endDragPreview();
             }
             this.browseDrag = undefined;
         },
@@ -1739,22 +1739,19 @@ var lmsQueue = Vue.component("lms-queue", {
             if (undefined!=this.dragIndex) {
                 this.dragPreview = this.dragRemove ? queueRemovePreview(this.itemSizes(), this.draggedItems())
                                                    : queueDragPreview(this.itemSizes(), this.draggedItems(), this.dragTo);
-            } else if (undefined!=this.browseDrag && !this.browseDrag.dropped) {
+            } else if (undefined!=this.browseDrag) {
                 let size = this.$store.state.queueThreeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE;
-                this.dragPreview = queueGhostPreview(this.itemSizes(), this.browseDrag.ghosts, size, this.dragTo);
+                this.dragPreview = queueGhostPreview(this.itemSizes(), this.browseDrag, size, this.dragTo);
             }
         },
         // Show items where they are in the queue
-        endDragPreview(animate) {
-            let preview = animate && this.dragPreview ? {offsets:[], dragged:new Set()} : undefined;
-            this.dragPreview = preview;
-            if (undefined!=preview) {
-                setTimeout(function () {
-                    if (this.dragPreview==preview) {
-                        this.dragPreview = undefined;
-                    }
-                }.bind(this), QUEUE_DRAG_DURATION);
-            }
+        endDragPreview() {
+            let preview = this.dragPreview = {offsets:[], dragged:new Set()};
+            setTimeout(function () {
+                if (this.dragPreview==preview) {
+                    this.dragPreview = undefined;
+                }
+            }.bind(this), QUEUE_DRAG_DURATION);
         },
         dragStyle(index) {
             if (undefined==this.dragPreview) {
@@ -1794,8 +1791,8 @@ var lmsQueue = Vue.component("lms-queue", {
         keepDragPreview() {
             let preview = this.dragPreview;
             setTimeout(function () {
-                if (undefined!=preview && this.dragPreview==preview) {
-                    this.endDragPreview(true);
+                if (this.dragPreview==preview) {
+                    this.endDragPreview();
                 }
             }.bind(this), QUEUE_DROP_TIMEOUT);
         },
@@ -1805,7 +1802,7 @@ var lmsQueue = Vue.component("lms-queue", {
             this.stopScrolling = true;
             QUEUE_DRAG_EVENTS.forEach(name => document.removeEventListener(name, this.previewDrag, true));
             if (undefined!=this.dragIndex) { // Not dropped in the queue
-                this.endDragPreview(true);
+                this.endDragPreview();
             }
             this.dragIndex = undefined;
             this.canDropRemove = false;
@@ -1867,9 +1864,9 @@ var lmsQueue = Vue.component("lms-queue", {
                     this.dragIndex = undefined;
                 }
             } else if (undefined!=this.browseDrag) {
-                this.browseDrag.dropped = true;
                 this.keepDragPreview();
                 bus.$emit('browseQueueDrop', window.mskBrowseDrag, this.dragTo, this.listSize);
+                this.browseDrag = undefined;
             } else {
                 this.droppedFileHandler(ev);
             }
@@ -2050,7 +2047,7 @@ var lmsQueue = Vue.component("lms-queue", {
     },
     watch: {
         'items': function() {
-            this.endDragPreview(false);
+            this.dragPreview = undefined;
             this.updateDragPreview();
         },
         'menu.show': function(newVal) {

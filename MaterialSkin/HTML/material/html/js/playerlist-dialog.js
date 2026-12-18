@@ -183,8 +183,7 @@ Vue.component('lms-playerlist-dialog', {
                 from: which,
                 to: undefined,
                 height: er.height,
-                top: er.top - lr.top + list.scrollTop - ((which-first)*er.height), // Of the first sibling, within the list
-                dropped: false
+                top: er.top - lr.top + list.scrollTop - ((which-first)*er.height) // Of the first sibling, within the list
             };
             document.addEventListener('dragenter', this.dragOver);
             document.addEventListener('dragover', this.dragOver);
@@ -197,7 +196,7 @@ Vue.component('lms-playerlist-dialog', {
             }.bind(this), 0);
         },
         dragEnd() {
-            if (undefined!=this.drag && !this.drag.dropped) {
+            if (undefined!=this.drag) {
                 this.players = this.drag.players; // Cancelled, so move players back
             }
             document.removeEventListener('dragenter', this.dragOver);
@@ -222,16 +221,13 @@ Vue.component('lms-playerlist-dialog', {
             }
         },
         drop(ev) {
-            if (undefined==this.drag || undefined==this.drag.to) {
-                return;
-            }
             ev.preventDefault();
-            this.drag.dropped = true; // Players are where they should be already
             if (this.drag.to!=this.drag.from) {
                 // Otherwise the new order would be lost. Set the weights first, as these are used once "alpha" changes.
                 this.players.forEach((p, i) => { p.weight = i; });
                 this.alpha = false;
             }
+            this.drag = undefined; // Players are where they should be already
             this.dragEnd();
         }
     },

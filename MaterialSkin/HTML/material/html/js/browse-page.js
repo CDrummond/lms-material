@@ -2317,7 +2317,6 @@ var lmsBrowse = Vue.component("lms-browse", {
             browseDragStart(this, which, ev);
         },
         dragEnd() {
-            browseDragEnd(this);
             setListElemClass(this.dragElem, 'dragging', false);
             this.dragElem = undefined;
             this.stopScrolling = true;

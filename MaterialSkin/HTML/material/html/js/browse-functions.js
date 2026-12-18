@@ -3530,7 +3530,7 @@ function getFavItemId(item, repl) {
 }
 
 const BROWSE_DRAG_DURATION = 200; // ms
-const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop};
+const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop, dragend:browseDragCancel};
 const BROWSE_DROP_TIMEOUT = 5000; // ms to wait for the changed list
 const BROWSE_FOLDER_EDGE = 0.25; // Part of a folder, at each end, where items are dropped beside and not into it
 
@@ -3579,14 +3579,14 @@ function browseQueueDragStart(view) {
         dragged:[],
         ghosts:ghosts,
         folders:new Set()
-    }), {dragend:browseDragEnd});
+    }));
 }
 
-function browseDragListen(view, drag, events) {
+function browseDragListen(view, drag) {
     drag.ids = drag.shown.map(i => browseDragId(view.items[i]));
     drag.listeners = {};
     // Use the document, as items move below the pointer, and to notice when the pointer leaves them
-    for (const [name, func] of Object.entries(Object.assign({}, BROWSE_DRAG_EVENTS, events))) {
+    for (const [name, func] of Object.entries(BROWSE_DRAG_EVENTS)) {
         drag.listeners[name] = e => func(view, e);
         document.addEventListener(name, drag.listeners[name]);
     }
@@ -3675,20 +3675,12 @@ function browseMoveDropped(view, to, isInto) {
                 view.refreshList();
             }).catch(err => {
                 logAndShowError(err);
-                if (undefined!=view.itemDrag) {
-                    browseDragCancel(view);
-                }
+                browseDragCancel(view);
             });
         }
         if (lmsOptions.playlistImages) {
             view.history[view.history.length-1].needsRefresh = true;
         }
-    }
-}
-
-function browseDragEnd(view) {
-    if (undefined!=view.itemDrag && !view.itemDrag.dropped) {
-        browseDragCancel(view);
     }
 }
 
@@ -3709,6 +3701,9 @@ function browseDragItemsChanged(view) {
 
 // Move items back
 function browseDragCancel(view) {
+    if (undefined==view.itemDrag) { // The list has changed since
+        return;
+    }
     let styles = browseDragStyles(Object.assign({}, view.itemDrag, {dragged:[], to:undefined}));
     browseDragStop(view);
     view.dragStyles = styles;
@@ -3773,9 +3768,7 @@ function browseMoveFavorite(view, moves) {
         }
     }).catch(err => {
         logAndShowError(err, i18n("Failed to move favorite!"), command);
-        if (undefined!=view.itemDrag) {
-            browseDragCancel(view);
-        }
+        browseDragCancel(view);
     });
 }
 

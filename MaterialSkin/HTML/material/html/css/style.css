@@ -1029,6 +1029,27 @@ div.v-subheader {
  background:var(--image-background-color);
 }
 
+/* Items move down for the ones that are dragged in */
+.drag-preview .vue-recycle-scroller__item-wrapper {
+ overflow:visible;
+}
+
+/* Where the list starts. Ghosts are placed from there, as the list itself must not be moved */
+.drag-ghosts-anchor {
+ position:relative;
+ height:0;
+}
+
+.drag-ghosts {
+ position:absolute;
+ top:0;
+ left:0;
+ right:0;
+ opacity:0.3;
+ pointer-events:none;
+ transition:transform 200ms;
+}
+
 .allow-drag, .svg-img, .svg-list-img {
  touch-action: none;
  pointer-events: none;

@@ -2282,6 +2282,14 @@ var lmsBrowse = Vue.component("lms-browse", {
             if (this.selection.size>0 && (!this.selection.has(which) || this.current.isFavFolder)) {
                 this.clearSelection();
             }
+            // To show where these would be in the queue. See the queue's browseDragStart
+            let dragged = this.selection.size>0 ? Array.from(this.selection).sort((a, b) => a-b) : [which];
+            let album = this.current && (this.current.stdItem==STD_ITEM_ALBUM || this.current.stdItem==STD_ITEM_ONLINE_ALBUM) ? this.current : {};
+            window.mskBrowseDragItems = dragged.map(i => this.items[i]).map(i => {
+                // Tracks of an album are listed without its cover and artist
+                return {image:i.image || album.image, icon:i.icon, title:i.title,
+                        subtitle:i.subtitle || [album.subtitle, album.title].filter(s => s).join(SEPARATOR)};
+            });
             if (this.isTop && undefined==this.items[which].ihe) {
                 browseHomeDragStart(this, which, ev);
             }
@@ -2293,7 +2301,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             this.stopScrolling = true;
             this.dragIndex = undefined;
             this.dropIndex = -1;
-            window.mskBrowseDrag = undefined;
+            window.mskBrowseDrag = window.mskBrowseDragItems = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); }.bind(this), 250);
         },

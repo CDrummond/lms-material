@@ -383,7 +383,6 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                     } else if (i.presetParams || "feed"==i.type || "link"==i.type) {
                         i.menu.push(EDIT_ACTION);
                     }
-                    console.log(i.title, JSON.stringify());
                     i.menu.push(i.isFavFolder ? DELETE_FAV_FOLDER_ACTION : REMOVE_FROM_FAV_ACTION);
                     if (undefined!=parent && parent.id!=TOP_FAVORITES_ID) {
                         i.menu.push(MOVE_FAV_TO_PARENT_ACTION);

@@ -2356,8 +2356,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 this.scrollList(-5)
             }
 
-            let distance = 28 + queryParams.botPad + this.queueEmpty ? 0 :
-                (this.$store.state.desktopLayout
+            let distance = 28 + queryParams.botPad + (this.queueEmpty ? 0 :
+                this.$store.state.desktopLayout
                     ? 72
                     : (52 +
                         (this.$store.state.mobileBar==MBAR_NONE

@@ -2381,7 +2381,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             }
             this.stopScrolling = true;
             ev.preventDefault();
-            let urls = window.mskQueueDrag;
+            let urls = window.mskQueueDrag.map(i => i.url);
             if (this.current.id.startsWith("playlist_id")) {
                 browseAddToPlaylist(this, urls, originalId(this.current.id), to, this.items.length);
             } else {

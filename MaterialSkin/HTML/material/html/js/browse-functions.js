@@ -3563,12 +3563,12 @@ function browseDragStart(view, index, ev) {
 // Tracks dragged from the queue are shown as if they were in the playlist already. LMS does not add a track that is in the
 // playlist, so leave these out.
 function browseQueueDragStart(view) {
-    if (undefined==window.mskQueueDragItems || view.isTop || !view.current || view.current.section!=SECTION_PLAYLISTS ||
+    if (undefined==window.mskQueueDrag || view.isTop || !view.current || view.current.section!=SECTION_PLAYLISTS ||
         !view.current.id.startsWith("playlist_id") || view.current.remotePlaylist || view.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE || (undefined!=view.itemDrag && view.itemDrag.dropped)) {
         return;
     }
     let urls = new Set(view.items.map(i => i.trackUrl));
-    let ghosts = window.mskQueueDragItems.filter(i => !urls.has(i.url) && urls.add(i.url));
+    let ghosts = window.mskQueueDrag.filter(i => !urls.has(i.url) && urls.add(i.url));
     if (undefined!=view.itemDrag) {
         browseDragStop(view);
     }

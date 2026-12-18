@@ -932,7 +932,7 @@ var lmsQueue = Vue.component("lms-queue", {
             this.browseSelection=sel;
         }.bind(this));
         bus.$on('queueGetSelectedUrls', function(index, id) {
-            var urls = this.getSelectedUrls();
+            var urls = [...this.selection].sort((a, b) => a-b).map(i => this.items[i].url);
             if (urls.length>0) {
                 bus.$emit('queueSelectedUrls', urls, index, id);
                 this.clearSelection();
@@ -1678,9 +1678,8 @@ var lmsQueue = Vue.component("lms-queue", {
             if (this.selection.size>0 && !this.selection.has(which)) {
                 this.clearSelection();
             }
-            window.mskQueueDrag = this.getSelectedUrls();
-            // To show where these would be in a playlist. See browseQueueDragStart
-            window.mskQueueDragItems = this.draggedItems().sort((a, b) => a-b).map(i => this.items[i]).map(i => {
+            // To add these to a playlist, and to show where they would be. See browseQueueDragStart
+            window.mskQueueDrag = this.draggedItems().sort((a, b) => a-b).map(i => this.items[i]).map(i => {
                 return {url:i.url, image:i.image, title:i.tooltip, subtitle:[i.artist, i.album].filter(s => s).join(SEPARATOR)};
             });
             QUEUE_DRAG_EVENTS.forEach(name => document.addEventListener(name, this.previewDrag, true));
@@ -1771,22 +1770,6 @@ var lmsQueue = Vue.component("lms-queue", {
             let size = this.$store.state.queueThreeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE;
             return this.items.map(i => this.$store.state.queueAlbumStyle ? i.size : size);
         },
-        getSelectedUrls() {
-            var selection = []
-            if (this.selection.size>0) {
-                selection = Array.from(this.selection);
-                selection.sort(function(a, b) { return a<b ? -1 : 1; });
-            } else {
-                selection.push(this.dragIndex);
-            }
-            var urls = [];
-            for (var i=0, len=selection.length; i<len; ++i) {
-                if (i>=0 && i<this.items.length) {
-                    urls.push(this.items[selection[i]].url);
-                }
-            }
-            return urls;
-        },
         // After a drop, until we get the changed queue
         keepDragPreview() {
             let preview = this.dragPreview;
@@ -1807,7 +1790,7 @@ var lmsQueue = Vue.component("lms-queue", {
             this.dragIndex = undefined;
             this.canDropRemove = false;
             this.dragRemove = false;
-            window.mskQueueDrag = window.mskQueueDragItems = undefined;
+            window.mskQueueDrag = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
         },

@@ -124,9 +124,11 @@ Vue.component('lms-home-rows-dialog', {
             this.dragHeight = ev.currentTarget.offsetHeight;
             // Delay, as otherwise the dragged image would be dimmed as well
             setTimeout(function() { this.dragged = item; }.bind(this), 0);
+            window.mskDragActive = true;
         },
         dragEnd() {
             this.dragged = undefined;
+            setTimeout(function() { window.mskDragActive = false; }, 250);
         },
         // Move the row while it is dragged, so that the list always shows how it would be after dropping
         dragOver(index, ev) {

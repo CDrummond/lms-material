@@ -2288,6 +2288,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                 return;
             }
             bus.$emit('dragActive', true);
+            window.mskDragActive = true;
             ev.dataTransfer.dropEffect = 'move';
             ev.dataTransfer.setData('text/plain', this.items[which].title);
             window.mskBrowseDrag=which;
@@ -2324,7 +2325,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             this.dropIndex = -1;
             window.mskBrowseDrag = window.mskBrowseDragItems = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
-            setTimeout(function () { bus.$emit('dragActive', false); }.bind(this), 250);
+            setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
         },
         dragOver(index, ev) {
             if (undefined!=this.itemDrag) {

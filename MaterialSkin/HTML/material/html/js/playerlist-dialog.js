@@ -159,6 +159,7 @@ Vue.component('lms-playerlist-dialog', {
             if (undefined!=this.drag) { // Browsers don't always send 'dragend'
                 this.dragEnd();
             }
+            window.mskDragActive = true;
             ev.dataTransfer.effectAllowed = 'move';
             ev.dataTransfer.setData('text/plain', "dth:"+which);
             let row = ev.currentTarget;
@@ -203,6 +204,7 @@ Vue.component('lms-playerlist-dialog', {
             document.removeEventListener('dragover', this.dragOver);
             this.drag = undefined;
             this.dragged = undefined;
+            setTimeout(function() { window.mskDragActive = false; }, 250);
         },
         // Players move out of the way while one is dragged, so that the list always shows how it would look after dropping
         dragOver(ev) {

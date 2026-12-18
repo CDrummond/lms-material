@@ -1667,6 +1667,7 @@ var lmsQueue = Vue.component("lms-queue", {
                 this.clickTimer = undefined;
             }
             bus.$emit('dragActive', true);
+            window.mskDragActive = true;
             ev.dataTransfer.dropEffect = 'move';
             ev.dataTransfer.setData('text/plain', this.items[which].title);
             this.dragElem = ev.target.nodeName=='IMG' ? ev.srcElement.parentNode.parentNode.parentNode : ev.srcElement;
@@ -1816,7 +1817,7 @@ var lmsQueue = Vue.component("lms-queue", {
             this.dropIndex = -1;
             window.mskQueueDrag = window.mskQueueDragItems = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
-            setTimeout(function () { bus.$emit('dragActive', false); }.bind(this), 250);
+            setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
         },
         dragOver(index, ev) {
             if (undefined!=this.dragIndex || undefined!=this.browseDrag) {

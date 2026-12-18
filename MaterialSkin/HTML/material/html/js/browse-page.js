@@ -2335,8 +2335,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 if (this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE) {
                     return;
                 }
-                if ( ((this.canDrop && undefined!=window.mskBrowseDrag) || (undefined!=window.mskQueueDrag && this.current && this.current.section==SECTION_PLAYLISTS)) &&
-                (!this.current || !this.current.isFavFolder || !this.options.sortFavorites || this.items[index].isFavFolder)) {
+                // What can be moved within this view is handled by browseDragOver
+                if (undefined!=window.mskQueueDrag && this.current && this.current.section==SECTION_PLAYLISTS) {
                     this.dropIndex = index;
                     this.scrollAtEdge(ev);
                 } else {

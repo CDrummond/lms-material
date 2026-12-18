@@ -17,7 +17,7 @@ function load(file, name) {
 }
 
 const context = vm.createContext({});
-vm.runInContext([load('utils.js', 'orderAfterDrop'), load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview'), load('queue-page.js', 'queueGhostPosition'), load('queue-page.js', 'queueGhostPreview')].join('\n'), context);
+vm.runInContext([load('utils.js', 'orderAfterDrop'), load('queue-page.js', 'queueDragPosition'), load('queue-page.js', 'queueDragPreview'), load('queue-page.js', 'queueGhostPosition'), load('queue-page.js', 'queueGhostPreview'), load('queue-page.js', 'queueRemovePreview')].join('\n'), context);
 
 // Order in which the items are shown
 function shown(sizes, dragged, to) {
@@ -73,4 +73,15 @@ test('items from there on make room for the dragged in ones', () => {
     assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, 3).ghostTop, 150);
     assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, 3).offsets.length, 0);
     assert.equal(context.queueGhostPreview([70, 40, 40], ghosts, 48, undefined).ghosts, undefined);
+});
+
+test('items move up for the removed ones', () => {
+    for (const dragged of [[0], [3], [6], [1, 2], [0, 5], [2, 4, 6]]) {
+        const sizes = [70, 40, 40, 90, 40, 40, 40];
+        const { offsets } = context.queueRemovePreview(sizes, dragged);
+        const left = sizes.map((s, i) => i).filter(i => !dragged.includes(i));
+        const tops = left.map(i => sizes.slice(0, i).reduce((a, b) => a + b, 0) + (offsets[i] || 0));
+        const expected = left.map((i, n) => left.slice(0, n).reduce((a, j) => a + sizes[j], 0));
+        assert.deepEqual(tops, expected, `${dragged}`);
+    }
 });

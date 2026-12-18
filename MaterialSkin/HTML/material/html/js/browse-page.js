@@ -2305,7 +2305,7 @@ var lmsBrowse = Vue.component("lms-browse", {
                 if (this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE) {
                     return;
                 }
-                if ( ((this.canDrop && undefined!=window.mskBrowseDrag) || (undefined!=window.mskQueueDrag && this.current.section==SECTION_PLAYLISTS)) &&
+                if ( ((this.canDrop && undefined!=window.mskBrowseDrag) || (undefined!=window.mskQueueDrag && this.current && this.current.section==SECTION_PLAYLISTS)) &&
                 (!this.current || !this.current.isFavFolder || !this.options.sortFavorites || this.items[index].isFavFolder)) {
                     this.dropIndex = index;
                     this.scrollAtEdge(ev);
@@ -2313,7 +2313,10 @@ var lmsBrowse = Vue.component("lms-browse", {
                     this.dropIndex = undefined;
                 }
             }
-            ev.preventDefault(); // Otherwise drop is never called!
+            // Otherwise drop is never called, and the pointer shows that it can not be dropped here
+            if (undefined!=this.dropIndex && this.dropIndex>=0) {
+                ev.preventDefault();
+            }
         },
         // Drag over item at top/bottom of list to start scrolling
         scrollAtEdge(ev) {

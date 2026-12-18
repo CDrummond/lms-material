@@ -6,13 +6,6 @@
  */
 'use strict';
 
-// Position within 'count' rows, each 'height' high, that y is at. 'top' is where the first one starts.
-// Undefined if it is not at any.
-function playerListDragPosition(top, height, count, y) {
-    let pos = Math.floor((y - top) / height);
-    return pos<0 || pos>=count ? undefined : pos;
-}
-
 Vue.component('lms-playerlist-dialog', {
     template: `
 <v-dialog v-model="show" :width="550" persistent style="overflow:hidden" v-if="show">
@@ -208,13 +201,11 @@ Vue.component('lms-playerlist-dialog', {
         // Players move out of the way while one is dragged, so that the list always shows how it would look after dropping
         dragOver(ev) {
             let drag = this.drag;
-            let pos = drag.list.contains(ev.target)
-                        ? playerListDragPosition(drag.list.getBoundingClientRect().top + drag.top - drag.list.scrollTop, drag.height, drag.count, ev.clientY)
-                        : undefined;
-            if (undefined!=pos) {
+            let pos = Math.floor((ev.clientY - drag.list.getBoundingClientRect().top + drag.list.scrollTop - drag.top) / drag.height);
+            let to = drag.list.contains(ev.target) && pos>=0 && pos<drag.count ? drag.first + pos : undefined;
+            if (undefined!=to) {
                 ev.preventDefault(); // Otherwise drop is never called!
             }
-            let to = undefined==pos ? undefined : drag.first + pos;
             if (to!=drag.to) {
                 drag.to = to;
                 this.players = undefined==to ? drag.players : arrayMove([...drag.players], drag.from, to);

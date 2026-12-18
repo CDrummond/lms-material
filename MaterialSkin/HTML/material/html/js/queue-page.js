@@ -400,7 +400,7 @@ var lmsQueue = Vue.component("lms-queue", {
   </v-layout>
  </div>
  <div class="lms-list" v-bind:style="{'background-image':'url('+currentBackgroundUrl+')'}" v-bind:class="{'bgnd-cover':drawBgndImage||drawBackdrop||!desktopLayout||(desktopLayout && pinQueue), 'frosted':desktopLayout && !pinQueue, 'queue-backdrop-cover':drawBackdrop}">
-  <div class="lms-list" id="queue-list" v-bind:class="{'lms-list3':!albumStyle && threeLines,'lms-list-album':albumStyle,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop,'drag-preview':undefined!=dragPreview && undefined!=dragPreview.ghosts}" @drop="drop(-1, $event)" @dragover="dragOver(-1, $event)">
+  <div class="lms-list" id="queue-list" v-bind:class="{'lms-list3':!albumStyle && threeLines,'lms-list-album':albumStyle,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop,'drag-preview':undefined!=dragPreview && undefined!=dragPreview.ghosts}" @drop="drop($event)" @dragenter.prevent="" @dragover.prevent="">
    <div v-if="undefined!=dragPreview && undefined!=dragPreview.ghosts" class="drag-ghosts-anchor">
     <div class="drag-ghosts" :style="{transform:'translateY('+dragPreview.ghostTop+'px)'}">
      <v-list-tile avatar v-for="(item, index) in dragPreview.ghosts" :key="index" :style="{height:dragPreview.ghostSize+'px'}">
@@ -417,7 +417,7 @@ var lmsQueue = Vue.component("lms-queue", {
    </div>
    <div v-if="items.length<1"></div> <!-- RecycleScroller does not like it if 0 items? -->
    <RecycleScroller v-else-if="albumStyle" :items="items" :item-size="null" page-mode key-field="key" :buffer="LMS_SCROLLER_LIST_BUFFER">
-   <v-list-tile avatar class="pq-albumstyle" v-bind:class="{'pq-track':!item.artistAlbum, 'pq-current-album':index!=currentIndex && currentIndex<items.length && item.grpKey==items[currentIndex].grpKey, 'pq-current': index==currentIndex, 'pq-current-first-track': index==currentIndex && item.artistAlbum, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'drop-target': dragActive && index==dropIndex, 'highlight':index==highlightIndex, 'pq-grp-header':item.isGrpHeader, 'pq-work-header':item.isWorkHeader}" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover.stop="dragOver(index, $event)" @drop.stop="drop(index, $event)" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
+   <v-list-tile avatar class="pq-albumstyle" v-bind:class="{'pq-track':!item.artistAlbum, 'pq-current-album':index!=currentIndex && currentIndex<items.length && item.grpKey==items[currentIndex].grpKey, 'pq-current': index==currentIndex, 'pq-current-first-track': index==currentIndex && item.artistAlbum, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'highlight':index==highlightIndex, 'pq-grp-header':item.isGrpHeader, 'pq-work-header':item.isWorkHeader}" @dragstart="dragStart(index, $event)" @dragend="dragEnd()" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
     <v-list-tile-avatar :tile="true" v-bind:class="{'radio-image': 0==item.duration}" class="lms-avatar">
      <v-icon v-if="item.selected" v-bind:class="{'pq-first-track-check':item.artistAlbum}">check_box</v-icon>
      <img v-else-if="item.artistAlbum" :key="item.image" :src="item.image" onerror="this.src=DEFAULT_COVER" loading="lazy" v-bind:class="{'dimmed':item.dimcover}" class="radio-img allow-drag"></img>
@@ -434,7 +434,7 @@ var lmsQueue = Vue.component("lms-queue", {
    </v-list-tile>
   </RecycleScroller>
   <RecycleScroller v-else :items="items" :item-size="threeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE"  page-mode key-field="key" :buffer="LMS_SCROLLER_LIST_BUFFER">
-    <v-list-tile avatar v-bind:class="{'pq-current': index==currentIndex, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'drop-target': dragActive && index==dropIndex, 'highlight':index==highlightIndex, 'pq-have-rating':undefined!=item.rating}" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover.stop="dragOver(index, $event)" @drop.stop="drop(index, $event)" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
+    <v-list-tile avatar v-bind:class="{'pq-current': index==currentIndex, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'highlight':index==highlightIndex, 'pq-have-rating':undefined!=item.rating}" @dragstart="dragStart(index, $event)" @dragend="dragEnd()" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
      <v-list-tile-avatar :tile="true" v-bind:class="{'radio-image': 0==item.duration}" class="lms-avatar">
       <v-icon v-if="item.selected">check_box</v-icon>
       <img v-else :key="item.image" :src="item.image" onerror="this.src=DEFAULT_COVER" loading="lazy" v-bind:class="{'dimmed':item.dimcover}" class="radio-img allow-drag"></img>
@@ -545,7 +545,6 @@ var lmsQueue = Vue.component("lms-queue", {
             wide: 0,
             dstm: false,
             dragActive: false,
-            dropIndex: -1,
             dragPreview: undefined, // Where items are shown while some are dragged. See queueDragPreview
             browseDrag: undefined, // Items dragged from the browse view. See browseDragStart
             canDropRemove: false, // While items of the queue are dragged, they can be dropped on the toolbar to remove them...
@@ -923,9 +922,7 @@ var lmsQueue = Vue.component("lms-queue", {
         }
         bus.$on('dragActive', function(act) {
             this.dragActive = act;
-            if (!act) {
-                this.dropIndex = -1;
-            } else {
+            if (act) {
                 // The browse view first sends this, and then states what is dragged
                 setTimeout(function () { this.browseDragStart(); }.bind(this), 0);
             }
@@ -1722,7 +1719,6 @@ var lmsQueue = Vue.component("lms-queue", {
             if (remove) {
                 ev.preventDefault(); // Otherwise drop is never called!
             } else if (list && list.contains(ev.target)) {
-                ev.preventDefault(); // Otherwise drop is never called!
                 let y = ev.clientY - list.getBoundingClientRect().top + list.scrollTop;
                 to = undefined!=this.browseDrag ? queueGhostPosition(this.itemSizes(), y) : queueDragPosition(this.itemSizes(), y);
                 atTop = this.canDropRemove && ev.clientY<list.getBoundingClientRect().top+QUEUE_SCROLL_EDGE;
@@ -1814,20 +1810,9 @@ var lmsQueue = Vue.component("lms-queue", {
             this.dragIndex = undefined;
             this.canDropRemove = false;
             this.dragRemove = false;
-            this.dropIndex = -1;
             window.mskQueueDrag = window.mskQueueDragItems = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
-        },
-        dragOver(index, ev) {
-            if (undefined!=this.dragIndex || undefined!=this.browseDrag) {
-                return; // See previewDrag
-            }
-            if (index>0 && index!=this.dropIndex) {
-                this.dropIndex = index;
-                this.scrollAtEdge(ev);
-            }
-            ev.preventDefault(); // Otherwise drop is never called!
         },
         // Drag over item at top/bottom of list to start scrolling
         scrollAtEdge(ev) {
@@ -1866,44 +1851,28 @@ var lmsQueue = Vue.component("lms-queue", {
                 }.bind(this), 100);
             }
         },
-        drop(to, ev) {
+        drop(ev) {
             this.stopScrolling = true;
             ev.preventDefault();
-            if (this.dragIndex!=undefined) {
-                to = undefined==this.dragTo ? this.dragIndex : this.dragTo; // As shown
-            } else if (undefined!=this.browseDrag) {
-                to = undefined==this.dragTo ? this.items.length : this.dragTo; // As shown
-                // Items are shown where they will be added, so leave them until we get the changed queue
-                this.browseDrag.dropped = true;
-                this.keepDragPreview();
-            } else if (to<0) {
-                to=this.items.length;
-            }
-            if (this.dragIndex!=undefined) {
-                let isMoved = !this.draggedItems().includes(to);
-                if (isMoved) {
-                    // Items are where they should be already, so leave them there until we get the changed queue
+            // In both cases items are where they should be already, so leave them there until we get the changed queue
+            if (undefined!=this.dragIndex) {
+                if (!this.draggedItems().includes(this.dragTo)) {
                     this.keepDragPreview();
-                } else {
-                    this.endDragPreview(true);
-                }
-                if (isMoved) {
                     if (this.selection.size>0) {
-                        var selection = Array.from(this.selection);
-                        bus.$emit('moveQueueItems', selection.sort(function(a, b) { return a<b ? -1 : 1; }), to);
+                        bus.$emit('moveQueueItems', this.draggedItems().sort((a, b) => a-b), this.dragTo);
                     } else {
-                        bus.$emit('playerCommand', ["playlist", "move", this.dragIndex, to]);
+                        bus.$emit('playerCommand', ["playlist", "move", this.dragIndex, this.dragTo]);
                     }
                     this.clearSelection();
+                    this.dragIndex = undefined;
                 }
-            } else if (ev.dataTransfer) {
-                if (undefined!=window.mskBrowseDrag) {
-                    bus.$emit('browseQueueDrop', window.mskBrowseDrag, to, this.listSize);
-                } else {
-                    this.droppedFileHandler(ev);
-                }
+            } else if (undefined!=this.browseDrag) {
+                this.browseDrag.dropped = true;
+                this.keepDragPreview();
+                bus.$emit('browseQueueDrop', window.mskBrowseDrag, this.dragTo, this.listSize);
+            } else {
+                this.droppedFileHandler(ev);
             }
-            this.dragIndex = undefined;
         },
         // Dropped on the toolbar: remove the dragged items
         dropRemove(ev) {

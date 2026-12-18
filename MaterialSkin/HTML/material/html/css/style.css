@@ -1416,6 +1416,15 @@ div.v-subheader {
  margin-top:-2px!important;
 }
 
+/* Replaces what is in the toolbar of the queue, while its items are dragged */
+.pq-drop-remove {
+ text-align:center;
+}
+
+.pq-drop-remove ~ * {
+ display:none!important;
+}
+
 .toolbar-nobtn-pad {
  width:10px;
 }

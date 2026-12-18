@@ -1029,10 +1029,6 @@ var lmsBrowse = Vue.component("lms-browse", {
         bus.$on('releaseSupportChanged', function() {
             this.updateSortStrings();
         }.bind(this));
-        this.queueEmpty = true;
-        bus.$on('queueStatus', function(size) {
-            this.queueEmpty = size<1;
-        }.bind(this));
         bus.$on('customActions', function() {
             this.loadCustomPinned(this);
         }.bind(this));
@@ -2335,43 +2331,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             ev.preventDefault(); // Otherwise drop is never called!
             if (index!=this.dropIndex) {
                 this.dropIndex = index;
-                this.scrollAtEdge(ev);
-            }
-        },
-        // Drag over item at top/bottom of list to start scrolling
-        scrollAtEdge(ev) {
-            this.stopScrolling = true;
-            if (ev.clientY < (queryParams.topPad + 110)) {
-                this.stopScrolling = false;
-                this.scrollList(-5)
-            }
-
-            let distance = 28 + queryParams.botPad + (this.queueEmpty ? 0 :
-                this.$store.state.desktopLayout
-                    ? 72
-                    : (52 +
-                        (this.$store.state.mobileBar==MBAR_NONE
-                            ? 0
-                            : this.$store.state.mobileBar==MBAR_THIN
-                                ? 22
-                                : this.$store.state.mobileBar==MBAR_THICK
-                                ? 48
-                                    : 0)));
-            if (ev.clientY > (window.innerHeight - distance)) {
-                this.stopScrolling = false;
-                this.scrollList(5)
-            }
-        },
-        scrollList(step) {
-            var pos = this.scrollElement.scrollTop + step;
-            setScrollTop(this, pos);
-            if (pos<=0 || pos>=this.scrollElement.scrollTopMax) {
-                this.stopScrolling = true;
-            }
-            if (!this.stopScrolling) {
-                setTimeout(function () {
-                    this.scrollList(step);
-                }.bind(this), 100);
+                scrollAtEdge(this, ev);
             }
         },
         drop(to, ev) {

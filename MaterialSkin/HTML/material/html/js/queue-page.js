@@ -289,7 +289,6 @@ function parseResp(data, showTrackNum, index, showRatings, queueAlbumStyle, queu
 const QUEUE_DRAG_DURATION = 200; // ms
 const QUEUE_DRAG_EVENTS = ['dragenter', 'dragover'];
 const QUEUE_DROP_TIMEOUT = 5000; // ms to wait for the changed queue
-const QUEUE_SCROLL_EDGE = 28; // px, part of the list below the toolbar that scrolls up while dragging items of the queue. Same as at the bottom
 
 // Index of the item that y (from the top of the list) is at, ignoring that items might be shown elsewhere
 function queueDragPosition(sizes, y) {
@@ -1715,18 +1714,14 @@ var lmsQueue = Vue.component("lms-queue", {
             } else if (this.scrollElement.contains(ev.target)) {
                 let y = ev.clientY - this.scrollElement.getBoundingClientRect().top;
                 to = (undefined==this.dragIndex ? queueGhostPosition : queueDragPosition)(this.itemSizes(), y + this.scrollElement.scrollTop);
-                atTop = this.canDropRemove && y<QUEUE_SCROLL_EDGE;
+                atTop = y<DRAG_SCROLL_EDGE;
             }
             if (to!=this.dragTo || remove!=this.dragRemove || atTop!=this.dragAtTop) {
                 this.dragTo = to;
                 this.dragRemove = remove;
                 this.dragAtTop = atTop;
                 this.updateDragPreview();
-                if (remove) {
-                    this.stopScrolling = true;
-                } else {
-                    this.scrollAtEdge(ev);
-                }
+                scrollAtEdge(this, ev);
             }
         },
         updateDragPreview() {
@@ -1788,43 +1783,6 @@ var lmsQueue = Vue.component("lms-queue", {
             window.mskQueueDrag = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
-        },
-        // Drag over item at top/bottom of list to start scrolling
-        scrollAtEdge(ev) {
-            this.stopScrolling = true;
-            // The toolbar is used to remove items of the queue, so don't scroll there
-            if (this.canDropRemove ? this.dragAtTop : ev.clientY < (queryParams.topPad + 110)) {
-                this.stopScrolling = false;
-                this.scrollList(-5)
-            }
-
-            let distance = 28 + queryParams.botPad +
-                (this.$store.state.desktopLayout
-                    ? 72
-                    : (52 +
-                        (this.$store.state.mobileBar==MBAR_NONE
-                            ? 0
-                            : this.$store.state.mobileBar==MBAR_THIN
-                                ? 22
-                                : this.$store.state.mobileBar==MBAR_THICK
-                                ? 48
-                                    : 0)));
-            if (ev.clientY > (window.innerHeight - distance)) {
-                this.stopScrolling = false;
-                this.scrollList(5)
-            }
-        },
-        scrollList(step) {
-            var pos = this.scrollElement.scrollTop + step;
-            setScrollTop(this, pos);
-            if (pos<=0 || pos>=this.scrollElement.scrollTopMax) {
-                this.stopScrolling = true;
-            }
-            if (!this.stopScrolling) {
-                setTimeout(function () {
-                    this.scrollList(step);
-                }.bind(this), 100);
-            }
         },
         drop(ev) {
             this.stopScrolling = true;

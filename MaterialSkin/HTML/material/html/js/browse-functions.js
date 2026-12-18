@@ -3613,11 +3613,7 @@ function browseDragOver(view, ev) {
         view.dragGhosts = drag.ghosts && undefined!=drag.to ? {items:drag.ghosts, top:drag.top+(drag.to*drag.height), height:drag.height} : undefined;
         view.dragStyles = browseDragStyles(drag);
         view.dropIndex = undefined==drag.into ? -1 : drag.shown[drag.into];
-        if (toParent) {
-            view.stopScrolling = true;
-        } else {
-            view.scrollAtEdge(ev);
-        }
+        scrollAtEdge(view, ev);
     }
 }
 

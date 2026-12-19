@@ -6,13 +6,6 @@
  */
 'use strict';
 
-// Position within 'count' rows, each 'height' high, that y is at. 'top' is where the first one starts.
-// Undefined if it is not at any.
-function playerListDragPosition(top, height, count, y) {
-    let pos = Math.floor((y - top) / height);
-    return pos<0 || pos>=count ? undefined : pos;
-}
-
 Vue.component('lms-playerlist-dialog', {
     template: `
 <v-dialog v-model="show" :width="550" persistent style="overflow:hidden" v-if="show">
@@ -183,8 +176,7 @@ Vue.component('lms-playerlist-dialog', {
                 from: which,
                 to: undefined,
                 height: er.height,
-                top: er.top - lr.top + list.scrollTop - ((which-first)*er.height), // Of the first sibling, within the list
-                dropped: false
+                top: er.top - lr.top + list.scrollTop - ((which-first)*er.height) // Of the first sibling, within the list
             };
             document.addEventListener('dragenter', this.dragOver);
             document.addEventListener('dragover', this.dragOver);
@@ -197,7 +189,7 @@ Vue.component('lms-playerlist-dialog', {
             }.bind(this), 0);
         },
         dragEnd() {
-            if (undefined!=this.drag && !this.drag.dropped) {
+            if (undefined!=this.drag) {
                 this.players = this.drag.players; // Cancelled, so move players back
             }
             document.removeEventListener('dragenter', this.dragOver);
@@ -209,29 +201,24 @@ Vue.component('lms-playerlist-dialog', {
         // Players move out of the way while one is dragged, so that the list always shows how it would look after dropping
         dragOver(ev) {
             let drag = this.drag;
-            let pos = drag.list.contains(ev.target)
-                        ? playerListDragPosition(drag.list.getBoundingClientRect().top + drag.top - drag.list.scrollTop, drag.height, drag.count, ev.clientY)
-                        : undefined;
-            if (undefined!=pos) {
+            let pos = Math.floor((ev.clientY - drag.list.getBoundingClientRect().top + drag.list.scrollTop - drag.top) / drag.height);
+            let to = drag.list.contains(ev.target) && pos>=0 && pos<drag.count ? drag.first + pos : undefined;
+            if (undefined!=to) {
                 ev.preventDefault(); // Otherwise drop is never called!
             }
-            let to = undefined==pos ? undefined : drag.first + pos;
             if (to!=drag.to) {
                 drag.to = to;
                 this.players = undefined==to ? drag.players : arrayMove([...drag.players], drag.from, to);
             }
         },
         drop(ev) {
-            if (undefined==this.drag || undefined==this.drag.to) {
-                return;
-            }
             ev.preventDefault();
-            this.drag.dropped = true; // Players are where they should be already
             if (this.drag.to!=this.drag.from) {
                 // Otherwise the new order would be lost. Set the weights first, as these are used once "alpha" changes.
                 this.players.forEach((p, i) => { p.weight = i; });
                 this.alpha = false;
             }
+            this.drag = undefined; // Players are where they should be already
             this.dragEnd();
         }
     },

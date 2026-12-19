@@ -289,7 +289,6 @@ function parseResp(data, showTrackNum, index, showRatings, queueAlbumStyle, queu
 const QUEUE_DRAG_DURATION = 200; // ms
 const QUEUE_DRAG_EVENTS = ['dragenter', 'dragover'];
 const QUEUE_DROP_TIMEOUT = 5000; // ms to wait for the changed queue
-const QUEUE_SCROLL_EDGE = 28; // px, part of the list below the toolbar that scrolls up while dragging items of the queue. Same as at the bottom
 
 // Index of the item that y (from the top of the list) is at, ignoring that items might be shown elsewhere
 function queueDragPosition(sizes, y) {
@@ -400,7 +399,7 @@ var lmsQueue = Vue.component("lms-queue", {
   </v-layout>
  </div>
  <div class="lms-list" v-bind:style="{'background-image':'url('+currentBackgroundUrl+')'}" v-bind:class="{'bgnd-cover':drawBgndImage||drawBackdrop||!desktopLayout||(desktopLayout && pinQueue), 'frosted':desktopLayout && !pinQueue, 'queue-backdrop-cover':drawBackdrop}">
-  <div class="lms-list" id="queue-list" v-bind:class="{'lms-list3':!albumStyle && threeLines,'lms-list-album':albumStyle,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop,'drag-preview':undefined!=dragPreview && undefined!=dragPreview.ghosts}" @drop="drop(-1, $event)" @dragover="dragOver(-1, $event)">
+  <div class="lms-list" id="queue-list" v-bind:class="{'lms-list3':!albumStyle && threeLines,'lms-list-album':albumStyle,'bgnd-blur':drawBgndImage,'backdrop-blur':drawBackdrop,'drag-preview':undefined!=dragPreview && undefined!=dragPreview.ghosts}" @drop="drop($event)" @dragenter.prevent="" @dragover.prevent="">
    <div v-if="undefined!=dragPreview && undefined!=dragPreview.ghosts" class="drag-ghosts-anchor">
     <div class="drag-ghosts" :style="{transform:'translateY('+dragPreview.ghostTop+'px)'}">
      <v-list-tile avatar v-for="(item, index) in dragPreview.ghosts" :key="index" :style="{height:dragPreview.ghostSize+'px'}">
@@ -417,7 +416,7 @@ var lmsQueue = Vue.component("lms-queue", {
    </div>
    <div v-if="items.length<1"></div> <!-- RecycleScroller does not like it if 0 items? -->
    <RecycleScroller v-else-if="albumStyle" :items="items" :item-size="null" page-mode key-field="key" :buffer="LMS_SCROLLER_LIST_BUFFER">
-   <v-list-tile avatar class="pq-albumstyle" v-bind:class="{'pq-track':!item.artistAlbum, 'pq-current-album':index!=currentIndex && currentIndex<items.length && item.grpKey==items[currentIndex].grpKey, 'pq-current': index==currentIndex, 'pq-current-first-track': index==currentIndex && item.artistAlbum, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'drop-target': dragActive && index==dropIndex, 'highlight':index==highlightIndex, 'pq-grp-header':item.isGrpHeader, 'pq-work-header':item.isWorkHeader}" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover.stop="dragOver(index, $event)" @drop.stop="drop(index, $event)" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
+   <v-list-tile avatar class="pq-albumstyle" v-bind:class="{'pq-track':!item.artistAlbum, 'pq-current-album':index!=currentIndex && currentIndex<items.length && item.grpKey==items[currentIndex].grpKey, 'pq-current': index==currentIndex, 'pq-current-first-track': index==currentIndex && item.artistAlbum, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'highlight':index==highlightIndex, 'pq-grp-header':item.isGrpHeader, 'pq-work-header':item.isWorkHeader}" @dragstart="dragStart(index, $event)" @dragend="dragEnd()" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
     <v-list-tile-avatar :tile="true" v-bind:class="{'radio-image': 0==item.duration}" class="lms-avatar">
      <v-icon v-if="item.selected" v-bind:class="{'pq-first-track-check':item.artistAlbum}">check_box</v-icon>
      <img v-else-if="item.artistAlbum" :key="item.image" :src="item.image" onerror="this.src=DEFAULT_COVER" loading="lazy" v-bind:class="{'dimmed':item.dimcover}" class="radio-img allow-drag"></img>
@@ -434,7 +433,7 @@ var lmsQueue = Vue.component("lms-queue", {
    </v-list-tile>
   </RecycleScroller>
   <RecycleScroller v-else :items="items" :item-size="threeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE"  page-mode key-field="key" :buffer="LMS_SCROLLER_LIST_BUFFER">
-    <v-list-tile avatar v-bind:class="{'pq-current': index==currentIndex, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'drop-target': dragActive && index==dropIndex, 'highlight':index==highlightIndex, 'pq-have-rating':undefined!=item.rating}" @dragstart="dragStart(index, $event)" @dragenter.prevent="" @dragend="dragEnd()" @dragover.stop="dragOver(index, $event)" @drop.stop="drop(index, $event)" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
+    <v-list-tile avatar v-bind:class="{'pq-current': index==currentIndex, 'pq-pulse':index==currentIndex && pulseCurrent, 'list-active': menu.show && index==menu.index, 'highlight':index==highlightIndex, 'pq-have-rating':undefined!=item.rating}" @dragstart="dragStart(index, $event)" @dragend="dragEnd()" draggable @click.prevent.stop="click(item, index, $event)" :style="dragStyle(index)" slot-scope="{item, index}" key-field="key" @contextmenu.prevent="contextMenu(item, index, $event)">
      <v-list-tile-avatar :tile="true" v-bind:class="{'radio-image': 0==item.duration}" class="lms-avatar">
       <v-icon v-if="item.selected">check_box</v-icon>
       <img v-else :key="item.image" :src="item.image" onerror="this.src=DEFAULT_COVER" loading="lazy" v-bind:class="{'dimmed':item.dimcover}" class="radio-img allow-drag"></img>
@@ -545,7 +544,6 @@ var lmsQueue = Vue.component("lms-queue", {
             wide: 0,
             dstm: false,
             dragActive: false,
-            dropIndex: -1,
             dragPreview: undefined, // Where items are shown while some are dragged. See queueDragPreview
             browseDrag: undefined, // Items dragged from the browse view. See browseDragStart
             canDropRemove: false, // While items of the queue are dragged, they can be dropped on the toolbar to remove them...
@@ -676,7 +674,7 @@ var lmsQueue = Vue.component("lms-queue", {
             if (playerStatus.playlist.timestamp!=this.timestamp || (playerStatus.playlist.timestamp>0 && this.items.length<1) ||
                 (playerStatus.playlist.timestamp<=0 && this.items.length>0) || this.listSize!=playerStatus.playlist.count) {
                 // Items moved or added before the current track change its index, but the queue should stay where it is
-                let current = this.currentIndex>=0 && this.currentIndex<this.items.length ? this.items[this.currentIndex] : undefined;
+                let current = this.items[this.currentIndex];
                 let sameTrack = undefined!=current && undefined!=playerStatus.current && current.url==playerStatus.current.url;
                 if (playerStatus.playlist.current!=this.currentIndex && !sameTrack) {
                     this.autoScrollRequired = true;
@@ -923,9 +921,7 @@ var lmsQueue = Vue.component("lms-queue", {
         }
         bus.$on('dragActive', function(act) {
             this.dragActive = act;
-            if (!act) {
-                this.dropIndex = -1;
-            } else {
+            if (act) {
                 // The browse view first sends this, and then states what is dragged
                 setTimeout(function () { this.browseDragStart(); }.bind(this), 0);
             }
@@ -935,7 +931,7 @@ var lmsQueue = Vue.component("lms-queue", {
             this.browseSelection=sel;
         }.bind(this));
         bus.$on('queueGetSelectedUrls', function(index, id) {
-            var urls = this.getSelectedUrls();
+            var urls = [...this.selection].sort((a, b) => a-b).map(i => this.items[i].url);
             if (urls.length>0) {
                 bus.$emit('queueSelectedUrls', urls, index, id);
                 this.clearSelection();
@@ -1662,10 +1658,8 @@ var lmsQueue = Vue.component("lms-queue", {
             }
             // Dragging does not click, so neither closes the menu nor stops a click from opening it
             this.menu.show = false;
-            if (this.clickTimer) {
-                clearTimeout(this.clickTimer);
-                this.clickTimer = undefined;
-            }
+            clearTimeout(this.clickTimer);
+            this.clickTimer = undefined;
             bus.$emit('dragActive', true);
             window.mskDragActive = true;
             ev.dataTransfer.dropEffect = 'move';
@@ -1675,15 +1669,12 @@ var lmsQueue = Vue.component("lms-queue", {
             ev.dataTransfer.setDragImage(this.dragElem, 0, 0);
             this.dragIndex = which;
             this.dragTo = undefined;
-            this.dragRemove = false;
-            this.dragAtTop = false;
             this.stopScrolling = false;
             if (this.selection.size>0 && !this.selection.has(which)) {
                 this.clearSelection();
             }
-            window.mskQueueDrag = this.getSelectedUrls();
-            // To show where these would be in a playlist. See browseQueueDragStart
-            window.mskQueueDragItems = this.draggedItems().sort((a, b) => a-b).map(i => this.items[i]).map(i => {
+            // To add these to a playlist, and to show where they would be. See browseQueueDragStart
+            window.mskQueueDrag = this.draggedItems().sort((a, b) => a-b).map(i => this.items[i]).map(i => {
                 return {url:i.url, image:i.image, title:i.tooltip, subtitle:[i.artist, i.album].filter(s => s).join(SEPARATOR)};
             });
             QUEUE_DRAG_EVENTS.forEach(name => document.addEventListener(name, this.previewDrag, true));
@@ -1695,10 +1686,10 @@ var lmsQueue = Vue.component("lms-queue", {
         },
         // Items dragged from the browse view are shown where they would be added
         browseDragStart() {
-            if (undefined==window.mskBrowseDragItems || undefined!=this.dragIndex || undefined!=this.browseDrag) {
+            if (undefined==window.mskBrowseDragItems) {
                 return;
             }
-            this.browseDrag = {ghosts:window.mskBrowseDragItems, dropped:false};
+            this.browseDrag = window.mskBrowseDragItems;
             this.dragTo = undefined;
             QUEUE_DRAG_EVENTS.forEach(name => document.addEventListener(name, this.previewDrag, true));
             document.addEventListener('dragend', this.browseDragEnd, true);
@@ -1706,59 +1697,50 @@ var lmsQueue = Vue.component("lms-queue", {
         browseDragEnd() {
             QUEUE_DRAG_EVENTS.forEach(name => document.removeEventListener(name, this.previewDrag, true));
             document.removeEventListener('dragend', this.browseDragEnd, true);
-            if (undefined!=this.browseDrag && !this.browseDrag.dropped) {
-                this.endDragPreview(true);
+            if (undefined!=this.browseDrag) { // Not dropped in the queue
+                this.endDragPreview();
             }
             this.browseDrag = undefined;
         },
         // While items are dragged the others move out of the way, so that the queue always shows how it would look after dropping.
         // This only changes where items are shown, the queue itself is updated once LMS has moved them.
         previewDrag(ev) {
-            let list = document.getElementById('queue-list');
             let toolbar = this.$el.querySelector('.subtoolbar');
             let remove = this.canDropRemove && null!=toolbar && toolbar.contains(ev.target);
             let atTop = false;
             let to = undefined;
             if (remove) {
                 ev.preventDefault(); // Otherwise drop is never called!
-            } else if (list && list.contains(ev.target)) {
-                ev.preventDefault(); // Otherwise drop is never called!
-                let y = ev.clientY - list.querySelector('.vue-recycle-scroller').getBoundingClientRect().top;
-                to = undefined!=this.browseDrag ? queueGhostPosition(this.itemSizes(), y) : queueDragPosition(this.itemSizes(), y);
-                atTop = this.canDropRemove && ev.clientY<list.getBoundingClientRect().top+QUEUE_SCROLL_EDGE;
+            } else if (this.scrollElement.contains(ev.target)) {
+                let y = ev.clientY - this.scrollElement.getBoundingClientRect().top;
+                to = (undefined==this.dragIndex ? queueGhostPosition : queueDragPosition)(this.itemSizes(), y + this.scrollElement.scrollTop);
+                atTop = y<DRAG_SCROLL_EDGE;
             }
             if (to!=this.dragTo || remove!=this.dragRemove || atTop!=this.dragAtTop) {
                 this.dragTo = to;
                 this.dragRemove = remove;
                 this.dragAtTop = atTop;
                 this.updateDragPreview();
-                if (remove) {
-                    this.stopScrolling = true;
-                } else {
-                    this.scrollAtEdge(ev);
-                }
+                scrollAtEdge(this, ev);
             }
         },
         updateDragPreview() {
             if (undefined!=this.dragIndex) {
                 this.dragPreview = this.dragRemove ? queueRemovePreview(this.itemSizes(), this.draggedItems())
                                                    : queueDragPreview(this.itemSizes(), this.draggedItems(), this.dragTo);
-            } else if (undefined!=this.browseDrag && !this.browseDrag.dropped) {
+            } else if (undefined!=this.browseDrag) {
                 let size = this.$store.state.queueThreeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE;
-                this.dragPreview = queueGhostPreview(this.itemSizes(), this.browseDrag.ghosts, size, this.dragTo);
+                this.dragPreview = queueGhostPreview(this.itemSizes(), this.browseDrag, size, this.dragTo);
             }
         },
         // Show items where they are in the queue
-        endDragPreview(animate) {
-            let preview = animate && this.dragPreview ? {offsets:[], dragged:new Set()} : undefined;
-            this.dragPreview = preview;
-            if (undefined!=preview) {
-                setTimeout(function () {
-                    if (this.dragPreview==preview) {
-                        this.dragPreview = undefined;
-                    }
-                }.bind(this), QUEUE_DRAG_DURATION);
-            }
+        endDragPreview() {
+            let preview = this.dragPreview = {offsets:[], dragged:new Set()};
+            setTimeout(function () {
+                if (this.dragPreview==preview) {
+                    this.dragPreview = undefined;
+                }
+            }.bind(this), QUEUE_DRAG_DURATION);
         },
         dragStyle(index) {
             if (undefined==this.dragPreview) {
@@ -1778,28 +1760,12 @@ var lmsQueue = Vue.component("lms-queue", {
             let size = this.$store.state.queueThreeLines ? LMS_LIST_3LINE_ELEMENT_SIZE : LMS_LIST_ELEMENT_SIZE;
             return this.items.map(i => this.$store.state.queueAlbumStyle ? i.size : size);
         },
-        getSelectedUrls() {
-            var selection = []
-            if (this.selection.size>0) {
-                selection = Array.from(this.selection);
-                selection.sort(function(a, b) { return a<b ? -1 : 1; });
-            } else {
-                selection.push(this.dragIndex);
-            }
-            var urls = [];
-            for (var i=0, len=selection.length; i<len; ++i) {
-                if (i>=0 && i<this.items.length) {
-                    urls.push(this.items[selection[i]].url);
-                }
-            }
-            return urls;
-        },
         // After a drop, until we get the changed queue
         keepDragPreview() {
             let preview = this.dragPreview;
             setTimeout(function () {
-                if (undefined!=preview && this.dragPreview==preview) {
-                    this.endDragPreview(true);
+                if (this.dragPreview==preview) {
+                    this.endDragPreview();
                 }
             }.bind(this), QUEUE_DROP_TIMEOUT);
         },
@@ -1809,122 +1775,49 @@ var lmsQueue = Vue.component("lms-queue", {
             this.stopScrolling = true;
             QUEUE_DRAG_EVENTS.forEach(name => document.removeEventListener(name, this.previewDrag, true));
             if (undefined!=this.dragIndex) { // Not dropped in the queue
-                this.endDragPreview(true);
+                this.endDragPreview();
             }
             this.dragIndex = undefined;
             this.canDropRemove = false;
             this.dragRemove = false;
-            this.dropIndex = -1;
-            window.mskQueueDrag = window.mskQueueDragItems = undefined;
+            window.mskQueueDrag = undefined;
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
         },
-        dragOver(index, ev) {
-            if (undefined!=this.dragIndex || undefined!=this.browseDrag) {
-                return; // See previewDrag
-            }
-            if (index>0 && index!=this.dropIndex) {
-                this.dropIndex = index;
-                this.scrollAtEdge(ev);
-            }
-            ev.preventDefault(); // Otherwise drop is never called!
-        },
-        // Drag over item at top/bottom of list to start scrolling
-        scrollAtEdge(ev) {
-            this.stopScrolling = true;
-            // The toolbar is used to remove items of the queue, so don't scroll there
-            if (this.canDropRemove ? this.dragAtTop : ev.clientY < (queryParams.topPad + 110)) {
-                this.stopScrolling = false;
-                this.scrollList(-5)
-            }
-
-            let distance = 28 + queryParams.botPad +
-                (this.$store.state.desktopLayout
-                    ? 72
-                    : (52 +
-                        (this.$store.state.mobileBar==MBAR_NONE
-                            ? 0
-                            : this.$store.state.mobileBar==MBAR_THIN
-                                ? 22
-                                : this.$store.state.mobileBar==MBAR_THICK
-                                ? 48
-                                    : 0)));
-            if (ev.clientY > (window.innerHeight - distance)) {
-                this.stopScrolling = false;
-                this.scrollList(5)
-            }
-        },
-        scrollList(step) {
-            var pos = this.scrollElement.scrollTop + step;
-            setScrollTop(this, pos);
-            if (pos<=0 || pos>=this.scrollElement.scrollTopMax) {
-                this.stopScrolling = true;
-            }
-            if (!this.stopScrolling) {
-                setTimeout(function () {
-                    this.scrollList(step);
-                }.bind(this), 100);
-            }
-        },
-        drop(to, ev) {
+        drop(ev) {
             this.stopScrolling = true;
             ev.preventDefault();
-            if (this.dragIndex!=undefined) {
-                to = undefined==this.dragTo ? this.dragIndex : this.dragTo; // As shown
-            } else if (undefined!=this.browseDrag) {
-                to = undefined==this.dragTo ? this.items.length : this.dragTo; // As shown
-                // Items are shown where they will be added, so leave them until we get the changed queue
-                this.browseDrag.dropped = true;
-                this.keepDragPreview();
-            } else if (to<0) {
-                to=this.items.length;
-            }
-            if (this.dragIndex!=undefined) {
-                let isMoved = !this.draggedItems().includes(to);
-                if (isMoved) {
-                    // Items are where they should be already, so leave them there until we get the changed queue
+            // In both cases items are where they should be already, so leave them there until we get the changed queue
+            if (undefined!=this.dragIndex) {
+                if (!this.draggedItems().includes(this.dragTo)) {
                     this.keepDragPreview();
-                } else {
-                    this.endDragPreview(true);
-                }
-                if (to!=this.dragIndex) {
                     if (this.selection.size>0) {
-                        if (isMoved) {
-                            var selection = Array.from(this.selection);
-                            bus.$emit('moveQueueItems', selection.sort(function(a, b) { return a<b ? -1 : 1; }), to);
-                        }
+                        bus.$emit('moveQueueItems', this.draggedItems().sort((a, b) => a-b), this.dragTo);
                     } else {
-                        bus.$emit('playerCommand', ["playlist", "move", this.dragIndex, to]);
+                        bus.$emit('playerCommand', ["playlist", "move", this.dragIndex, this.dragTo]);
                     }
                     this.clearSelection();
+                    this.dragIndex = undefined;
                 }
-            } else if (ev.dataTransfer) {
-                if (undefined!=window.mskBrowseDrag) {
-                    bus.$emit('browseQueueDrop', window.mskBrowseDrag, to, this.listSize);
-                } else {
-                    this.droppedFileHandler(ev);
-                }
+            } else if (undefined!=this.browseDrag) {
+                this.keepDragPreview();
+                bus.$emit('browseQueueDrop', window.mskBrowseDrag, this.dragTo, this.listSize);
+                this.browseDrag = undefined;
+            } else {
+                this.droppedFileHandler(ev);
             }
-            this.dragIndex = undefined;
         },
         // Dropped on the toolbar: remove the dragged items
         dropRemove(ev) {
-            if (!this.dragRemove || undefined==this.dragIndex) {
+            if (!this.dragRemove) {
                 return;
             }
             ev.preventDefault();
-            let indexes = this.draggedItems();
             // Items are shown as removed already, so leave them like that until we get the changed queue
             this.keepDragPreview();
-            if (indexes.length>1) {
-                this.removeIndexes(indexes);
-            } else {
-                bus.$emit('playerCommand', ["playlist", "delete", indexes[0]]);
-            }
+            this.removeIndexes(this.draggedItems());
             this.clearSelection();
             this.dragIndex = undefined;
-            this.canDropRemove = false;
-            this.dragRemove = false;
         },
         setBgndCover() {
             var url = this.$store.state.queueBackdrop ? this.coverUrl : undefined;
@@ -2083,7 +1976,7 @@ var lmsQueue = Vue.component("lms-queue", {
     },
     watch: {
         'items': function() {
-            this.endDragPreview(false);
+            this.dragPreview = undefined;
             this.updateDragPreview();
         },
         'menu.show': function(newVal) {

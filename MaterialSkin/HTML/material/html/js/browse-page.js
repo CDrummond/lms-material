@@ -1029,10 +1029,6 @@ var lmsBrowse = Vue.component("lms-browse", {
         bus.$on('releaseSupportChanged', function() {
             this.updateSortStrings();
         }.bind(this));
-        this.queueEmpty = true;
-        bus.$on('queueStatus', function(size) {
-            this.queueEmpty = size<1;
-        }.bind(this));
         bus.$on('customActions', function() {
             this.loadCustomPinned(this);
         }.bind(this));
@@ -2317,7 +2313,6 @@ var lmsBrowse = Vue.component("lms-browse", {
             browseDragStart(this, which, ev);
         },
         dragEnd() {
-            browseDragEnd(this);
             setListElemClass(this.dragElem, 'dragging', false);
             this.dragElem = undefined;
             this.stopScrolling = true;
@@ -2327,68 +2322,30 @@ var lmsBrowse = Vue.component("lms-browse", {
             // Delay setting drag inactive so that we ignore a potential 'Esc' that cancelled drag
             setTimeout(function () { bus.$emit('dragActive', false); window.mskDragActive = false; }.bind(this), 250);
         },
+        // Only items of the queue can be dropped here, on a playlist. For the rest see browseDragOver
         dragOver(index, ev) {
-            if (undefined!=this.itemDrag) {
-                return; // See browseDragOver
+            if (undefined!=this.itemDrag || undefined==window.mskQueueDrag || !this.current || this.current.section!=SECTION_PLAYLISTS ||
+                (this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE)) {
+                return;
             }
-            if (index!=this.dropIndex && undefined!=index) {
-                if (this.items[0].stdItem==STD_ITEM_PLAYLIST_TRACK && this.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE) {
-                    return;
-                }
-                if ( ((this.canDrop && undefined!=window.mskBrowseDrag) || (undefined!=window.mskQueueDrag && this.current && this.current.section==SECTION_PLAYLISTS)) &&
-                (!this.current || !this.current.isFavFolder || !this.options.sortFavorites || this.items[index].isFavFolder)) {
-                    this.dropIndex = index;
-                    this.scrollAtEdge(ev);
-                } else {
-                    this.dropIndex = undefined;
-                }
-            }
-            // Otherwise drop is never called, and the pointer shows that it can not be dropped here
-            if (undefined!=this.dropIndex && this.dropIndex>=0) {
-                ev.preventDefault();
-            }
-        },
-        // Drag over item at top/bottom of list to start scrolling
-        scrollAtEdge(ev) {
-            this.stopScrolling = true;
-            if (ev.clientY < (queryParams.topPad + 110)) {
-                this.stopScrolling = false;
-                this.scrollList(-5)
-            }
-
-            let distance = 28 + queryParams.botPad + this.queueEmpty ? 0 :
-                (this.$store.state.desktopLayout
-                    ? 72
-                    : (52 +
-                        (this.$store.state.mobileBar==MBAR_NONE
-                            ? 0
-                            : this.$store.state.mobileBar==MBAR_THIN
-                                ? 22
-                                : this.$store.state.mobileBar==MBAR_THICK
-                                ? 48
-                                    : 0)));
-            if (ev.clientY > (window.innerHeight - distance)) {
-                this.stopScrolling = false;
-                this.scrollList(5)
-            }
-        },
-        scrollList(step) {
-            var pos = this.scrollElement.scrollTop + step;
-            setScrollTop(this, pos);
-            if (pos<=0 || pos>=this.scrollElement.scrollTopMax) {
-                this.stopScrolling = true;
-            }
-            if (!this.stopScrolling) {
-                setTimeout(function () {
-                    this.scrollList(step);
-                }.bind(this), 100);
+            ev.preventDefault(); // Otherwise drop is never called!
+            if (index!=this.dropIndex) {
+                this.dropIndex = index;
+                scrollAtEdge(this, ev);
             }
         },
         drop(to, ev) {
-            if (undefined!=this.itemDrag) {
+            if (undefined!=this.itemDrag || this.dropIndex<0) {
                 return; // See browseDrop
             }
-            browseHandleDrop(this, to, ev);
+            this.stopScrolling = true;
+            ev.preventDefault();
+            let urls = window.mskQueueDrag.map(i => i.url);
+            if (this.current.id.startsWith("playlist_id")) {
+                browseAddToPlaylist(this, urls, originalId(this.current.id), to, this.items.length);
+            } else {
+                browseAddToPlaylist(this, urls, originalId(this.items[to].id));
+            }
         },
         setWide() {
             let viewWidth = this.$store.state.desktopLayout ? this.pageElement.scrollWidth : window.innerWidth;
@@ -2817,6 +2774,7 @@ var lmsBrowse = Vue.component("lms-browse", {
     },
     watch: {
         'items': function() {
+            // The first items are set before browse-functions.js is loaded
             if (undefined!=this.itemDrag || Object.keys(this.dragStyles).length>0) {
                 browseDragItemsChanged(this);
             }

@@ -901,6 +901,29 @@ function arrayMove(arr, from, to) {
     return arr;
 }
 
+const DRAG_SCROLL_EDGE = 28; // px
+
+// Scroll the list of a view while something is dragged at its top or bottom
+function scrollAtEdge(view, ev) {
+    let rect = view.scrollElement.getBoundingClientRect();
+    let step = ev.clientY<rect.top+DRAG_SCROLL_EDGE ? -5 : ev.clientY>rect.bottom-DRAG_SCROLL_EDGE ? 5 : 0;
+    view.stopScrolling = 0==step || !view.scrollElement.contains(ev.target);
+    if (!view.stopScrolling) {
+        scrollList(view, step);
+    }
+}
+
+function scrollList(view, step) {
+    let pos = view.scrollElement.scrollTop + step;
+    setScrollTop(view, pos);
+    if (pos<=0 || pos>=view.scrollElement.scrollTopMax) {
+        view.stopScrolling = true;
+    }
+    if (!view.stopScrolling) {
+        setTimeout(function () { scrollList(view, step); }, 100);
+    }
+}
+
 // Order of items once the dragged ones are dropped at 'to', all are indexes. As LMS moves one after the other they end up
 // after 'to' if (at least) the first was above.
 function orderAfterDrop(count, dragged, to) {

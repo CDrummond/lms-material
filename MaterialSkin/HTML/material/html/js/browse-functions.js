@@ -3532,69 +3532,8 @@ function getFavItemId(item, repl) {
     return undefined;
 }
 
-function browseHandleDrop(view, to, ev, isInto) {
-    view.stopScrolling = true;
-    ev.preventDefault();
-    bus.$emit('dragActive', false);
-    if (view.dragIndex!=undefined && to!=view.dragIndex) {
-        var item = view.items[view.dragIndex];
-        let section = item.ihe ? item.section : view.current ? view.current.section : undefined;
-        if (view.isTop || (undefined!=section && (section==SECTION_FAVORITES || (section==SECTION_PLAYLISTS && item.stdItem==STD_ITEM_PLAYLIST_TRACK)))) {
-            var sel = Array.from(view.selection);
-            view.clearSelection();
-            if (sel.length>0) {
-                if (section!=SECTION_FAVORITES && sel.indexOf(to)<0) {
-                    bus.$emit('movePlaylistItems', view.current.id, sel.sort(function(a, b) { return a<b ? -1 : 1; }), to);
-                    if (lmsOptions.playlistImages && view.history.length>0) {
-                        view.history[view.history.length-1].needsRefresh = true;
-                    }
-                }
-            } else if (undefined!=section && (section==SECTION_FAVORITES || section==SECTION_PLAYLISTS)) {
-                if (section==SECTION_FAVORITES) {
-                    let fromId = originalId(getFavItemId(view.items[view.dragIndex], ""));
-                    let toId = originalId(getFavItemId(view.items[to], ""));
-                    browseMoveFavorite(view, [[fromId, toId+(isInto ? ".0" : "")]]);
-                } else if (view.current.section==SECTION_PLAYLISTS) {
-                    lmsCommand(view.playerId(), ["playlists", "edit", "cmd:move", originalId(view.current.id), "index:"+view.dragIndex, "toindex:"+to]).then(({data}) => {
-                        view.refreshList();
-                        if (lmsOptions.playlistImages && view.history.length>0) {
-                            view.history[view.history.length-1].needsRefresh = true;
-                        }
-                    }).catch(err => {
-                        logAndShowError(err);
-                        if (undefined!=view.itemDrag) {
-                            browseDragCancel(view);
-                        }
-                    });
-                }
-            } else if (view.isTop) {
-                let drgIdx = view.dragIndex;
-                if (undefined!=view.items[0].ihe) {
-                    to-=view.topExtra.length;
-                    drgIdx-=view.topExtra.length;
-                }
-                if (to>=0 && drgIdx>=0) {
-                    view.top = arrayMove(view.top, drgIdx, to);
-                    view.items = view.grid.use && view.$store.state.detailedHomeItems.length>0 ? view.topExtra.concat(view.top) : view.top;
-                    view.saveTopList();
-                    view.layoutGrid(true);
-                }
-            }
-        }
-    } else if (ev.dataTransfer) {
-        if (undefined!=window.mskQueueDrag && view.current.section==SECTION_PLAYLISTS) {
-            if (view.current.id.startsWith("playlist_id")) {
-                browseAddToPlaylist(view, window.mskQueueDrag, originalId(view.current.id), to, view.items.length);
-            } else {
-                browseAddToPlaylist(view, window.mskQueueDrag, originalId(view.items[to].id));
-            }
-        }
-    }
-    view.dragIndex = undefined;
-}
-
 const BROWSE_DRAG_DURATION = 200; // ms
-const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop};
+const BROWSE_DRAG_EVENTS = {dragenter:browseDragOver, dragover:browseDragOver, drop:browseDrop, dragend:browseDragCancel};
 const BROWSE_DROP_TIMEOUT = 5000; // ms to wait for the changed list
 const BROWSE_FOLDER_EDGE = 0.25; // Part of a folder, at each end, where items are dropped beside and not into it
 
@@ -3627,12 +3566,12 @@ function browseDragStart(view, index, ev) {
 // Tracks dragged from the queue are shown as if they were in the playlist already. LMS does not add a track that is in the
 // playlist, so leave these out.
 function browseQueueDragStart(view) {
-    if (undefined==window.mskQueueDragItems || view.isTop || !view.current || view.current.section!=SECTION_PLAYLISTS ||
+    if (undefined==window.mskQueueDrag || !view.current || view.current.section!=SECTION_PLAYLISTS ||
         !view.current.id.startsWith("playlist_id") || view.current.remotePlaylist || view.listSize>LMS_MAX_PLAYLIST_EDIT_SIZE || (undefined!=view.itemDrag && view.itemDrag.dropped)) {
         return;
     }
     let urls = new Set(view.items.map(i => i.trackUrl));
-    let ghosts = window.mskQueueDragItems.filter(i => !urls.has(i.url) && urls.add(i.url));
+    let ghosts = window.mskQueueDrag.filter(i => !urls.has(i.url) && urls.add(i.url));
     if (undefined!=view.itemDrag) {
         browseDragStop(view);
     }
@@ -3643,14 +3582,14 @@ function browseQueueDragStart(view) {
         dragged:[],
         ghosts:ghosts,
         folders:new Set()
-    }), {dragend:browseDragEnd});
+    }));
 }
 
-function browseDragListen(view, drag, events) {
+function browseDragListen(view, drag) {
     drag.ids = drag.shown.map(i => browseDragId(view.items[i]));
     drag.listeners = {};
     // Use the document, as items move below the pointer, and to notice when the pointer leaves them
-    for (const [name, func] of Object.entries(Object.assign({}, BROWSE_DRAG_EVENTS, events))) {
+    for (const [name, func] of Object.entries(BROWSE_DRAG_EVENTS)) {
         drag.listeners[name] = e => func(view, e);
         document.addEventListener(name, drag.listeners[name]);
     }
@@ -3677,53 +3616,70 @@ function browseDragOver(view, ev) {
         view.dragGhosts = drag.ghosts && undefined!=drag.to ? {items:drag.ghosts, top:drag.top+(drag.to*drag.height), height:drag.height} : undefined;
         view.dragStyles = browseDragStyles(drag);
         view.dropIndex = undefined==drag.into ? -1 : drag.shown[drag.into];
-        if (toParent) {
-            view.stopScrolling = true;
-        } else {
-            view.scrollAtEdge(ev);
-        }
+        scrollAtEdge(view, ev);
     }
 }
 
 function browseDrop(view, ev) {
     let drag = view.itemDrag;
-    let isInto = undefined!=drag.into;
-    let pos = isInto ? drag.into : drag.to;
+    let pos = undefined==drag.into ? drag.to : drag.into;
     if (undefined==pos && !drag.toParent) {
         return;
     }
+    view.stopScrolling = true;
+    ev.preventDefault();
+    bus.$emit('dragActive', false);
     if (drag.dragged.includes(pos)) {
         browseDragStop(view);
         view.dragStyles = {};
-    } else {
-        // Items are where they should be already, so leave them there until we get the changed list
-        browseDragUnlisten(drag);
-        drag.dropped = true;
-        setTimeout(() => {
-            if (view.itemDrag==drag) {
-                browseDragCancel(view);
-            }
-        }, BROWSE_DROP_TIMEOUT);
+        return;
     }
+    // Items are where they should be already, so leave them there until we get the changed list
+    browseDragUnlisten(drag);
+    drag.dropped = true;
+    setTimeout(() => {
+        if (view.itemDrag==drag) {
+            browseDragCancel(view);
+        }
+    }, BROWSE_DROP_TIMEOUT);
     if (drag.toParent) {
-        ev.preventDefault();
         view.dropToParent = false;
-        view.dragIndex = undefined;
-        bus.$emit('dragActive', false);
         browseMoveFavorite(view, drag.parentMoves);
         view.history[view.history.length-1].needsRefresh = true;
     } else if (drag.ghosts) {
-        ev.preventDefault();
-        bus.$emit('dragActive', false);
         browseAddToPlaylist(view, drag.ghosts.map(i => i.url), originalId(view.current.id), pos, view.listSize);
     } else {
-        browseHandleDrop(view, drag.shown[pos], ev, isInto);
+        browseMoveDropped(view, drag.shown[pos], undefined!=drag.into);
     }
 }
 
-function browseDragEnd(view) {
-    if (undefined!=view.itemDrag && !view.itemDrag.dropped) {
-        browseDragCancel(view);
+function browseMoveDropped(view, to, isInto) {
+    let item = view.items[view.dragIndex];
+    let sel = [...view.selection].sort((a, b) => a-b);
+    view.clearSelection();
+    if (browseIsFavorite(view, item)) {
+        let toId = originalId(getFavItemId(view.items[to], ""));
+        browseMoveFavorite(view, [[originalId(getFavItemId(item, "")), toId+(isInto ? ".0" : "")]]);
+    } else if (view.isTop) {
+        let first = undefined==view.items[0].ihe ? 0 : view.topExtra.length;
+        view.top = arrayMove(view.top, view.dragIndex-first, to-first);
+        view.items = view.grid.use && view.$store.state.detailedHomeItems.length>0 ? view.topExtra.concat(view.top) : view.top;
+        view.saveTopList();
+        view.layoutGrid(true);
+    } else {
+        if (sel.length>0) {
+            bus.$emit('movePlaylistItems', view.current.id, sel, to);
+        } else {
+            lmsCommand(view.playerId(), ["playlists", "edit", "cmd:move", originalId(view.current.id), "index:"+view.dragIndex, "toindex:"+to]).then(({data}) => {
+                view.refreshList();
+            }).catch(err => {
+                logAndShowError(err);
+                browseDragCancel(view);
+            });
+        }
+        if (lmsOptions.playlistImages) {
+            view.history[view.history.length-1].needsRefresh = true;
+        }
     }
 }
 
@@ -3744,6 +3700,9 @@ function browseDragItemsChanged(view) {
 
 // Move items back
 function browseDragCancel(view) {
+    if (undefined==view.itemDrag) { // The list has changed since
+        return;
+    }
     let styles = browseDragStyles(Object.assign({}, view.itemDrag, {dragged:[], to:undefined}));
     browseDragStop(view);
     view.dragStyles = styles;
@@ -3808,9 +3767,7 @@ function browseMoveFavorite(view, moves) {
         }
     }).catch(err => {
         logAndShowError(err, i18n("Failed to move favorite!"), command);
-        if (undefined!=view.itemDrag) {
-            browseDragCancel(view);
-        }
+        browseDragCancel(view);
     });
 }
 

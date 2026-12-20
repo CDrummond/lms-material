@@ -2441,8 +2441,10 @@ function browseOnlineArtist(view, item, act, notFound) {
     browseOnlineDetails(view, item, command, act, (choice, baseActions) => browseOpenArtistEntry(view, item, choice, baseActions), notFound);
 }
 
-// Likewise for a track that is playing, or in the queue. 'track' is from onlineTrack()
-function browseOnlineTrack(view, track, act, name, page) {
+const ONLINE_TRACK_TIMEOUT = 5000; // ms. TIDAL and Deezer never answer if they don't have the track's metadata cached
+
+// Likewise for a track that is playing, or in the queue. 'track' is from onlineTrack(), 'libId' as for show_online()
+function browseOnlineTrack(view, track, act, name, page, libId) {
     if (view.$store.state.desktopLayout && 'now-playing'==page && view.nowPlayingExpanded) {
         page = NP_EXPANDED;
     }
@@ -2457,12 +2459,24 @@ function browseOnlineTrack(view, track, act, name, page) {
             browseGoHome(view, false);
         }
         browseOpenArtistEntry(view, item, choice, baseActions, page);
-    }, () => logAndShowError(undefined, i18n("No entries found")));
+    }, () => {
+        if (undefined==libId) {
+            logAndShowError(undefined, i18n("No entries found"));
+        } else if (GOTO_ALBUM_ACTION==act) {
+            browseGoToItem(view, ["tracks"], ["album_id:"+libId, trackTags(true), SORT_KEY+"tracknum"], name, page, 'browse'!=page);
+        } else {
+            browseGoToItem(view, ["albums"], ["artist_id:"+libId, ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER], name, page, 'browse'!=page);
+        }
+    }, ONLINE_TRACK_TIMEOUT);
 }
 
-function browseOnlineDetails(view, item, command, act, open, notFound) {
+function browseOnlineDetails(view, item, command, act, open, notFound, timeout) {
     view.fetchingItem = item.id;
-    lmsList(view.playerId(), command.command, command.params, 0, LMS_BATCH_SIZE, false, view.nextReqId()).then(({data}) => {
+    let reqId = view.nextReqId();
+    let request = undefined==timeout
+        ? lmsList(view.playerId(), command.command, command.params, 0, LMS_BATCH_SIZE, false, reqId)
+        : lmsCommand(view.playerId(), command.command.concat([0, LMS_BATCH_SIZE], command.params), reqId, timeout);
+    request.then(({data}) => {
         if (!view.isCurrentReq(data)) {
             return;
         }
@@ -2484,16 +2498,23 @@ function browseOnlineDetails(view, item, command, act, open, notFound) {
             });
         }
     }).catch(err => {
+        if (view.reqId!=reqId) {
+            return;
+        }
         view.fetchingItem = undefined;
-        logAndShowError(err, undefined, command.command, command.params);
+        if ('ECONNABORTED'==err.code) { // Timeout
+            notFound();
+        } else {
+            logAndShowError(err, undefined, command.command, command.params);
+        }
     });
 }
 
 // Entries are named e.g. "Artist: NAME", but translated. So look for the names that are in the item's subtitle,
 // which is e.g. "NAME, OTHER NAME (1975)", or "NAME, OTHER NAME - ALBUM"
 function browseArtistEntries(entries, subtitle) {
-    let names = ", " + subtitle.replace(/ \(\d{4}\)$/, "").replaceAll(" - ", ", ") + ", ";
-    return browseNamedEntries(entries.filter(e => !browseIsAlbumEntry(e)), name => names.includes(", " + name.replaceAll(" - ", ", ") + ", "))
+    let names = (", " + subtitle.replace(/ \(\d{4}\)$/, "").replaceAll(" - ", ", ") + ", ").toLowerCase(); // The library might have another case
+    return browseNamedEntries(entries.filter(e => !browseIsAlbumEntry(e)), name => names.includes(", " + name.replaceAll(" - ", ", ").toLowerCase() + ", "))
                .map(e => Object.assign(e, {stdItem:STD_ITEM_ONLINE_ARTIST, svg:ACTIONS[GOTO_ARTIST_ACTION].svg}));
 }
 

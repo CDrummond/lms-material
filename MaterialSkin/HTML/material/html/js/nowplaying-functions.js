@@ -399,7 +399,10 @@ function nowplayingShowMenu(view, event) {
         let artist_id = view.playerStatus.current.artist_ids
                     ? view.playerStatus.current.artist_ids[0]
                     : view.playerStatus.current.artist_id;
-        if (artist_id && view.playerStatus.current.artist && view.playerStatus.current.artist!="?") {
+        if (online && view.playerStatus.current.artist && view.playerStatus.current.artist!="?") {
+            view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ARTIST_ACTION, libId:artist_id,
+                                  name:view.playerStatus.current.artists ? view.playerStatus.current.artists.join(", ") : view.playerStatus.current.artist, svg:ACTIONS[GOTO_ARTIST_ACTION].svg});
+        } else if (artist_id && view.playerStatus.current.artist && view.playerStatus.current.artist!="?") {
             view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_CMD, cmd:{command:["albums"], params:[ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER], title:view.playerStatus.current.artist}, svg:ACTIONS[GOTO_ARTIST_ACTION].svg,
                                   ids: view.playerStatus.current.artist_ids ? view.playerStatus.current.artist_ids : [artist_id],
                                   artists:view.playerStatus.current.artists});
@@ -411,8 +414,6 @@ function nowplayingShowMenu(view, event) {
                 view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_CMD, cmd:{command:["albums"], params:[ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER, "role_id:ALBUMARTIST"], title:view.playerStatus.current.albumartist}, svg:ACTIONS[GOTO_ARTIST_ACTION].svg,
                                       ids: view.playerStatus.current.albumartist_ids ? view.playerStatus.current.albumartist_ids : [albumartist_id],
                                       artists:view.playerStatus.current.albumartists});
-            } else if (online && view.playerStatus.current.artist && view.playerStatus.current.artist!="?") {
-                view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ARTIST_ACTION, name:view.playerStatus.current.artist, svg:ACTIONS[GOTO_ARTIST_ACTION].svg});
             }
         }
         if (lmsOptions.showBand && view.playerStatus.current.band && view.playerStatus.current.band_id && useBand(view.playerStatus.current)) {
@@ -430,11 +431,11 @@ function nowplayingShowMenu(view, event) {
             ids: view.playerStatus.current.composer_ids ? view.playerStatus.current.composer_ids : [view.playerStatus.current.composer_id],
             artists:view.playerStatus.current.composers});
         }
-        if (view.playerStatus.current.album_id && view.playerStatus.current.album) {
+        if (online && view.playerStatus.current.album) {
+            view.menu.items.push({title:ACTIONS[GOTO_ALBUM_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ALBUM_ACTION, libId:view.playerStatus.current.album_id, name:view.playerStatus.current.album, icon:ACTIONS[GOTO_ALBUM_ACTION].icon, svg:ACTIONS[GOTO_ALBUM_ACTION].svg});
+        } else if (view.playerStatus.current.album_id && view.playerStatus.current.album) {
             view.menu.items.push({title:ACTIONS[GOTO_ALBUM_ACTION].title, act:NP_BROWSE_CMD, cmd:{command:["tracks"], params:["album_id:"+view.playerStatus.current.album_id, trackTags(true), SORT_KEY+"tracknum"], title:view.playerStatus.current.album,
                                   subtitle:view.playerStatus.current.albumartist ? view.playerStatus.current.albumartist : view.playerStatus.current.artist}, icon:ACTIONS[GOTO_ALBUM_ACTION].icon, svg:ACTIONS[GOTO_ALBUM_ACTION].svg});
-        } else if (online && view.playerStatus.current.album) {
-            view.menu.items.push({title:ACTIONS[GOTO_ALBUM_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ALBUM_ACTION, name:view.playerStatus.current.album, icon:ACTIONS[GOTO_ALBUM_ACTION].icon, svg:ACTIONS[GOTO_ALBUM_ACTION].svg});
         }
         view.playerStatus.current.favIcon = undefined;
         view.playerStatus.current.favUrl = undefined;
@@ -490,7 +491,7 @@ function nowplayingMenuAction(view, item) {
         bus.$emit("browse", item.cmd.command, item.cmd.params, item.cmd.title, 'now-playing', undefined, item.cmd.subtitle);
         view.close();
     } else if (NP_BROWSE_ONLINE_ACT==item.act) {
-        bus.$emit("browse-online", item.track, item.goto, item.name, 'now-playing');
+        bus.$emit("browse-online", item.track, item.goto, item.name, 'now-playing', item.libId);
         view.close();
     } else if (NP_SHARE_CMD==item.act) {
         bus.$emit("dlg.open", "npshare", view.coverUrl, view.playerStatus.current);

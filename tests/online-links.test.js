@@ -25,9 +25,20 @@ test('each of several artists is a link', () => {
     assert.equal(line.match(/show_online/g).length, 2);
 });
 
-test('a library track links to the library, also if it is from a service', () => {
+test("a service's track in the library links to the service where it is played, and to the library in its lists", () => {
     const { buildArtistLine, buildAlbumLine } = itemLinks();
     const track = { url: 'tidal://1.flc', artist: 'A', artist_id: 5, album: 'B', album_id: 6 };
+    for (const page of ['queue', 'now-playing']) {
+        assert.match(buildArtistLine(track, page), /show_online\(event, 'tidal:1',39,'A', '[a-z-]+',5\)/);
+        assert.match(buildAlbumLine(track, page), /show_online\(event, 'tidal:1',40,'B', '[a-z-]+',6\)/);
+    }
+    assert.match(buildArtistLine(track, 'browse'), /show_artist\(event, 5,/);
+    assert.match(buildAlbumLine(track, 'browse'), /showAlbum\(event, 6,5,/);
+});
+
+test('a local track links to the library', () => {
+    const { buildArtistLine, buildAlbumLine } = itemLinks();
+    const track = { url: 'file:///1.flac', artist: 'A', artist_id: 5, album: 'B', album_id: 6 };
     assert.match(buildArtistLine(track, 'queue'), /show_artist\(event, 5,/);
     assert.match(buildAlbumLine(track, 'queue'), /showAlbum\(event, 6,5,/);
 });

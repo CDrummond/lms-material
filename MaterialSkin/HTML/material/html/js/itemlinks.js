@@ -96,20 +96,26 @@ function onlineTrack(i) {
     return match && LMS_TRACK_DETAILS.has(match[1]) ? match[1]+":"+match[2] : undefined;
 }
 
-function show_online(event, track, act, title, page) {
+// Where it is played, a service's track links to the service even if it is in the library. Lists of the library keep to that.
+function usesOnlineLinks(i, page) {
+    return 'browse'!=page && undefined!=onlineTrack(i);
+}
+
+// 'libId' is the ID of the artist or album in the library, if it has one. That is opened if the service has no entry.
+function show_online(event, track, act, title, page, libId) {
     if (lmsNumVisibleMenus>0 || ('queue'==page && lmsQueueSelectionActive)) {
         return;
     }
     event.stopPropagation();
-    bus.$emit("browse-online", track, act, unescape(title), page);
+    bus.$emit("browse-online", track, act, unescape(title), page, libId);
     bus.$emit('linkClicked');
 }
 
-function buildOnlineLink(i, act, str, page) {
+function buildOnlineLink(i, act, str, page, libId) {
     let track = onlineTrack(i);
     return undefined==track
         ? str
-        : "<obj class=\"link-item\" onclick=\"show_online(event, \'"+track+"\',"+act+",\'"+escape(str)+"\', \'"+page+"\')\">" + str + "</obj>";
+        : "<obj class=\"link-item\" onclick=\"show_online(event, \'"+track+"\',"+act+",\'"+escape(str)+"\', \'"+page+"\'"+(undefined==libId ? "" : ","+libId)+")\">" + str + "</obj>";
 }
 
 // Details only name those that the service shows as artist
@@ -117,7 +123,11 @@ const ONLINE_ARTIST_TYPES = new Set(["artist", "trackartist", "albumartist"]);
 
 function addArtistLink(item, line, type, func, page, used, plain) {
     let canLink = (!IS_MOBILE || lmsOptions.touchLinks) && !plain;
-    let withoutId = name => canLink && ONLINE_ARTIST_TYPES.has(type) ? buildOnlineLink(item, GOTO_ARTIST_ACTION, name, page) : name;
+    let isOnlineType = ONLINE_ARTIST_TYPES.has(type);
+    let withoutId = name => canLink && isOnlineType ? buildOnlineLink(item, GOTO_ARTIST_ACTION, name, page) : name;
+    let withId = (id, name) => isOnlineType && usesOnlineLinks(item, page)
+        ? buildOnlineLink(item, GOTO_ARTIST_ACTION, name, page, id)
+        : buildLink(func, id, name, page);
     if (lmsOptions.showAllArtists && undefined!=item[type+"s"] && item[type+"s"].length>1) {
         let canUse = new Set();
         let canUseVals = [];
@@ -135,7 +145,7 @@ function addArtistLink(item, line, type, func, page, used, plain) {
             let vals = [];
             for (let i=0, loop=item[type+"s"], len=loop.length; i<len; ++i) {
                 if (canUse.has(i)) {
-                    vals.push(buildLink(func, item[type+"_ids"][i], loop[i], page));
+                    vals.push(withId(item[type+"_ids"][i], loop[i]));
                 }
             }
             line=addPart(line, vals.join(", "));
@@ -154,7 +164,7 @@ function addArtistLink(item, line, type, func, page, used, plain) {
                 id = item[type+"_ids"][0];
             }
             if (undefined!=id) {
-                line=addPart(line, buildLink(func, id, val, page));
+                line=addPart(line, withId(id, val));
             } else {
                 line=addPart(line, withoutId(val));
             }
@@ -263,8 +273,8 @@ function buildAlbumLine(i, page, plain, addSubtitle) {
             album+=" (" + i.year + ")";
         }
         let canLink = (!IS_MOBILE || lmsOptions.touchLinks) && !plain;
-        if (canLink && !i.album_id) {
-            album=buildOnlineLink(i, GOTO_ALBUM_ACTION, album, page);
+        if (canLink && (!i.album_id || usesOnlineLinks(i, page))) {
+            album=buildOnlineLink(i, GOTO_ALBUM_ACTION, album, page, i.album_id ? i.album_id : undefined);
         } else if (canLink) {
             let artist = undefined!=i.albumartist ? i.albumartist : i.artist;
             let artist_id = undefined!=i.albumartist_id ? i.albumartist_id : i.artist_id;

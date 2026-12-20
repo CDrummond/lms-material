@@ -24,6 +24,7 @@ const LIKE = {
 async function openMenu(track, reply) {
     const commands = [];
     const context = vm.createContext({
+        setTimeout,
         lmsOptions: {lang: 'en'},
         originalId: id => id,
         window: {console: {error() {}}, location: {hostname: 'lms'}},
@@ -36,22 +37,40 @@ async function openMenu(track, reply) {
     context.pluginCustomActions = {'queue-track': [LIKE, {title: 'Always', lmscommand: ['other']}]};
     const actions = await context.getTrackCustomActions('queue-track', PLAYER, track);
     context.performCustomAction(actions[0], PLAYER, track);
-    return {titles: Array.from(actions, act => act.title), commands};
+    return {titles: Array.from(actions, act => act.title), commands, actions};
 }
 
 test('the reply to the state command picks the form', async () => {
-    assert.deepEqual(await openMenu(QOBUZ_TRACK, async () => ({active: 1})),
-        {titles: ['Unlike', 'Always'], commands: ['fav state url:qobuz://123.flac', 'fav remove url:qobuz://123.flac']});
-    assert.deepEqual(await openMenu(QOBUZ_TRACK, async () => ({active: 0})),
-        {titles: ['Like', 'Always'], commands: ['fav state url:qobuz://123.flac', 'fav add url:qobuz://123.flac']});
+    for (const [active, title, command] of [[0, 'Like', 'add'], [1, 'Unlike', 'remove']]) {
+        const {titles, commands, actions} = await openMenu(QOBUZ_TRACK, async () => ({active}));
+        assert.deepEqual(titles, [title, 'Always']);
+        assert.deepEqual(commands, ['fav state url:qobuz://123.flac', `fav ${command} url:qobuz://123.flac`]);
+        assert.equal(actions[0].pending, false);
+    }
 });
 
 test('an action for other tracks is neither shown nor asked for its state', async () => {
-    assert.deepEqual(await openMenu(LOCAL_TRACK), {titles: ['Always'], commands: ['other']});
+    const {titles, commands} = await openMenu(LOCAL_TRACK);
+    assert.deepEqual(titles, ['Always']);
+    assert.deepEqual(commands, ['other']);
 });
 
-test('only the action without a known state is left out', async () => {
-    for (const reply of [async () => ({}), async () => { throw new Error('timeout'); }]) {
-        assert.deepEqual((await openMenu(QOBUZ_TRACK, reply)).titles, ['Always']);
+test('an action is pending until its state is known', async () => {
+    let answer;
+    const {titles, actions} = await openMenu(QOBUZ_TRACK, () => new Promise(resolve => { answer = resolve; }));
+    assert.deepEqual(titles, ['Like', 'Always']);
+    assert.equal(actions[0].pending, true);
+
+    answer({active: 1});
+    await new Promise(setImmediate);
+    assert.equal(actions[0].title, 'Unlike');
+    assert.equal(actions[0].pending, false);
+});
+
+test('an action without an answer stays pending', async () => {
+    for (const reply of [async () => ({}), async () => { throw new Error('closed'); }]) {
+        const {titles, actions} = await openMenu(QOBUZ_TRACK, reply);
+        assert.deepEqual(titles, ['Like', 'Always']);
+        assert.equal(actions[0].pending, true);
     }
 });

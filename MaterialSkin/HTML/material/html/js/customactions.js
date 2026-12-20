@@ -91,21 +91,23 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
 
 // The actions for the menu of a queue or now-playing track. One with a "state" has two forms, e.g. "Like" and "Unlike".
 // Its "state" is an LMS command that replies "active":0 if the action applies as it is, or "active":1 if the fields in its
-// "active" (title, icon, lmscommand, ...) replace its own. Any other reply, or none within 500ms, leaves the action out: the
-// menu opens once all states are known, as it should not change while open.
+// "active" (title, icon, lmscommand, ...) replace its own.
+//
+// The menu opens once all states are known, or after 500ms. An action is "pending" until its reply arrives, and is then
+// updated in place: it is shown disabled, so that no entry is added to, or removed from, an open menu.
 function getTrackCustomActions(section, player, track) {
-    let actions = getCustomActions(section, false, track.url) || [];
-    return Promise.all(actions.map(action => {
-        if (undefined==action.state) {
-            return action;
-        }
+    let actions = (getCustomActions(section, false, track.url) || []).map(action => Object.assign({pending:undefined!=action.state}, action));
+    let replies = actions.filter(action => action.pending).map(action => {
         let command = action.state.map(param => doReplacements(param, player, track));
-        return lmsCommand(player.id, command, undefined, 500).then(({data}) => {
-            return [action, Object.assign({}, action, action.active)][data.result.active];
+        return lmsCommand(player.id, command).then(({data}) => {
+            let form = [{}, action.active][data.result.active];
+            Object.assign(action, form, {pending:undefined==form});
         }).catch(err => {
             window.console.error(err);
         });
-    })).then(list => list.filter(action => undefined!=action));
+    });
+    let timeout = new Promise(resolve => setTimeout(resolve, 500));
+    return Promise.race([Promise.all(replies), timeout]).then(() => actions);
 }
 
 function performCustomAction(action, player, item) {

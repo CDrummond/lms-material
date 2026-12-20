@@ -447,9 +447,7 @@ function nowplayingShowMenu(view, event) {
             if (items!=view.menu.items) {
                 return; // Another menu was opened in the meantime
             }
-            customActions.forEach(action => {
-                items.push({title:action.title, act:NP_CUSTOM, icon:action.icon, svg:action.svg, customAction:action, track:track});
-            });
+            customActions.forEach(action => items.push(Object.assign(action, {act:NP_CUSTOM, track:track})));
             items.push({title:ACTIONS[MORE_ACTION].title, svg:ACTIONS[MORE_ACTION].svg, act:NP_INFO_ACT});
             view.menu.x = event.clientX;
             view.menu.y = event.clientY;
@@ -583,7 +581,7 @@ function nowplayingMenuAction(view, item) {
             }
         }
     } else if (NP_CUSTOM==item.act) {
-        let cmd = performCustomAction(item.customAction, view.$store.state.player, item.track);
+        let cmd = performCustomAction(item, view.$store.state.player, item.track);
         if (cmd!=undefined) {
             bus.$emit('browse', cmd.command, cmd.params, item.title, 'now-playing');
             bus.$emit('npclose');

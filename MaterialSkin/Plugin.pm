@@ -554,6 +554,13 @@ sub registerCustomAction {
     push(@{$PLUGIN_CUSTOM_ACTIONS->{$section}}, $action) if defined $action;
 }
 
+# For plugins to check what registered actions can use, as older versions ignore it and show the action for every track:
+#   state - "queue-track" and "track" actions can have a "filter", $URL, and a "state" (see getTrackCustomActions in
+#           customactions.js).
+sub customActionFeatures {
+    return { state => 1 };
+}
+
 sub registerPluginCSS {
     my $css = shift;
     if (_startsWith($css, "plugins/")) {

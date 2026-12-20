@@ -1403,8 +1403,9 @@ var lmsQueue = Vue.component("lms-queue", {
             showMenu(this, {show:true, actions:this.otherActions, x:event.clientX, y:event.clientY});
         },
         itemMenu(item, index, event) {
-            showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY,
-                            customActions:getCustomActions("queue-track", false, item.url)});
+            getTrackCustomActions("queue-track", this.$store.state.player, item).then(customActions => {
+                showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY, customActions:customActions});
+            });
         },
         contextMenu(item, index, event) {
             if (!IS_MOBILE) {

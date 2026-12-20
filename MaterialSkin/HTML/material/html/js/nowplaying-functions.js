@@ -442,14 +442,20 @@ function nowplayingShowMenu(view, event) {
         view.menu.items.push({title:ACTIONS[SHOW_IMAGE_ACTION].title, svg:ACTIONS[SHOW_IMAGE_ACTION].svg, act:NP_PIC_ACT});
         // A copy, as 'current' is updated when the next track starts, while these actions are for this one.
         let track = Object.assign({}, view.playerStatus.current);
-        (getCustomActions("track", false, track.url) || []).forEach(action => {
-            view.menu.items.push({title:action.title, act:NP_CUSTOM, icon:action.icon, svg:action.svg, customAction:action, track:track});
-        });
-        view.menu.items.push({title:ACTIONS[MORE_ACTION].title, svg:ACTIONS[MORE_ACTION].svg, act:NP_INFO_ACT});
-        view.menu.x = event.clientX;
-        view.menu.y = event.clientY;
-        view.$nextTick(() => {
-            view.menu.show = true;
+        let items = view.menu.items;
+        getTrackCustomActions("track", view.$store.state.player, track).then(customActions => {
+            if (items!=view.menu.items) {
+                return; // Another menu was opened in the meantime
+            }
+            customActions.forEach(action => {
+                items.push({title:action.title, act:NP_CUSTOM, icon:action.icon, svg:action.svg, customAction:action, track:track});
+            });
+            items.push({title:ACTIONS[MORE_ACTION].title, svg:ACTIONS[MORE_ACTION].svg, act:NP_INFO_ACT});
+            view.menu.x = event.clientX;
+            view.menu.y = event.clientY;
+            view.$nextTick(() => {
+                view.menu.show = true;
+            });
         });
     }
 }

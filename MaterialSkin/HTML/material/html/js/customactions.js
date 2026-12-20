@@ -89,6 +89,25 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
     return actions.length>0 ? actions : undefined;
 }
 
+// The actions for the menu of a queue or now-playing track. One with a "state" has two forms, e.g. "Like" and "Unlike".
+// Its "state" is an LMS command that replies "active":0 if the action applies as it is, or "active":1 if the fields in its
+// "active" (title, icon, lmscommand, ...) replace its own. Any other reply, or none within 500ms, leaves the action out: the
+// menu opens once all states are known, as it should not change while open.
+function getTrackCustomActions(section, player, track) {
+    let actions = getCustomActions(section, false, track.url) || [];
+    return Promise.all(actions.map(action => {
+        if (undefined==action.state) {
+            return action;
+        }
+        let command = action.state.map(param => doReplacements(param, player, track));
+        return lmsCommand(player.id, command, undefined, 500).then(({data}) => {
+            return [action, Object.assign({}, action, action.active)][data.result.active];
+        }).catch(err => {
+            window.console.error(err);
+        });
+    })).then(list => list.filter(action => undefined!=action));
+}
+
 function performCustomAction(action, player, item) {
     if (undefined!=action.prompt) {
         confirm(action.prompt, i18n('Yes')).then(res => {

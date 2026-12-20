@@ -871,7 +871,8 @@ function browseReplaceAction(view, id, actions, singleText, multiText, key) {
     return -1;
 }
 
-// In their own lists TIDAL and Deezer only tell with the parameters for 'More' that this is an artist
+// Most online artists are known by stdItem, but the rows of artists in a service's own lists (search, favorites)
+// may only tell by the type in the parameters for 'More', e.g. those of TIDAL and Deezer
 function browseIsOnlineArtist(item) {
     let more = undefined==item.actions ? undefined : item.actions[ACTIONS[MORE_ACTION].cmd];
     return STD_ITEM_ONLINE_ARTIST==item.stdItem || (undefined!=more && undefined!=more.params && "artist"==more.params.type);

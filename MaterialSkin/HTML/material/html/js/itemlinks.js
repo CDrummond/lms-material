@@ -89,7 +89,35 @@ function buildLink(func, id, str, page, extra) {
            (undefined==extra ? "" : ","+extra)+")\">" + str + "</obj>";
 }
 
+// A streaming service's track has no IDs of its artists and album, but its details have an entry for each. So link to
+// these, if the service has details for the ID in the track's URL. This is e.g. 'tidal:214426212'
+function onlineTrack(i) {
+    let match = undefined==i.url ? null : /^(\w+):\/\/(\d+)(\.\w+)?$/.exec(i.url);
+    return match && LMS_TRACK_DETAILS.has(match[1]) ? match[1]+":"+match[2] : undefined;
+}
+
+function show_online(event, track, act, title, page) {
+    if (lmsNumVisibleMenus>0 || ('queue'==page && lmsQueueSelectionActive)) {
+        return;
+    }
+    event.stopPropagation();
+    bus.$emit("browse-online", track, act, unescape(title), page);
+    bus.$emit('linkClicked');
+}
+
+function buildOnlineLink(i, act, str, page) {
+    let track = onlineTrack(i);
+    return undefined==track
+        ? str
+        : "<obj class=\"link-item\" onclick=\"show_online(event, \'"+track+"\',"+act+",\'"+escape(str)+"\', \'"+page+"\')\">" + str + "</obj>";
+}
+
+// Details only name those that the service shows as artist
+const ONLINE_ARTIST_TYPES = new Set(["artist", "trackartist", "albumartist"]);
+
 function addArtistLink(item, line, type, func, page, used, plain) {
+    let canLink = (!IS_MOBILE || lmsOptions.touchLinks) && !plain;
+    let withoutId = name => canLink && ONLINE_ARTIST_TYPES.has(type) ? buildOnlineLink(item, GOTO_ARTIST_ACTION, name, page) : name;
     if (lmsOptions.showAllArtists && undefined!=item[type+"s"] && item[type+"s"].length>1) {
         let canUse = new Set();
         let canUseVals = [];
@@ -103,7 +131,7 @@ function addArtistLink(item, line, type, func, page, used, plain) {
         if (canUseVals.length<1) {
             return line;
         }
-        if ((!IS_MOBILE || lmsOptions.touchLinks) && !plain && undefined!=item[type+"_ids"] && item[type+"_ids"].length==item[type+"s"].length) {
+        if (canLink && undefined!=item[type+"_ids"] && item[type+"_ids"].length==item[type+"s"].length) {
             let vals = [];
             for (let i=0, loop=item[type+"s"], len=loop.length; i<len; ++i) {
                 if (canUse.has(i)) {
@@ -112,7 +140,7 @@ function addArtistLink(item, line, type, func, page, used, plain) {
             }
             line=addPart(line, vals.join(", "));
         } else {
-            line=addPart(line, canUseVals.join(", "));
+            line=addPart(line, canUseVals.map(withoutId).join(", "));
         }
     } else {
         let val = item[type];
@@ -121,14 +149,14 @@ function addArtistLink(item, line, type, func, page, used, plain) {
                 return line;
             }
             used.add(val);
-            let id = (IS_MOBILE && !lmsOptions.touchLinks) || plain ? undefined : item[type+"_id"];
-            if (undefined==id && !plain && (!IS_MOBILE || lmsOptions.touchLinks) && undefined!=item[type+"_ids"]) {
+            let id = canLink ? item[type+"_id"] : undefined;
+            if (undefined==id && canLink && undefined!=item[type+"_ids"]) {
                 id = item[type+"_ids"][0];
             }
             if (undefined!=id) {
                 line=addPart(line, buildLink(func, id, val, page));
             } else {
-                line=addPart(line, val);
+                line=addPart(line, withoutId(val));
             }
         }
     }
@@ -234,7 +262,10 @@ function buildAlbumLine(i, page, plain, addSubtitle) {
         if (i.year && i.year>0) {
             album+=" (" + i.year + ")";
         }
-        if (i.album_id && (!IS_MOBILE || lmsOptions.touchLinks) && !plain) {
+        let canLink = (!IS_MOBILE || lmsOptions.touchLinks) && !plain;
+        if (canLink && !i.album_id) {
+            album=buildOnlineLink(i, GOTO_ALBUM_ACTION, album, page);
+        } else if (canLink) {
             let artist = undefined!=i.albumartist ? i.albumartist : i.artist;
             let artist_id = undefined!=i.albumartist_id ? i.albumartist_id : i.artist_id;
             album="<obj class=\"link-item\" onclick=\"showAlbum(event, "+i.album_id+","+artist_id+",\'"+escape(album)+"\',\'"+page+"\',\'"+escape(artist)+"\')\">" + album + "</obj>";

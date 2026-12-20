@@ -166,6 +166,10 @@
   my $blissMixer=Slim::Utils::PluginManager->isEnabled('Plugins::BlissMixer::Plugin') ? 1 : 0;
   my $lastMix=Slim::Utils::PluginManager->isEnabled('Plugins::LastMix::Plugin') ? 1 : 0;
   my $artistPics=$mai && Plugins::MaterialSkin::Plugin->readIntPref('plugin.musicartistinfo', 'browseArtistPictures', 1);
+  # Services that have details for a track's ID, with entries for its artists and album
+  my $trackDetails=join(',', map { "\"$_\"" }
+                             grep { !Slim::Control::Request->new(undef, [$_ . '_info', 'items', 0, 1])->isStatusNotDispatchable }
+                             ('deezer', 'qobuz', 'tidal'));
   my $srvEmblem=Plugins::MaterialSkin::Plugin->readIntPref('plugin.onlinelibrary', 'enableServiceEmblem', 1);
 
   my $supportReleaseTypes=Plugins::MaterialSkin::Plugin->readIntPref('server', 'ignoreReleaseTypes', 0) ? "false" : "true";
@@ -204,6 +208,7 @@
   print("const LMS_P_BMIX=$blissMixer;");
   print("const LMS_P_LMIX=$lastMix;");
   print("const LMS_P_RMIX=$rndMix;");
+  print("const LMS_TRACK_DETAILS=new Set([$trackDetails]);");
   print("const LMS_DEF_ARTIST_PICS=$artistPics;");
   print("const LMS_DEF_SRV_EMBLEM=$srvEmblem;");
   print("const LMS_DEF_NO_GENRE_FILTER=$noGenreFilter;");

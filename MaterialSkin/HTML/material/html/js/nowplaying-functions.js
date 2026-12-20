@@ -204,8 +204,12 @@ function nowplayingOnPlayerStatus(view, playerStatus) {
         } else if (undefined!=playerStatus.current.discsubtitle) {
             view.playerStatus.current.album+=SEPARATOR + playerStatus.current.discsubtitle;
         }
-        view.playerStatus.current.albumLine = buildAlbumLine(playerStatus.current, 'now-playing', false, true);
         trackChanged = true;
+    }
+    // Might link to the track's details, so can be another one even if the album has the same name
+    let albumLine = buildAlbumLine(playerStatus.current, 'now-playing', false, true);
+    if (albumLine!=view.playerStatus.current.albumLine) {
+        view.playerStatus.current.albumLine = albumLine;
     }
     let rating = undefined==playerStatus.current.rating ? 0 : playerStatus.current.rating;
     if (rating!=view.rating.setting) {
@@ -391,6 +395,7 @@ function nowplayingShowMenu(view, event) {
 
         view.menu.items=[];
         view.menu.icons=true;
+        let online = onlineTrack(view.playerStatus.current);
         let artist_id = view.playerStatus.current.artist_ids
                     ? view.playerStatus.current.artist_ids[0]
                     : view.playerStatus.current.artist_id;
@@ -406,6 +411,8 @@ function nowplayingShowMenu(view, event) {
                 view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_CMD, cmd:{command:["albums"], params:[ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER, "role_id:ALBUMARTIST"], title:view.playerStatus.current.albumartist}, svg:ACTIONS[GOTO_ARTIST_ACTION].svg,
                                       ids: view.playerStatus.current.albumartist_ids ? view.playerStatus.current.albumartist_ids : [albumartist_id],
                                       artists:view.playerStatus.current.albumartists});
+            } else if (online && view.playerStatus.current.artist && view.playerStatus.current.artist!="?") {
+                view.menu.items.push({title:ACTIONS[GOTO_ARTIST_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ARTIST_ACTION, name:view.playerStatus.current.artist, svg:ACTIONS[GOTO_ARTIST_ACTION].svg});
             }
         }
         if (lmsOptions.showBand && view.playerStatus.current.band && view.playerStatus.current.band_id && useBand(view.playerStatus.current)) {
@@ -426,6 +433,8 @@ function nowplayingShowMenu(view, event) {
         if (view.playerStatus.current.album_id && view.playerStatus.current.album) {
             view.menu.items.push({title:ACTIONS[GOTO_ALBUM_ACTION].title, act:NP_BROWSE_CMD, cmd:{command:["tracks"], params:["album_id:"+view.playerStatus.current.album_id, trackTags(true), SORT_KEY+"tracknum"], title:view.playerStatus.current.album,
                                   subtitle:view.playerStatus.current.albumartist ? view.playerStatus.current.albumartist : view.playerStatus.current.artist}, icon:ACTIONS[GOTO_ALBUM_ACTION].icon, svg:ACTIONS[GOTO_ALBUM_ACTION].svg});
+        } else if (online && view.playerStatus.current.album) {
+            view.menu.items.push({title:ACTIONS[GOTO_ALBUM_ACTION].title, act:NP_BROWSE_ONLINE_ACT, track:online, goto:GOTO_ALBUM_ACTION, name:view.playerStatus.current.album, icon:ACTIONS[GOTO_ALBUM_ACTION].icon, svg:ACTIONS[GOTO_ALBUM_ACTION].svg});
         }
         view.playerStatus.current.favIcon = undefined;
         view.playerStatus.current.favUrl = undefined;
@@ -479,6 +488,9 @@ function nowplayingMenuAction(view, item) {
             }
         }
         bus.$emit("browse", item.cmd.command, item.cmd.params, item.cmd.title, 'now-playing', undefined, item.cmd.subtitle);
+        view.close();
+    } else if (NP_BROWSE_ONLINE_ACT==item.act) {
+        bus.$emit("browse-online", item.track, item.goto, item.name, 'now-playing');
         view.close();
     } else if (NP_SHARE_CMD==item.act) {
         bus.$emit("dlg.open", "npshare", view.coverUrl, view.playerStatus.current);

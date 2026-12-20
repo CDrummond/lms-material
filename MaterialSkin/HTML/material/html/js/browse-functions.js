@@ -2453,7 +2453,9 @@ function browseOnlineTrack(view, track, act, name, page) {
         if (!view.$store.state.desktopLayout) {
             view.$store.commit('setPage', 'browse');
         }
-        browseGoHome(view, false);
+        if ('browse'!=page) { // A link in a list, e.g. of a saved playlist, opens on top of that
+            browseGoHome(view, false);
+        }
         browseOpenArtistEntry(view, item, choice, baseActions, page);
     }, () => logAndShowError(undefined, i18n("No entries found")));
 }

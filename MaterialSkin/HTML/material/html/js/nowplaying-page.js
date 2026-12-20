@@ -494,9 +494,6 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         bus.$on('mobileBarChanged', function() {
             this.controlBar(true);
         }.bind(this));
-        bus.$on('customActions', function(val) {
-            this.customActions = getCustomActions("track", false);
-        }.bind(this));
 
         this.info.showTabs=getLocalStorageBool("showTabs", false);
         bus.$on('closeNowPlaying', function() {

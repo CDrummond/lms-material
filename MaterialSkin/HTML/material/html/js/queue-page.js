@@ -462,7 +462,7 @@ var lmsQueue = Vue.component("lms-queue", {
   <v-list v-if="menu.item">
    <template v-for="(action, index) in menu.item.actions">
     <v-divider v-if="DIVIDER==action"></v-divider>
-    <template v-for="(cact, cindex) in queueCustomActions" v-else-if="CUSTOM_ACTIONS==action">
+    <template v-for="(cact, cindex) in menu.customActions" v-else-if="CUSTOM_ACTIONS==action">
      <v-list-tile role="menuitem" @click="itemCustomAction(cact, menu.item, menu.index, $event)">
       <v-list-tile-avatar>
        <v-icon v-if="undefined==cact.svg">{{cact.icon}}</v-icon>
@@ -551,7 +551,6 @@ var lmsQueue = Vue.component("lms-queue", {
             highlightIndex: -1,
             searchActive: false,
             coverUrl: undefined,
-            queueCustomActions: [],
             nowPlayingExpanded: false,
             maiShown: false,
             nowPlayingWide:0,
@@ -645,9 +644,6 @@ var lmsQueue = Vue.component("lms-queue", {
             this.timestamp=0;
             this.getDuration();
             this.clearSelection();
-        }.bind(this));
-        bus.$on('customActions', function(val) {
-            this.queueCustomActions = getCustomActions("queue-track", false);
         }.bind(this));
         bus.$on('playerStatus', function(playerStatus) {
             if (playerStatus.playlist.shuffle!=this.playerStatus.shuffle) {
@@ -1407,7 +1403,8 @@ var lmsQueue = Vue.component("lms-queue", {
             showMenu(this, {show:true, actions:this.otherActions, x:event.clientX, y:event.clientY});
         },
         itemMenu(item, index, event) {
-            showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY});
+            showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY,
+                            customActions:getCustomActions("queue-track", false, item.url)});
         },
         contextMenu(item, index, event) {
             if (!IS_MOBILE) {

@@ -440,11 +440,11 @@ function nowplayingShowMenu(view, event) {
             view.menu.items.push({title:ACTIONS[COPY_DETAILS_ACTION].title, act:NP_COPY_DETAILS_CMD, icon:ACTIONS[COPY_DETAILS_ACTION].icon});
         }
         view.menu.items.push({title:ACTIONS[SHOW_IMAGE_ACTION].title, svg:ACTIONS[SHOW_IMAGE_ACTION].svg, act:NP_PIC_ACT});
-        if (view.customActions && view.customActions.length>0) {
-            for (let i=0, loop=view.customActions, len=loop.length; i<len; ++i) {
-                view.menu.items.push({title:loop[i].title, act:NP_CUSTOM+i, icon:loop[i].icon, svg:loop[i].svg});
-            }
-        }
+        // A copy, as 'current' is updated when the next track starts, while these actions are for this one.
+        let track = Object.assign({}, view.playerStatus.current);
+        (getCustomActions("track", false, track.url) || []).forEach(action => {
+            view.menu.items.push({title:action.title, act:NP_CUSTOM, icon:action.icon, svg:action.svg, customAction:action, track:track});
+        });
         view.menu.items.push({title:ACTIONS[MORE_ACTION].title, svg:ACTIONS[MORE_ACTION].svg, act:NP_INFO_ACT});
         view.menu.x = event.clientX;
         view.menu.y = event.clientY;
@@ -576,14 +576,11 @@ function nowplayingMenuAction(view, item) {
                 }
             }
         }
-    } else if (view.customActions && item.act>=NP_CUSTOM) {
-        let ca = item.act-NP_CUSTOM;
-        if (ca>=0 && ca<view.customActions.length) {
-            let cmd = performCustomAction(view.customActions[ca], view.$store.state.player, view.playerStatus.current);
-            if (cmd!=undefined) {
-                bus.$emit('browse', cmd.command, cmd.params, item.title, 'now-playing');
-                bus.$emit('npclose');
-            }
+    } else if (NP_CUSTOM==item.act) {
+        let cmd = performCustomAction(item.customAction, view.$store.state.player, item.track);
+        if (cmd!=undefined) {
+            bus.$emit('browse', cmd.command, cmd.params, item.title, 'now-playing');
+            bus.$emit('npclose');
         }
     }
 }

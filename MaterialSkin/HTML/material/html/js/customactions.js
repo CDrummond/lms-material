@@ -26,9 +26,8 @@ function initCustomActions() {
     lmsCommand("", ["material-skin", "plugin-actions"]).then(({data}) => {
         if (data && data.result && data.result.actions) {
             pluginCustomActions = JSON.parse(data.result.actions);
-            // Re-emit, as this and the customactions.json fetch below race. "track" and
-            // "queue-track" are resolved once, on this event, so whichever lands second
-            // needs to trigger it or those two miss whatever it brought.
+            // Re-emit, as this and the customactions.json fetch below race, so whichever
+            // lands second needs to trigger an update.
             bus.$emit('customActions');
         }
     }).catch(err => {
@@ -104,7 +103,7 @@ function performCustomAction(action, player, item) {
 
 const ACTION_KEYS = ['ID', 'NAME', 'ARTISTID', 'ARTISTNAME', 'ALBUMID', 'ALBUMNAME', 'TRACKID', 'TRACKNAME',
                      'TRACKNUM', 'DISC', 'GENREID', 'GENRENAME', 'YEAR', 'PLAYLISTID', 'PLAYLISTNAME', 'COMPOSER',
-                     'CONDUCTOR', 'BAND', 'LANG', 'FAVURL', 'TITLE', 'ITEMID', 'SERVICE', 'SUBTITLE'];
+                     'CONDUCTOR', 'BAND', 'LANG', 'FAVURL', 'TITLE', 'ITEMID', 'SERVICE', 'SUBTITLE', 'URL'];
 
 function doReplacements(string, player, item) {
     let val = ''+string;
@@ -188,6 +187,10 @@ function doReplacements(string, player, item) {
         }
         if (undefined!=item.presetParams && undefined!=item.presetParams.favorites_url) {
             val=val.replaceAll("$FAVURL", item.presetParams.favorites_url);
+        }
+        // Queue and now-playing tracks have their own URL, but no favorites_url.
+        if (undefined!=item.url) {
+            val=val.replaceAll("$URL", item.url);
         }
         // Online/app browse items: the service the item was browsed from, and the raw
         // second line (e.g. "Artist (Year)") - see browse-resp.js item_loop handling.

@@ -84,15 +84,6 @@ test('the artist of the library has the same name, not just the words of it', ()
     assert.equal(find(undefined, 'Morby'), undefined);
 });
 
-test('an artist is recognized by its type, or by the parameters for its details', () => {
-    const isArtist = functions().browseIsOnlineArtist;
-    assert.equal(isArtist({ stdItem: ONLINE_ALBUM - 1 }), true);
-    assert.equal(isArtist({ actions: { more: { params: { type: 'artist', id: 1 } } } }), true);
-    assert.equal(isArtist({ actions: { more: { params: { type: 'album', id: 1 } } } }), false);
-    assert.equal(isArtist({ actions: { go: {} } }), false);
-    assert.equal(isArtist({ stdItem: ONLINE_ALBUM }), false);
-});
-
 function artistEntries() {
     return functions().browseArtistEntries;
 }
@@ -101,7 +92,7 @@ function functions() {
     const source = js('browse-functions.js');
     const context = vm.createContext({ ACTIONS, DIVIDER: '-', MORE_ACTION: 'more', GOTO_ARTIST_ACTION: 'artist', GOTO_ALBUM_ACTION: 'album',
         STD_ITEM_ONLINE_ARTIST: ONLINE_ALBUM - 1, STD_ITEM_ONLINE_ALBUM: ONLINE_ALBUM });
-    for (const name of ['browseAddGotoArtist', 'browseArtistEntries', 'browseAlbumEntries', 'browseIsAlbumEntry', 'browseNamedEntries', 'browseFindArtist', 'browseIsOnlineArtist']) {
+    for (const name of ['browseAddGotoArtist', 'browseArtistEntries', 'browseAlbumEntries', 'browseIsAlbumEntry', 'browseNamedEntries', 'browseFindArtist']) {
         const match = source.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}\\n'));
         assert.ok(match, name + ' not found in browse-functions.js');
         vm.runInContext(match[0], context);

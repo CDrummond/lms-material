@@ -443,7 +443,7 @@ function nowplayingShowMenu(view, event) {
         // A copy, as 'current' is updated when the next track starts, while these actions are for this one.
         let track = Object.assign({}, view.playerStatus.current);
         let items = view.menu.items;
-        getTrackCustomActions("track", view.$store.state.player, track).then(customActions => {
+        getTrackCustomActions(view.customActions, view.$store.state.player, track).then(customActions => {
             if (items!=view.menu.items) {
                 return; // Another menu was opened in the meantime
             }

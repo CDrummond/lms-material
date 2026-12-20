@@ -551,6 +551,7 @@ var lmsQueue = Vue.component("lms-queue", {
             highlightIndex: -1,
             searchActive: false,
             coverUrl: undefined,
+            queueCustomActions: [],
             nowPlayingExpanded: false,
             maiShown: false,
             nowPlayingWide:0,
@@ -644,6 +645,9 @@ var lmsQueue = Vue.component("lms-queue", {
             this.timestamp=0;
             this.getDuration();
             this.clearSelection();
+        }.bind(this));
+        bus.$on('customActions', function(val) {
+            this.queueCustomActions = getCustomActions("queue-track", false);
         }.bind(this));
         bus.$on('playerStatus', function(playerStatus) {
             if (playerStatus.playlist.shuffle!=this.playerStatus.shuffle) {
@@ -1405,7 +1409,7 @@ var lmsQueue = Vue.component("lms-queue", {
             showMenu(this, {show:true, actions:this.otherActions, x:event.clientX, y:event.clientY});
         },
         getItemCustomActions(item) {
-            return getTrackCustomActions("queue-track", this.$store.state.player, item);
+            return getTrackCustomActions(this.queueCustomActions, this.$store.state.player, item);
         },
         itemMenu(item, index, event, customActions=this.getItemCustomActions(item)) {
             customActions.then(customActions => {

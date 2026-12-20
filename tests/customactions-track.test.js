@@ -35,7 +35,7 @@ async function openMenu(track, reply) {
     });
     vm.runInContext(source, context);
     context.pluginCustomActions = {'queue-track': [LIKE, {title: 'Always', lmscommand: ['other']}]};
-    const actions = await context.getTrackCustomActions('queue-track', PLAYER, track);
+    const actions = await context.getTrackCustomActions(context.getCustomActions('queue-track', false), PLAYER, track);
     context.performCustomAction(actions[0], PLAYER, track);
     return {titles: Array.from(actions, act => act.title), commands, actions};
 }

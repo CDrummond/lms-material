@@ -26,8 +26,9 @@ function initCustomActions() {
     lmsCommand("", ["material-skin", "plugin-actions"]).then(({data}) => {
         if (data && data.result && data.result.actions) {
             pluginCustomActions = JSON.parse(data.result.actions);
-            // Re-emit, as this and the customactions.json fetch below race, so whichever
-            // lands second needs to trigger an update.
+            // Re-emit, as this and the customactions.json fetch below race. "track" and
+            // "queue-track" are resolved once, on this event, so whichever lands second
+            // needs to trigger it or those two miss whatever it brought.
             bus.$emit('customActions');
         }
     }).catch(err => {
@@ -89,14 +90,16 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
     return actions.length>0 ? actions : undefined;
 }
 
-// The actions for the menu of a queue or now-playing track. One with a "state" has two forms, e.g. "Like" and "Unlike".
-// Its "state" is an LMS command that replies "active":0 if the action applies as it is, or "active":1 if the fields in its
-// "active" (title, icon, lmscommand, ...) replace its own.
+// The actions for the menu of a queue or now-playing track: those of its section, as resolved by getCustomActions, whose
+// "filter" its URL starts with. One with a "state" has two forms, e.g. "Like" and "Unlike". Its "state" is an LMS command
+// that replies "active":0 if the action applies as it is, or "active":1 if the fields in its "active" (title, icon,
+// lmscommand, ...) replace its own.
 //
 // The menu opens once all states are known, or after 500ms. An action is "pending" until its reply arrives, and is then
 // updated in place: it is shown disabled, so that no entry is added to, or removed from, an open menu.
-function getTrackCustomActions(section, player, track) {
-    let actions = (getCustomActions(section, false, track.url) || []).map(action => Object.assign({pending:undefined!=action.state}, action));
+function getTrackCustomActions(sectionActions, player, track) {
+    let actions = (sectionActions || []).filter(action => undefined==action.filter || undefined==track.url || track.url.startsWith(action.filter))
+                                        .map(action => Object.assign({pending:undefined!=action.state}, action));
     let replies = actions.filter(action => action.pending).map(action => {
         let command = action.state.map(param => doReplacements(param, player, track));
         return lmsCommand(player.id, command).then(({data}) => {

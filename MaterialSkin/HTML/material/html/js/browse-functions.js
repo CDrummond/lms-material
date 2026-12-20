@@ -2438,6 +2438,27 @@ function browseOnlineArtist(view, item, act, notFound) {
         notFound();
         return;
     }
+    browseOnlineDetails(view, item, command, act, (choice, baseActions) => browseOpenArtistEntry(view, item, choice, baseActions), notFound);
+}
+
+// Likewise for a track that is playing, or in the queue. 'track' is from onlineTrack()
+function browseOnlineTrack(view, track, act, name, page) {
+    if (view.$store.state.desktopLayout && 'now-playing'==page && view.nowPlayingExpanded) {
+        page = NP_EXPANDED;
+    }
+    let [service, id] = track.split(":");
+    let item = {id:"online_track:"+track, title:name, subtitle:name, saveableTrack:true};
+    browseOnlineDetails(view, item, {command:[service+"_info", "items"], params:["menu:1", "type:track", "id:"+id]}, act, (choice, baseActions) => {
+        view.clearSelection();
+        if (!view.$store.state.desktopLayout) {
+            view.$store.commit('setPage', 'browse');
+        }
+        browseGoHome(view, false);
+        browseOpenArtistEntry(view, item, choice, baseActions, page);
+    }, () => logAndShowError(undefined, i18n("No entries found")));
+}
+
+function browseOnlineDetails(view, item, command, act, open, notFound) {
     view.fetchingItem = item.id;
     lmsList(view.playerId(), command.command, command.params, 0, LMS_BATCH_SIZE, false, view.nextReqId()).then(({data}) => {
         if (!view.isCurrentReq(data)) {
@@ -2452,11 +2473,11 @@ function browseOnlineArtist(view, item, act, notFound) {
         if (choices.length<1) {
             notFound();
         } else if (choices.length<2) {
-            browseOpenArtistEntry(view, item, choices[0], resp.baseActions);
+            open(choices[0], resp.baseActions);
         } else {
             choose(albums.length>0 ? i18n("Go to") : ACTIONS[GOTO_ARTIST_ACTION].title, choices).then(choice => {
                 if (undefined!=choice) {
-                    browseOpenArtistEntry(view, item, choice, resp.baseActions);
+                    open(choice, resp.baseActions);
                 }
             });
         }
@@ -2498,10 +2519,10 @@ function browseNamedEntries(entries, isWanted) {
     return found;
 }
 
-function browseOpenArtistEntry(view, item, choice, baseActions) {
+function browseOpenArtistEntry(view, item, choice, baseActions, prevPage) {
     let image = choice.entry.image || (STD_ITEM_ONLINE_ALBUM==choice.stdItem ? item.image : undefined); // A track has the cover of its album
     view.fetchItems(browseBuildCommand(view, choice.entry, "go", undefined, undefined, baseActions),
-                    {cancache:false, id:choice.id, title:choice.title, stdItem:choice.stdItem, image:image});
+                    {cancache:false, id:choice.id, title:choice.title, stdItem:choice.stdItem, image:image}, prevPage);
 }
 
 function browseBuildCommand(view, item, commandName, doReplacements, allowLibId, slimBrowseBaseActions) {

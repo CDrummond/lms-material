@@ -1470,6 +1470,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 lmsCommand(this.playerId(), act.command);
             } else if (act.isListItemInMenu) {
                 this.click(act);
+            } else if (undefined!=act.libraryArtist) {
+                browseGoToItem(this, ["albums"], ["artist_id:"+act.libraryArtist.id, ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER], act.libraryArtist.artist, 'browse', false);
             } else if (act.albumRating) {
                 this.setAlbumRating();
             } else if (act.custom) {

@@ -816,6 +816,8 @@ function browseHandleListResponse(view, item, command, resp, prevPage, appendIte
                 }
                 browseReplaceAction(view, SERVICES_PLACEHOLDER, actions, i18n("Browse on %1"), i18n("Browse on"), "browse-on");
             }
+        } else if (view.current && browseIsOnlineArtist(view.current)) {
+            browseAddLibraryArtist(view, view.current.title);
         }
         // Issue #1231 Clicking on album link in queue, or now-playing, will browse tracks - but only show
         // current artist. LMS9.2 /might/ send an album_header with titles_loop - if so use that.
@@ -867,6 +869,32 @@ function browseReplaceAction(view, id, actions, singleText, multiText, key) {
         }
     }
     return -1;
+}
+
+// In their own lists TIDAL and Deezer only tell with the parameters for 'More' that this is an artist
+function browseIsOnlineArtist(item) {
+    let more = undefined==item.actions ? undefined : item.actions[ACTIONS[MORE_ACTION].cmd];
+    return STD_ITEM_ONLINE_ARTIST==item.stdItem || (undefined!=more && undefined!=more.params && "artist"==more.params.type);
+}
+
+// The other direction of "Browse on": from a service's artist to the one of the same name in the library, if there is one
+function browseAddLibraryArtist(view, name) {
+    let actions = view.currentActions; // Also those of this page if another one is shown by the time of the response
+    let params = ["search:"+name];
+    browseAddLibId(view, params);
+    lmsCommand("", ["artists", 0, LMS_BATCH_SIZE].concat(params)).then(({data}) => {
+        let artist = browseFindArtist(data && data.result ? data.result.artists_loop : undefined, name);
+        if (undefined!=artist) {
+            actions.unshift({title:i18n("Browse in library"), svg:"library-music-outline", libraryArtist:artist});
+        }
+    }).catch(err => {
+        logError(err);
+    });
+}
+
+// LMS finds all artists that have the words in their name
+function browseFindArtist(artists, name) {
+    return undefined==artists ? undefined : artists.find(a => a.artist.toLowerCase()==name.toLowerCase());
 }
 
 function browseGetRoles(view, curitem, currentRoleIds) {

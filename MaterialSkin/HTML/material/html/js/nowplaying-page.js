@@ -229,6 +229,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <v-list-tile-sub-title v-else-if="playerStatus.current.artistAndComposer" v-html="playerStatus.current.artistAndComposer"></v-list-tile-sub-title>
      <v-list-tile-sub-title v-else-if="playerStatus.current.albumLine" v-html="playerStatus.current.albumLine"></v-list-tile-sub-title>
      <v-list-tile-sub-title v-else-if="playerStatus.current.title">&#x22ef;</v-list-tile-sub-title>
+     <div v-if="barContextText" ref="barContextCheck" class="v-list__tile__sub-title np-bar-context-check" aria-hidden="true" v-html="barContextText"></div>
     </v-list-tile-content>
     <v-list-tile-action v-if="desktopLayout" v-bind:class="{'np-bar-action-wide': techInfo || npBarRatings}">
      <div v-if="playerStatus.playlist.count>1 && (npBarRatings || techInfo)" class="np-bar-time " v-bind:class="{'np-bar-time-r': techInfo || npBarRatings}"><obj v-bind:class="{'link-item-ct':coloredToolbars,'link-item':!coloredToolbars}" @click="toggleTime()">{{formattedTime}}</obj>{{SEPARATOR}}<obj v-bind:class="{'link-item':totalTogglesQueue && !coloredToolbars, 'link-item-ct':totalTogglesQueue && coloredToolbars}" @click.stop="trackCountClicked">{{playerStatus.playlist.current | trackCount(playerStatus.playlist.count)}}</obj></div>
@@ -445,7 +446,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                  landscape: false,
                  wide: 0,
                  windowWidth: 10,
-                 barInfoWithContextWidth: 10,
+                 barContextFits: true,
                  largeView: false,
                  menu: { show: false, x:0, y:0, items: [], icons:false, tab:undefined, section:undefined, index:undefined },
                  rating: {value:0, setting:0},
@@ -1308,10 +1309,18 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         checkWindowSize() {
             this.checkLandscape();
+            this.checkBarContext();
             this.sizeCheckDelay = 0;
             if (window.innerHeight<LMS_MIN_NP_LARGE_INFO_HEIGHT) {
                 this.largeView = false;
                 this.info.show = false;
+            }
+        },
+        checkBarContext() {
+            // Is there room for 'by X from Y', or just 'X . Y'? A hidden copy of the text tells.
+            let elem = this.$refs.barContextCheck;
+            if (undefined!=elem && elem.clientWidth>0) {
+                this.barContextFits = elem.scrollWidth<=elem.clientWidth;
             }
         },
         checkLandscape() {
@@ -1613,8 +1622,10 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             return this.$store.state.nowPlayingContext && undefined!=this.playerStatus.current.artistAndComposerWithContext && !isEmpty(this.playerStatus.current.albumLine) ? i18n('<obj>from</obj> %1', this.playerStatus.current.albumLine).replaceAll("<obj>", "<obj class=\"ext-details\">") : this.playerStatus.current.albumLine
         },
         barInfoWithContext() {
+            return this.barContextFits ? this.barContextText : undefined;
+        },
+        barContextText() {
             if (this.$store.state.nowPlayingContext &&
-                this.windowWidth-(this.desktopLayout ? (this.techInfo && this.technicalInfo ? 570 : 450) : 240)>this.barInfoWithContextWidth &&
                 undefined!=this.playerStatus.current.artistAndComposerWithContext && this.albumLine) {
                 return replaceBr(this.artistAndComposerLine, " ")+" " + this.albumLine
             }
@@ -1640,6 +1651,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                    undefined!=this.playerStatus.current && undefined!=this.playerStatus.current.time && undefined!=this.playerStatus.current.duration &&
                    this.playerStatus.current.duration<=MAX_LYRICS_DURATION
         }
+    },
+    updated() {
+        this.checkBarContext();
     },
     beforeDestroy() {
         this.stopPositionInterval();

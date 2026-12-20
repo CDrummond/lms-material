@@ -274,15 +274,6 @@ function nowplayingOnPlayerStatus(view, playerStatus) {
         view.playerStatus.current.artistAndComposerWithContext = undefined==source || undefined==source.context || !source.context
             ? undefined
             : buildArtistWithContext(playerStatus.current, 'now-playing', useBandTag, useComposerTag, useConductorTag);
-        let width = 0;
-        if (undefined!=view.playerStatus.current.artistAndComposerWithContext) {
-            let elem = document.getElementById("stringLenCheckElem");
-            if (undefined!=elem) {
-                elem.innerHTML = replaceBr(view.artistAndComposerLine, ", ")+", " + view.allbumWithContext;
-                width = elem.getBoundingClientRect().width;
-            }
-        }
-        view.barInfoWithContextWidth = width;
     }
     if (playerStatus.playlist.shuffle!=view.playerStatus.playlist.shuffle) {
         view.playerStatus.playlist.shuffle = playerStatus.playlist.shuffle;

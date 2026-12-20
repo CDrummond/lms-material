@@ -4707,8 +4707,13 @@ div.v-subheader {
  border-color: var(--accent-color)!important;
 }
 
-#stringLenCheckElem {
- visibility:hidden!important;
+/* As wide as the line above it, whatever its text: that must not push other items of the bar */
+.np-bar-details .np-bar-context-check {
+ visibility:hidden;
+ width:0;
+ min-width:100%;
+ height:0;
+ flex:none;
 }
 
 .lyrion-logo {

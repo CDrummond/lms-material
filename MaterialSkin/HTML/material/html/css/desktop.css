@@ -264,13 +264,17 @@
  margin-right:12px;
 }
 
+/* Tech info and ratings take more room, and have no queue button */
 @media (max-width: 650px) {
- .np-bar-details .v-list__tile__action {
+ .np-bar-details .v-list__tile__action.np-bar-action-wide {
   display:none!important;
  }
 }
 
 @media (max-width: 550px) {
+ .np-bar-details .v-list__tile__action {
+  display:none!important;
+ }
  #np-bar-prev, #np-bar-next, #np-bar-stop {
   display:none!important;
  }

@@ -1470,6 +1470,8 @@ var lmsBrowse = Vue.component("lms-browse", {
                 lmsCommand(this.playerId(), act.command);
             } else if (act.isListItemInMenu) {
                 this.click(act);
+            } else if (undefined!=act.libraryArtist) {
+                browseGoToItem(this, ["albums"], ["artist_id:"+act.libraryArtist.id, ARTIST_ALBUM_TAGS, SORT_KEY+ARTIST_ALBUM_SORT_PLACEHOLDER], act.libraryArtist.artist, 'browse', false);
             } else if (act.albumRating) {
                 this.setAlbumRating();
             } else if (act.custom) {
@@ -2594,8 +2596,8 @@ var lmsBrowse = Vue.component("lms-browse", {
             browseGoToItem(this, cmd, params, title, page, clearHistory, subtitle);
         }.bind(this));
 
-        bus.$on('browse-online', function(track, act, name, page) {
-            browseOnlineTrack(this, track, act, name, page);
+        bus.$on('browse-online', function(track, act, name, page, libId) {
+            browseOnlineTrack(this, track, act, name, page, libId);
         }.bind(this));
 
         bus.$on('refreshList', function(section) {

@@ -90,6 +90,31 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
     return actions.length>0 ? actions : undefined;
 }
 
+// The actions for the menu of a queue or now-playing track: those of its section, as resolved by getCustomActions, whose
+// "filter" its URL starts with. One with a "state" has two forms, e.g. "Like" and "Unlike". Its "state" is an LMS command
+// that replies "active":0 if the action applies as it is, or "active":1 if the fields in its "active" (title, icon,
+// lmscommand, ...) replace its own.
+//
+// The menu opens once all states are known, or after 500ms. Until its reply arrives, an action has the form for
+// "active":0, which is by far the most common, and is then updated in place. Its "titles" are those of both forms, for the
+// menu to reserve their width: neither an entry nor the size of an open menu changes.
+function getTrackCustomActions(sectionActions, player, track) {
+    let actions = (sectionActions || []).filter(action => undefined==action.filter || undefined==track.url || track.url.startsWith(action.filter))
+                                        .map(action => Object.assign({titles:action.title+'\n'+Object.assign({}, action, action.active).title}, action));
+    let replies = actions.filter(action => undefined!=action.state).map(action => {
+        let command = action.state.map(param => doReplacements(param, player, track));
+        return lmsCommand(player.id, command).then(({data}) => {
+            if (1==data.result.active) {
+                Object.assign(action, action.active);
+            }
+        }).catch(err => {
+            window.console.error(err);
+        });
+    });
+    let timeout = new Promise(resolve => setTimeout(resolve, 500));
+    return Promise.race([Promise.all(replies), timeout]).then(() => actions);
+}
+
 function performCustomAction(action, player, item) {
     if (undefined!=action.prompt) {
         confirm(action.prompt, i18n('Yes')).then(res => {
@@ -104,7 +129,7 @@ function performCustomAction(action, player, item) {
 
 const ACTION_KEYS = ['ID', 'NAME', 'ARTISTID', 'ARTISTNAME', 'ALBUMID', 'ALBUMNAME', 'TRACKID', 'TRACKNAME',
                      'TRACKNUM', 'DISC', 'GENREID', 'GENRENAME', 'YEAR', 'PLAYLISTID', 'PLAYLISTNAME', 'COMPOSER',
-                     'CONDUCTOR', 'BAND', 'LANG', 'FAVURL', 'TITLE', 'ITEMID', 'SERVICE', 'SUBTITLE'];
+                     'CONDUCTOR', 'BAND', 'LANG', 'FAVURL', 'TITLE', 'ITEMID', 'SERVICE', 'SUBTITLE', 'URL'];
 
 function doReplacements(string, player, item) {
     let val = ''+string;
@@ -188,6 +213,10 @@ function doReplacements(string, player, item) {
         }
         if (undefined!=item.presetParams && undefined!=item.presetParams.favorites_url) {
             val=val.replaceAll("$FAVURL", item.presetParams.favorites_url);
+        }
+        // Queue and now-playing tracks have their own URL, but no favorites_url.
+        if (undefined!=item.url) {
+            val=val.replaceAll("$URL", item.url);
         }
         // Online/app browse items: the service the item was browsed from, and the raw
         // second line (e.g. "Artist (Year)") - see browse-resp.js item_loop handling.

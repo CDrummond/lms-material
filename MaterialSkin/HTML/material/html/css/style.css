@@ -1642,6 +1642,15 @@ div.v-subheader {
  opacity:0.5 !important;
 }
 
+/* Reserve the width of all titles an entry can get, one per line, so that an open menu keeps its width */
+.v-list__tile__title[data-titles]::after {
+ content:attr(data-titles);
+ display:block;
+ height:0;
+ white-space:pre;
+ visibility:hidden;
+}
+
 .list-details {
  padding-left:12px;
 }

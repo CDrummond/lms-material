@@ -462,13 +462,13 @@ var lmsQueue = Vue.component("lms-queue", {
   <v-list v-if="menu.item">
    <template v-for="(action, index) in menu.item.actions">
     <v-divider v-if="DIVIDER==action"></v-divider>
-    <template v-for="(cact, cindex) in queueCustomActions" v-else-if="CUSTOM_ACTIONS==action">
+    <template v-for="(cact, cindex) in menu.customActions" v-else-if="CUSTOM_ACTIONS==action">
      <v-list-tile role="menuitem" @click="itemCustomAction(cact, menu.item, menu.index, $event)">
       <v-list-tile-avatar>
        <v-icon v-if="undefined==cact.svg">{{cact.icon}}</v-icon>
        <img v-else class="svg-img" :src="cact.svg | svgIcon(darkUi)"></img>
       </v-list-tile-avatar>
-      <v-list-tile-title>{{cact.title}}</v-list-tile-title>
+      <v-list-tile-title :data-titles="cact.titles">{{cact.title}}</v-list-tile-title>
      </v-list-tile>
     </template>
     <v-list-tile role="menuitem" v-else-if="action==SELECT_ACTION && menu.item.selected" @click="itemAction(UNSELECT_ACTION, menu.item, menu.index, $event)">
@@ -1146,9 +1146,11 @@ var lmsQueue = Vue.component("lms-queue", {
                 return;
             }
             if (!this.clickTimer) {
+                // Ask for the states of the actions now, so that the menu needn't wait for them after the timeout
+                let customActions = this.getItemCustomActions(item);
                 this.clickTimer = setTimeout(function () {
                     this.clickTimer = undefined;
-                    this.singleClick(item, index, event);
+                    this.singleClick(item, index, event, customActions);
                 }.bind(this), LMS_DOUBLE_CLICK_TIMEOUT);
             } else {
                 clearTimeout(this.clickTimer);
@@ -1156,9 +1158,9 @@ var lmsQueue = Vue.component("lms-queue", {
                 this.doubleClick(item, index, event);
             }
         },
-        singleClick(item, index, event) {
+        singleClick(item, index, event, customActions) {
             if (!queryParams.party) {
-                this.itemMenu(item, index, event);
+                this.itemMenu(item, index, event, customActions);
             }
         },
         doubleClick(item, index, event) {
@@ -1406,8 +1408,13 @@ var lmsQueue = Vue.component("lms-queue", {
             }
             showMenu(this, {show:true, actions:this.otherActions, x:event.clientX, y:event.clientY});
         },
-        itemMenu(item, index, event) {
-            showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY});
+        getItemCustomActions(item) {
+            return getTrackCustomActions(this.queueCustomActions, this.$store.state.player, item);
+        },
+        itemMenu(item, index, event, customActions=this.getItemCustomActions(item)) {
+            customActions.then(customActions => {
+                showMenu(this, {show:true, item:item, index:index, x:event.clientX, y:event.clientY, customActions:customActions});
+            });
         },
         contextMenu(item, index, event) {
             if (!IS_MOBILE) {

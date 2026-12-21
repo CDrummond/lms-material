@@ -95,16 +95,18 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
 // that replies "active":0 if the action applies as it is, or "active":1 if the fields in its "active" (title, icon,
 // lmscommand, ...) replace its own.
 //
-// The menu opens once all states are known, or after 500ms. An action is "pending" until its reply arrives, and is then
-// updated in place: it is shown disabled, so that no entry is added to, or removed from, an open menu.
+// The menu opens once all states are known, or after 500ms. Until its reply arrives, an action has the form for
+// "active":0, which is by far the most common, and is then updated in place. Its "titles" are those of both forms, for the
+// menu to reserve their width: neither an entry nor the size of an open menu changes.
 function getTrackCustomActions(sectionActions, player, track) {
     let actions = (sectionActions || []).filter(action => undefined==action.filter || undefined==track.url || track.url.startsWith(action.filter))
-                                        .map(action => Object.assign({pending:undefined!=action.state}, action));
-    let replies = actions.filter(action => action.pending).map(action => {
+                                        .map(action => Object.assign({titles:action.title+'\n'+Object.assign({}, action, action.active).title}, action));
+    let replies = actions.filter(action => undefined!=action.state).map(action => {
         let command = action.state.map(param => doReplacements(param, player, track));
         return lmsCommand(player.id, command).then(({data}) => {
-            let form = [{}, action.active][data.result.active];
-            Object.assign(action, form, {pending:undefined==form});
+            if (1==data.result.active) {
+                Object.assign(action, action.active);
+            }
         }).catch(err => {
             window.console.error(err);
         });

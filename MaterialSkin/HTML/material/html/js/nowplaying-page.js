@@ -56,11 +56,11 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <v-list-tile-avatar :tile="true" class="lms-avatar"><v-icon v-if="ACTIONS[item].icon">{{ACTIONS[item].icon}}</v-icon><img v-else-if="ACTIONS[item].svg" class="svg-img" :src="ACTIONS[item].svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
      <v-list-tile-title>{{ACTIONS[item].title}}</v-list-tile-title>
     </v-list-tile>
-    <v-list-tile role="menuitem" v-else :disabled="item.pending" v-bind:class="{'dimmed':item.pending}" @click="menuAction(item)">
+    <v-list-tile role="menuitem" v-else @click="menuAction(item)">
      <v-list-tile-avatar v-if="undefined!=item.check"><v-icon>{{item.check ? 'check_box' : 'check_box_outline_blank'}}</v-icon></v-list-tile-avatar>
      <v-list-tile-avatar v-if="undefined!=item.radio"><v-icon>{{item.radio ? 'radio_button_checked' : 'radio_button_unchecked'}}</v-icon></v-list-tile-avatar>
      <v-list-tile-avatar v-else-if="menu.icons" :tile="true" class="lms-avatar"><v-icon v-if="item.icon">{{item.icon}}</v-icon><img v-else-if="item.svg" class="svg-img" :src="item.svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
-     <v-list-tile-title>{{item.title}}</v-list-tile-title>
+     <v-list-tile-title :data-titles="item.titles">{{item.title}}</v-list-tile-title>
     </v-list-tile>
    </template>
   </v-list>

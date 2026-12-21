@@ -45,7 +45,7 @@ test('the reply to the state command picks the form', async () => {
         const {titles, commands, actions} = await openMenu(QOBUZ_TRACK, async () => ({active}));
         assert.deepEqual(titles, [title, 'Always']);
         assert.deepEqual(commands, ['fav state url:qobuz://123.flac', `fav ${command} url:qobuz://123.flac`]);
-        assert.equal(actions[0].pending, false);
+        assert.equal(actions[0].titles, 'Like\nUnlike');
     }
 });
 
@@ -55,22 +55,20 @@ test('an action for other tracks is neither shown nor asked for its state', asyn
     assert.deepEqual(commands, ['other']);
 });
 
-test('an action is pending until its state is known', async () => {
+test('an action has its first form until its state is known', async () => {
     let answer;
     const {titles, actions} = await openMenu(QOBUZ_TRACK, () => new Promise(resolve => { answer = resolve; }));
     assert.deepEqual(titles, ['Like', 'Always']);
-    assert.equal(actions[0].pending, true);
 
     answer({active: 1});
     await new Promise(setImmediate);
     assert.equal(actions[0].title, 'Unlike');
-    assert.equal(actions[0].pending, false);
+    assert.equal(actions[0].titles, 'Like\nUnlike');
 });
 
-test('an action without an answer stays pending', async () => {
+test('an action without an answer keeps its first form', async () => {
     for (const reply of [async () => ({}), async () => { throw new Error('closed'); }]) {
-        const {titles, actions} = await openMenu(QOBUZ_TRACK, reply);
+        const {titles} = await openMenu(QOBUZ_TRACK, reply);
         assert.deepEqual(titles, ['Like', 'Always']);
-        assert.equal(actions[0].pending, true);
     }
 });

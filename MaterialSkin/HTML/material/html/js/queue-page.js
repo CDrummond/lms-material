@@ -463,12 +463,12 @@ var lmsQueue = Vue.component("lms-queue", {
    <template v-for="(action, index) in menu.item.actions">
     <v-divider v-if="DIVIDER==action"></v-divider>
     <template v-for="(cact, cindex) in menu.customActions" v-else-if="CUSTOM_ACTIONS==action">
-     <v-list-tile role="menuitem" :disabled="cact.pending" v-bind:class="{'dimmed':cact.pending}" @click="itemCustomAction(cact, menu.item, menu.index, $event)">
+     <v-list-tile role="menuitem" @click="itemCustomAction(cact, menu.item, menu.index, $event)">
       <v-list-tile-avatar>
        <v-icon v-if="undefined==cact.svg">{{cact.icon}}</v-icon>
        <img v-else class="svg-img" :src="cact.svg | svgIcon(darkUi)"></img>
       </v-list-tile-avatar>
-      <v-list-tile-title>{{cact.title}}</v-list-tile-title>
+      <v-list-tile-title :data-titles="cact.titles">{{cact.title}}</v-list-tile-title>
      </v-list-tile>
     </template>
     <v-list-tile role="menuitem" v-else-if="action==SELECT_ACTION && menu.item.selected" @click="itemAction(UNSELECT_ACTION, menu.item, menu.index, $event)">

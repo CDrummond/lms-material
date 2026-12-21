@@ -816,7 +816,7 @@ function browseHandleListResponse(view, item, command, resp, prevPage, appendIte
                 }
                 browseReplaceAction(view, SERVICES_PLACEHOLDER, actions, i18n("Browse on %1"), i18n("Browse on"), "browse-on");
             }
-        } else if (view.current && browseIsOnlineArtist(view.current)) {
+        } else if (view.current && STD_ITEM_ONLINE_ARTIST==view.current.stdItem) {
             browseAddLibraryArtist(view, view.current.title);
         }
         // Issue #1231 Clicking on album link in queue, or now-playing, will browse tracks - but only show
@@ -869,13 +869,6 @@ function browseReplaceAction(view, id, actions, singleText, multiText, key) {
         }
     }
     return -1;
-}
-
-// Most online artists are known by stdItem, but the rows of artists in a service's own lists (search, favorites)
-// may only tell by the type in the parameters for 'More', e.g. those of TIDAL and Deezer
-function browseIsOnlineArtist(item) {
-    let more = undefined==item.actions ? undefined : item.actions[ACTIONS[MORE_ACTION].cmd];
-    return STD_ITEM_ONLINE_ARTIST==item.stdItem || (undefined!=more && undefined!=more.params && "artist"==more.params.type);
 }
 
 // The other direction of "Browse on": from a service's artist to the one of the same name in the library, if there is one

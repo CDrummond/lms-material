@@ -257,7 +257,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <div class="np-emblem" v-if="playerStatus.current.emblem" @click="emblemClicked" :style="{background:playerStatus.current.emblem.bgnd}" v-bind:class="{'np-cover-dim':showOverlay}">
       <img :src="playerStatus.current.emblem | emblem()" loading="lazy" @dragstart.prevent="" @dragenter.prevent=""></img>
      </div>
-     <div class="np-cover-action" v-if="coverAction && !coverAction.pending && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
+     <div class="np-cover-action" v-if="coverAction && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
       <v-icon v-if="coverAction.icon">{{coverAction.icon}}</v-icon><img v-else class="svg-img" :src="coverAction.svg | svgIcon(true)"></img>
      </div>
      <div class="np-menu" :title="trans.menu" @click="showMenu" id="overlay-menu" v-if="showOverlay && playerStatus.playlist.count>0" v-bind:class="{'np-skip-elevate':showOverlay}"></div>
@@ -335,7 +335,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <div class="np-emblem" v-if="playerStatus.current.emblem" @click="emblemClicked" :style="{background: playerStatus.current.emblem.bgnd}" v-bind:class="{'np-cover-dim':showOverlay}">
       <img :src="playerStatus.current.emblem | emblem()" loading="lazy" @dragstart.prevent="" @dragenter.prevent=""></img>
      </div>
-     <div class="np-cover-action" v-if="coverAction && !coverAction.pending && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
+     <div class="np-cover-action" v-if="coverAction && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
       <v-icon v-if="coverAction.icon">{{coverAction.icon}}</v-icon><img v-else class="svg-img" :src="coverAction.svg | svgIcon(true)"></img>
      </div>
      <div class="np-menu" :title="trans.menu" role="button" @click="showMenu" id="overlay-menu" v-if="showOverlay && playerStatus.playlist.count>0" v-bind:class="{'np-skip-elevate':showOverlay}"></div>
@@ -508,11 +508,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             this.updateCoverAction();
         }.bind(this));
         bus.$on('trackActionToggled', function(action, track, active) {
-            // Can also be toggled from a menu
-            let shown = this.coverAction;
-            if (shown && shown.track.url==track.url && ""+shown.state==""+action.state) {
-                setActionForm(shown, active);
-            }
+            this.coverActionToggled(action, track, active);
         }.bind(this));
 
         this.info.showTabs=getLocalStorageBool("showTabs", false);
@@ -769,24 +765,41 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         showMenu(event) {
             nowplayingShowMenu(this, event);
         },
-        // The first action of the track with two forms, e.g. "Like" and "Unlike", is also shown on its cover
+        // The first action of the track with two forms, e.g. "Like" and "Unlike", is also shown on its cover. That of the
+        // previous track stays there until the state for this one is known, so that the icon does not blink.
         updateCoverAction() {
             let key = this.coverActionKey;
-            this.coverAction = undefined;
+            this.nextCoverAction = undefined;
             if (undefined==key) {
+                this.coverAction = undefined;
                 return;
             }
             // A copy, as 'current' is updated when the next track starts.
             let track = Object.assign({}, this.playerStatus.current);
-            getTrackCustomActions(this.customActions, this.$store.state.player, track).then(actions => {
-                let action = actions.find(action => undefined!=action.state);
-                if (action && key==this.coverActionKey) {
-                    this.coverAction = Object.assign(action, {track:track});
+            let {actions, replies} = askCustomActions(this.customActions, this.$store.state.player, track);
+            let next = actions.find(action => undefined!=action.state);
+            this.nextCoverAction = next ? Object.assign(next, {track:track, key:key}) : undefined;
+            Promise.all(replies).then(() => {
+                if (key==this.coverActionKey && next==this.nextCoverAction) {
+                    this.coverAction = next && !next.pending ? next : undefined;
                 }
             });
         },
+        // Performed on the cover or in a menu. The latter may be before the cover knows the state of the track: it does then,
+        // and ignores the reply still to come, which can be the state from before.
+        coverActionToggled(action, track, active) {
+            for (let own of [this.coverAction, this.nextCoverAction]) {
+                if (own && own.track.url==track.url && ""+own.state==""+action.state) {
+                    setActionForm(own, active);
+                }
+            }
+            if (this.nextCoverAction && !this.nextCoverAction.pending) {
+                this.coverAction = this.nextCoverAction;
+            }
+        },
         coverActionClicked() {
-            if (this.$store.state.visibleMenus.size>0) {
+            // Do not like, or unlike, the previous track
+            if (this.$store.state.visibleMenus.size>0 || this.coverAction.key!=this.coverActionKey) {
                 return;
             }
             performCustomAction(this.coverAction, this.$store.state.player, this.coverAction.track);

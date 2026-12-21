@@ -98,21 +98,30 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
 // The menu opens once all states are known, or after 500ms. Until its reply arrives, an action has the form for
 // "active":0, which is by far the most common, and is then updated in place. Its "titles" are those of both forms, for the
 // menu to reserve their width: neither an entry nor the size of an open menu changes. It is "pending" as long as its state
-// is not known, for the cover, which does not show it then.
+// is not known.
 function getTrackCustomActions(sectionActions, player, track) {
+    let {actions, replies} = askCustomActions(sectionActions, player, track);
+    let timeout = new Promise(resolve => setTimeout(resolve, 500));
+    return Promise.race([Promise.all(replies), timeout]).then(() => actions);
+}
+
+// The actions of getTrackCustomActions at once, the pending ones in the form for "active":0, and the replies to come
+function askCustomActions(sectionActions, player, track) {
     let actions = (sectionActions || []).filter(action => undefined==action.filter || undefined==track.url || track.url.startsWith(action.filter))
                                         .map(action => Object.assign({titles:action.title+'\n'+Object.assign({}, action, action.active).title,
                                                                       pending:undefined!=action.state, base:action}, action));
     let replies = actions.filter(action => action.pending).map(action => {
         let command = action.state.map(param => doReplacements(param, player, track));
         return lmsCommand(player.id, command).then(({data}) => {
-            setActionForm(action, data.result.active);
+            // Unless performed meanwhile
+            if (action.pending) {
+                setActionForm(action, data.result.active);
+            }
         }).catch(err => {
             window.console.error(err);
         });
     });
-    let timeout = new Promise(resolve => setTimeout(resolve, 500));
-    return Promise.race([Promise.all(replies), timeout]).then(() => actions);
+    return {actions:actions, replies:replies};
 }
 
 // Give an action returned by getTrackCustomActions its form for a reply of "active"

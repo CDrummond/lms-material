@@ -958,7 +958,8 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             }
             let returnView = this.currentView();
             this.close();
-            bus.$emit('trackInfo', {id: "track_id:"+this.playerStatus.current.id, title:this.playerStatus.current.title, image: this.coverUrl},
+            bus.$emit('trackInfo', {id: "track_id:"+this.playerStatus.current.id, title:this.playerStatus.current.title, image: this.coverUrl,
+                                    url:this.playerStatus.current.url, artist:this.playerStatus.current.artist, album:this.playerStatus.current.albumName},
                       this.playerStatus.playlist.current, returnView);
         },
         fetchTrackInfo() {

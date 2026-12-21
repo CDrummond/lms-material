@@ -1310,7 +1310,7 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         itemMoreMenu(item, queueIndex, page) {
             if (undefined!=queueIndex) {
-                this.fetchItems({command: ["trackinfo", "items"], params: ["playlist_index:"+queueIndex, "menu:1", "html:1"], ismore:true}, item, page);
+                this.fetchItems({command: ["trackinfo", "items"], params: ["playlist_index:"+queueIndex, "menu:1", "html:1"], ismore:true}, Object.assign({}, item, {onlineDetails:onlineDetails(item)}), page);
             } else if (item.id) {
                 var params=[originalId(item.id), "menu:1", "html:1"];
                 if (item.id.startsWith("artist_id:")) {

@@ -101,6 +101,40 @@ function usesOnlineLinks(i, page) {
     return 'browse'!=page && undefined!=onlineTrack(i);
 }
 
+// The details of a track ('More') are from LMS, which only knows the library: the artist links to the one there, and the album
+// is just text. This is what linkOnlineDetails() needs to link both to the service. Undefined if it is not a service's track.
+function onlineDetails(i) {
+    let track = onlineTrack(i);
+    return undefined==track ? undefined : {track:track, artist:i.artist, album:i.album};
+}
+
+// The entries are named e.g. "Artist: NAME", but translated. So those that are just text are found by the names of the track:
+// the artists come first, then the album.
+function linkOnlineDetails(items, details) {
+    let link = (item, act, name, libId) => Object.assign(item, {type:"group", style:undefined, menu:undefined, actions:undefined, presetParams:undefined,
+                                                                onlineLink:{track:details.track, act:act, name:name, libId:libId}});
+    let missing = [[GOTO_ARTIST_ACTION, details.artist], [GOTO_ALBUM_ACTION, details.album]].filter(m => !isEmpty(m[1]));
+    for (let i=0, len=items.length; i<len; ++i) {
+        let match = /^[^:]+:\s*(.+)$/.exec(items[i].title);
+        let go = items[i].actions && items[i].actions.go ? items[i].actions.go.params : undefined;
+        if (!match) {
+            continue;
+        }
+        if (undefined!=go && "albums"==go.mode && undefined!=go.artist_id) {
+            if (undefined==go.role_id) { // Else a composer, etc. - and services only have entries for the artists
+                link(items[i], GOTO_ARTIST_ACTION, match[1], go.artist_id);
+                missing = missing.filter(m => GOTO_ARTIST_ACTION!=m[0]);
+            }
+        } else if ("text"==items[i].type) {
+            let pos = missing.findIndex(m => m[1]==match[1]);
+            if (pos>=0) {
+                link(items[i], missing[pos][0], match[1]);
+                missing.splice(0, pos+1);
+            }
+        }
+    }
+}
+
 // 'libId' is the ID of the artist or album in the library, if it has one. That is opened if the service has no entry.
 function show_online(event, track, act, title, page, libId) {
     if (lmsNumVisibleMenus>0 || ('queue'==page && lmsQueueSelectionActive)) {

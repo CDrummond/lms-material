@@ -602,21 +602,25 @@ function nowplayingMenuStdAction(view, item) {
 }
 
 function nowplayingArtistEntry(trk, key, role) {
+    let online = ONLINE_ARTIST_TYPES.has(key) && usesOnlineLinks(trk, NP_INFO);
+    let link = (id, name) => online
+        ? buildOnlineLink(trk, GOTO_ARTIST_ACTION, name, NP_INFO, id)
+        : "<obj class=\"link-item\" onclick=\"nowplayingBrowse('"+role+"', "+id+", \'"+escape(name)+"\')\">"+name+"</obj>";
     if (undefined!=trk[key+'s'] && undefined!=trk[key+'_ids'] && trk[key+'s'].length==trk[key+'_ids'].length) {
         let html="";
         for (let i=0, len=trk[key+'s'].length; i<len; ++i) {
             if (html.length>1) {
                 html+=", ";
             }
-            html+="<obj class=\"link-item\" onclick=\"nowplayingBrowse('"+role+"', "+trk[key+'_ids'][i]+", \'"+escape(trk[key+'s'][i])+"\')\">"+trk[key+'s'][i]+"</obj>";
+            html+=link(trk[key+'_ids'][i], trk[key+'s'][i]);
         }
         return html;
     } else if (undefined!=trk[key]) {
         if (undefined!=trk[key+'_id']) {
-            return "<obj class=\"link-item\" onclick=\"nowplayingBrowse('"+role+"', "+trk[key+'_id']+", \'"+escape(trk[key])+"\')\">"+trk[key]+"</obj>";
+            return link(trk[key+'_id'], trk[key]);
         }
         if (key!="artist" && trk[key]!=trk["artist"]) {
-            return trk[key];
+            return online ? link(undefined, trk[key]) : trk[key];
         }
     }
     return "";
@@ -726,7 +730,9 @@ function nowplayingFetchTrackInfo(view) {
     }
     let artist = trk.albumartist ? trk.albumartist : trk.artist;
     if (undefined!=trk.album ) {
-        if (undefined!=trk.album_id) {
+        if (usesOnlineLinks(trk, NP_INFO)) {
+            html+="<tr><td>"+i18n("Album")+"&nbsp;</td><td>"+buildOnlineLink(trk, GOTO_ALBUM_ACTION, trk.albumName, NP_INFO, trk.album_id)+"</td></tr>";
+        } else if (undefined!=trk.album_id) {
             html+="<tr><td>"+i18n("Album")+"&nbsp;</td><td><obj class=\"link-item\" onclick=\"nowplayingBrowse('album', "+trk.album_id+
                   ", \'"+escape(trk.album)+"\', \'" +escape(artist)+ "\')\">"+trk.albumName+"</obj></td></tr>";
         } else {

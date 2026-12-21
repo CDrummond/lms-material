@@ -257,6 +257,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <div class="np-emblem" v-if="playerStatus.current.emblem" @click="emblemClicked" :style="{background:playerStatus.current.emblem.bgnd}" v-bind:class="{'np-cover-dim':showOverlay}">
       <img :src="playerStatus.current.emblem | emblem()" loading="lazy" @dragstart.prevent="" @dragenter.prevent=""></img>
      </div>
+     <div class="np-cover-action" v-if="coverAction && !coverAction.pending && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
+      <v-icon v-if="coverAction.icon">{{coverAction.icon}}</v-icon><img v-else class="svg-img" :src="coverAction.svg | svgIcon(true)"></img>
+     </div>
      <div class="np-menu" :title="trans.menu" @click="showMenu" id="overlay-menu" v-if="showOverlay && playerStatus.playlist.count>0" v-bind:class="{'np-skip-elevate':showOverlay}"></div>
      <table class="np-skip" v-if="showOverlay" @contextmenu="showMenu" @click="clickImage(event)">
       <tr>
@@ -331,6 +334,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
      <img :key="coverUrl" :src="coverUrl" loading="lazy" onerror="this.src=DEFAULT_COVER" @dragstart.prevent="" @dragenter.prevent="" @contextmenu="showMenu" @click="clickImage(event)" v-touch:start="touchStart" v-touch:end="touchEnd" v-touch:moving="touchMoving" class="np-cover" v-bind:class="{'np-trans':transCvr, 'np-cover-dim':showOverlay}"></img>
      <div class="np-emblem" v-if="playerStatus.current.emblem" @click="emblemClicked" :style="{background: playerStatus.current.emblem.bgnd}" v-bind:class="{'np-cover-dim':showOverlay}">
       <img :src="playerStatus.current.emblem | emblem()" loading="lazy" @dragstart.prevent="" @dragenter.prevent=""></img>
+     </div>
+     <div class="np-cover-action" v-if="coverAction && !coverAction.pending && !showOverlay" :title="coverAction.title" role="button" @click="coverActionClicked">
+      <v-icon v-if="coverAction.icon">{{coverAction.icon}}</v-icon><img v-else class="svg-img" :src="coverAction.svg | svgIcon(true)"></img>
      </div>
      <div class="np-menu" :title="trans.menu" role="button" @click="showMenu" id="overlay-menu" v-if="showOverlay && playerStatus.playlist.count>0" v-bind:class="{'np-skip-elevate':showOverlay}"></div>
      <div class="np-close" :title="trans.collapseNp" @click="largeView=false" id="overlay-close" v-if="showOverlay" v-bind:class="{'np-skip-elevate':showOverlay}"></div>
@@ -461,7 +467,8 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                  showOverlay:false,
                  showOverlayTimer:undefined,
                  currentBgndUrl:"",
-                 showBgnd:true
+                 showBgnd:true,
+                 coverAction:undefined
                 };
     },
     mounted() {
@@ -498,6 +505,14 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         }.bind(this));
         bus.$on('customActions', function(val) {
             this.customActions = getCustomActions("track", false);
+            this.updateCoverAction();
+        }.bind(this));
+        bus.$on('trackActionToggled', function(action, track, active) {
+            // Can also be toggled from a menu
+            let shown = this.coverAction;
+            if (shown && shown.track.url==track.url && ""+shown.state==""+action.state) {
+                setActionForm(shown, active);
+            }
         }.bind(this));
 
         this.info.showTabs=getLocalStorageBool("showTabs", false);
@@ -753,6 +768,28 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         showMenu(event) {
             nowplayingShowMenu(this, event);
+        },
+        // The first action of the track with two forms, e.g. "Like" and "Unlike", is also shown on its cover
+        updateCoverAction() {
+            let key = this.coverActionKey;
+            this.coverAction = undefined;
+            if (undefined==key) {
+                return;
+            }
+            // A copy, as 'current' is updated when the next track starts.
+            let track = Object.assign({}, this.playerStatus.current);
+            getTrackCustomActions(this.customActions, this.$store.state.player, track).then(actions => {
+                let action = actions.find(action => undefined!=action.state);
+                if (action && key==this.coverActionKey) {
+                    this.coverAction = Object.assign(action, {track:track});
+                }
+            });
+        },
+        coverActionClicked() {
+            if (this.$store.state.visibleMenus.size>0) {
+                return;
+            }
+            performCustomAction(this.coverAction, this.$store.state.player, this.coverAction.track);
         },
         emblemClicked() {
             if (this.playerStatus.current.source && this.playerStatus.current.source.url) {
@@ -1509,6 +1546,9 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                 }
             }
         },
+        'coverActionKey': function() {
+            this.updateCoverAction();
+        },
         'disableBtns': function(newVal) {
             this.controlBar();
         },
@@ -1640,6 +1680,11 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         nowPlayingFull() {
             return this.$store.state.nowPlayingFull && !this.info.show && ( this.$store.state.desktopLayout ? this.largeView : this.$store.state.page == 'now-playing')
+        },
+        coverActionKey() { // Undefined if the large cover is not shown
+            let shown = !this.info.show && (this.desktopLayout ? this.largeView : 'now-playing'==this.page);
+            let url = this.playerStatus.current.url;
+            return shown && url && this.$store.state.player ? this.$store.state.player.id+" "+url : undefined;
         },
         progressBuffer() {
             return this.playerStatus.current.bufpc<99 ? this.playerStatus.current.bufpc : 0

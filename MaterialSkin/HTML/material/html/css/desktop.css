@@ -453,7 +453,7 @@
   left:calc(var(--np-image-border) + var(--desktop-np-wide-pad));
  }
 
- .np-full .np-image-landscape-wide .np-emblem, .np-full .np-image-landscape-wide .np-menu {
+ .np-full .np-image-landscape-wide .np-emblem, .np-full .np-image-landscape-wide .np-menu, .np-full .np-image-landscape-wide .np-cover-action {
   left:calc((var(--np-image-landscape-wide-size) + var(--desktop-np-wide-pad)) - (var(--np-image-border) + (var(--np-image-btn-pad)*2)));
  }
 

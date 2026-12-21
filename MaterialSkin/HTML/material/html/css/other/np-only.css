@@ -26,7 +26,7 @@ body {
  pointer-events:none!important;
 }
 
-.np-close, .np-menu {
+.np-close, .np-menu, .np-cover-action {
  visibility:hidden;
 }
 

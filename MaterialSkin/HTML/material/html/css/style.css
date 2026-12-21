@@ -1868,11 +1868,18 @@ div.v-subheader {
  bottom:calc(var(--np-image-border) + var(--np-image-btn-pad) + 8px);
 }
 
-.np-image-landscape .np-emblem, .np-image-landscape .np-menu {
+/* The button grows with the cover: --pad is 5px for a 467px cover, 6px for 633px */
+.np-image .np-cover-action {
+ --pad:calc(2.2px + (var(--np-portrait-image-size) * 0.006));
+ right:calc(var(--np-image-border) + var(--pad));
+ bottom:calc(var(--np-image-border) + (var(--pad) * 2) + 2px);
+}
+
+.np-image-landscape .np-emblem, .np-image-landscape .np-menu, .np-image-landscape .np-cover-action {
  left:calc(var(--np-image-landscape-size) - ((var(--np-image-border)/2) + (var(--np-image-btn-pad)*2)));
 }
 
-.np-image-landscape .np-menu {
+.np-image-landscape .np-menu, .np-image-landscape .np-cover-action {
  top:calc(var(--np-landscape-top-pad) + (var(--np-image-landscape-size) - (var(--np-image-btn-pad) + var(--small-icon-size) + 6px))) !important;
 }
 
@@ -1880,12 +1887,22 @@ div.v-subheader {
  top:calc(var(--np-image-btn-pad) + var(--np-landscape-top-pad)) !important;
 }
 
-.np-image-landscape-wide .np-emblem, .np-image-landscape-wide .np-menu {
+.np-image-landscape-wide .np-emblem, .np-image-landscape-wide .np-menu, .np-image-landscape-wide .np-cover-action {
  left:calc(var(--np-image-landscape-wide-size) - ((var(--np-image-border)/2) + (var(--np-image-btn-pad)*2)));
 }
 
-.np-image-landscape-wide .np-menu {
+.np-image-landscape-wide .np-menu, .np-image-landscape-wide .np-cover-action {
  top:calc(var(--np-image-landscape-wide-size) - ((var(--np-image-border)/2) + (var(--np-image-btn-pad)*2))) !important;
+}
+
+/* Positions are for .np-menu, whose edge is 4px outside of the cover here. Move in, until --pad is left on both sides */
+.np-image-landscape .np-cover-action {
+ --pad:calc(2.2px + (var(--np-image-landscape-size) * 0.006));
+ margin-left:calc(4px - (var(--pad) * 3));
+ margin-top:calc(4px - (var(--pad) * 3));
+}
+.np-image-landscape-wide .np-cover-action {
+ --pad:calc(2.2px + (var(--np-image-landscape-wide-size) * 0.006));
 }
 
 .np-image-landscape, .np-details-landscape {
@@ -3726,7 +3743,21 @@ div.v-subheader {
 .np-emblem {
  padding-top:2px;
 }
-.np-emblem, .np-menu, .np-close, .np-skip {
+.np-cover-action {
+ width:calc(var(--icon-size) + (var(--pad) * 2));
+ height:calc(var(--icon-size) + (var(--pad) * 2));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:50%;
+ background:#333;
+ opacity:var(--sub-opacity);
+ cursor:pointer;
+}
+.np-cover-action .v-icon {
+ color:var(--light-text-color)!important;
+}
+.np-emblem, .np-menu, .np-close, .np-skip, .np-cover-action {
  position:absolute;
 }
 
@@ -3866,7 +3897,7 @@ div.v-subheader {
 
 /*@media (hover: hover) and (pointer: fine) {*/
 .msk-is-non-touch .other-btn:hover, .msk-is-non-touch .main-btn:hover,
-.msk-is-non-touch .np-emblem:hover {
+.msk-is-non-touch .np-emblem:hover, .msk-is-non-touch .np-cover-action:hover {
  opacity:1.0;
 }
 

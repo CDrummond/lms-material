@@ -97,22 +97,28 @@ function getCustomActions(id, lockedActions, filter, ignoreAllPlayerActions) {
 //
 // The menu opens once all states are known, or after 500ms. Until its reply arrives, an action has the form for
 // "active":0, which is by far the most common, and is then updated in place. Its "titles" are those of both forms, for the
-// menu to reserve their width: neither an entry nor the size of an open menu changes.
+// menu to reserve their width: neither an entry nor the size of an open menu changes. It is "pending" as long as its state
+// is not known, for the cover, which does not show it then.
 function getTrackCustomActions(sectionActions, player, track) {
     let actions = (sectionActions || []).filter(action => undefined==action.filter || undefined==track.url || track.url.startsWith(action.filter))
-                                        .map(action => Object.assign({titles:action.title+'\n'+Object.assign({}, action, action.active).title}, action));
-    let replies = actions.filter(action => undefined!=action.state).map(action => {
+                                        .map(action => Object.assign({titles:action.title+'\n'+Object.assign({}, action, action.active).title,
+                                                                      pending:undefined!=action.state, base:action}, action));
+    let replies = actions.filter(action => action.pending).map(action => {
         let command = action.state.map(param => doReplacements(param, player, track));
         return lmsCommand(player.id, command).then(({data}) => {
-            if (1==data.result.active) {
-                Object.assign(action, action.active);
-            }
+            setActionForm(action, data.result.active);
         }).catch(err => {
             window.console.error(err);
         });
     });
     let timeout = new Promise(resolve => setTimeout(resolve, 500));
     return Promise.race([Promise.all(replies), timeout]).then(() => actions);
+}
+
+// Give an action returned by getTrackCustomActions its form for a reply of "active"
+function setActionForm(action, active) {
+    let form = [{}, action.base.active][active];
+    Object.assign(action, action.base, form, {pending:undefined==form, isActive:active});
 }
 
 function performCustomAction(action, player, item) {
@@ -265,7 +271,13 @@ function doCustomAction(action, player, item) {
         for (let i=0, len=action.lmscommand.length; i<len; ++i) {
             command.push(doReplacements(action.lmscommand[i], player, item));
         }
-        lmsCommand(undefined==player ? "" : player.id, command).catch(err => {
+        // Its state may still be unknown, the form is the one for "active":0 then, and can arrive before the reply to this
+        let active = action.isActive ? 0 : 1;
+        lmsCommand(undefined==player ? "" : player.id, command).then(() => {
+            if (undefined!=action.state) {
+                bus.$emit('trackActionToggled', action, item, active);
+            }
+        }).catch(err => {
             bus.$emit('showError', undefined, i18n("'%1' failed", action.title));
         });
     } else if (action.lmsbrowse && action.lmsbrowse.command && action.lmsbrowse.params) {

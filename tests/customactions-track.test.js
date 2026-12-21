@@ -23,10 +23,12 @@ const LIKE = {
 // The titles in the track's menu, and the commands sent for opening it and choosing the first custom action
 async function openMenu(track, reply) {
     const commands = [];
+    const toggled = [];
     const context = vm.createContext({
         setTimeout,
         lmsOptions: {lang: 'en'},
         originalId: id => id,
+        bus: {$emit: (name, action, item, active) => toggled.push({name, action, url: item.url, active})},
         window: {console: {error() {}}, location: {hostname: 'lms'}},
         async lmsCommand(playerId, command) {
             commands.push(command.join(' '));
@@ -37,7 +39,8 @@ async function openMenu(track, reply) {
     context.pluginCustomActions = {'queue-track': [LIKE, {title: 'Always', lmscommand: ['other']}]};
     const actions = await context.getTrackCustomActions(context.getCustomActions('queue-track', false), PLAYER, track);
     context.performCustomAction(actions[0], PLAYER, track);
-    return {titles: Array.from(actions, act => act.title), commands, actions};
+    await new Promise(setImmediate);
+    return {titles: Array.from(actions, act => act.title), commands, actions, toggled, context};
 }
 
 test('the reply to the state command picks the form', async () => {
@@ -71,4 +74,34 @@ test('an action without an answer keeps its first form', async () => {
         const {titles} = await openMenu(QOBUZ_TRACK, reply);
         assert.deepEqual(titles, ['Like', 'Always']);
     }
+});
+
+test('a performed action with two forms is announced, and can be switched to the other form and back', async () => {
+    const {actions, toggled, context} = await openMenu(QOBUZ_TRACK, async () => ({active: 1}));
+    assert.equal(toggled.length, 1);
+    assert.equal(toggled[0].name, 'trackActionToggled');
+    assert.equal(toggled[0].action, actions[0]);
+    assert.equal(toggled[0].url, QOBUZ_TRACK.url);
+    assert.equal(toggled[0].active, 0);
+
+    for (const [active, title, command] of [[0, 'Like', 'add'], [1, 'Unlike', 'remove']]) {
+        context.setActionForm(actions[0], active);
+        assert.equal(actions[0].title, title);
+        assert.equal(actions[0].lmscommand[1], command);
+        assert.equal(actions[0].pending, false);
+    }
+});
+
+test('an action performed before its state is known is announced as active', async () => {
+    let answer;
+    const {commands, toggled} = await openMenu(QOBUZ_TRACK, () => new Promise(resolve => { answer = resolve; }));
+    assert.equal(commands[1], 'fav add url:qobuz://123.flac');
+    answer({active: 1});
+    await new Promise(setImmediate);
+    assert.deepEqual(toggled.map(t => t.active), [1]);
+});
+
+test('an action with one form is not announced', async () => {
+    const {toggled} = await openMenu(LOCAL_TRACK);
+    assert.deepEqual(toggled, []);
 });

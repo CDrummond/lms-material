@@ -866,6 +866,9 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                 types.add(i.type);
                 images.add(i.image ? i.image : i.icon ? i.icon : i.svg); // undefined, if it has none
             }
+            if ("trackinfo"==command && undefined!=parent && undefined!=parent.onlineDetails) {
+                linkOnlineDetails(resp.items, parent.onlineDetails);
+            }
             /* ...continuation of favourited album add/play track issue... */
             if (!isFavorites && parent && parent.section == SECTION_FAVORITES && resp.items.length>0 && resp.items[0].stdItem == STD_ITEM_TRACK) {
                 resp.baseActions = [];
@@ -2310,6 +2313,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                               id: uniqueId("track_id:"+i.id, resp.items.length),
                               playlist_track_id: "track_id:"+i.id,
                               trackUrl: i.url, // 'url' is for radios
+                              onlineDetails: (""+i.id).startsWith("-") ? onlineDetails(i) : undefined, // Not in the library
                               title: addSubtitle(title, i),
                               subtitle: undefined!=rs ? undefined==subtitle ? rs : subtitle+SEPARATOR+rs : subtitle,
                               subtitleContext: subtitleContext,

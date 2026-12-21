@@ -1112,6 +1112,10 @@ function browseClick(view, item, index, event, ignoreOpenMenu) {
         }
         return;
     }
+    if (undefined!=item.onlineLink) {
+        browseOnlineTrack(view, item.onlineLink.track, item.onlineLink.act, item.onlineLink.name, 'browse', item.onlineLink.libId);
+        return;
+    }
     if (item.isPinned) {
         if (item.custom) {
             performCustomAction(item, view.$store.state.player, null);

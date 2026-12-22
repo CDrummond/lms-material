@@ -2190,7 +2190,9 @@ function parseBrowseResp(data, parent, options, cacheKey) {
             var prevWasFolder = false;
             var folderIdIndex = getIndex(data.params[1], "folder_id:");
             var isBrowsingFolders = folderIdIndex>0;
-            var currentTs = new Date().getTime();
+            // Playlists of streaming services have no mtime, and only change with a scan. The URL must stay the same until
+            // then, otherwise the images are loaded again, and flicker, each time the list is shown.
+            var defaultTs = lmsLastScan ? lmsLastScan : new Date().getTime();
             for (var idx=0, loop=data.result.playlists_loop, loopLen=loop.length; idx<loopLen; ++idx) {
                 var i = loop[idx];
                 var key = removeDiactrics(i.textkey);
@@ -2237,7 +2239,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
                     /*if (i.image) {
                         playlist.image = i.image;
                     } else*/ if (lmsOptions.playlistImages) {
-                        playlist.image = "material/playlists/" + encodeURIComponent(i.playlist)+"?ts="+(i.mtime ? i.mtime : currentTs);
+                        playlist.image = "material/playlists/" + encodeURIComponent(i.playlist)+"?ts="+(i.mtime ? i.mtime : defaultTs);
                         playlist.icon = playlist.svg = undefined;
                     }
                     resp.items.push(playlist);

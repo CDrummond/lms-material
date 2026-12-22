@@ -103,7 +103,6 @@ var lmsBrowse = Vue.component("lms-browse", {
        <v-icon v-else>{{action.icon}}</v-icon>
       </v-btn>
      </template>
-     <v-btn v-if="undefined!=homeListAction && !homeListActionInMenu" @click.stop="headerAction(homeListAction, $event)" flat icon class="toolbar-button" :title="ACTIONS[homeListAction].title" :id="'tbar-actions'+homeListAction"><img class="svg-img" :src="ACTIONS[homeListAction].svg | svgIcon(darkUi)"></img></v-btn>
      <template v-for="(action, index) in tbarActions">
       <v-btn flat :icon="wide<WIDE_MIX_BTN" v-if="showDetailedSubtoolbar && wide>=WIDE_MIX_BTN && (action==PLAY_ACTION || action==PLAY_ALL_ACTION) && !allowShuffle(current)" @click.stop="headerAction(action==PLAY_ACTION ? INSERT_ACTION : INSERT_ALL_ACTION, $event)" v-bind:class="{'context-button':wide>=WIDE_MIX_BTN, 'toolbar-button':wide<WIDE_MIX_BTN}" :title="INSERT_ACTION | tooltip(keyboardControl)" :id="'tbar-actions'+action">
        <img class="svg-img" :src="ACTIONS[INSERT_ACTION].svg | svgIcon(darkUi)"></img><obj v-if="wide>=WIDE_MIX_BTN">&nbsp;{{ACTIONS[INSERT_ACTION].short}}</obj>
@@ -123,6 +122,8 @@ var lmsBrowse = Vue.component("lms-browse", {
        <obj v-if="wide>=WIDE_MIX_BTN && ACTIONS[action].short && showDetailedSubtoolbar">&nbsp;{{ACTIONS[action].short}}</obj>
       </v-btn>
      </template>
+     <v-btn v-if="undefined!=homeListAction && !homeListActionInMenu" @click.stop="headerAction(homeListAction, $event)" flat icon class="toolbar-button" :title="ACTIONS[homeListAction].title" :id="'tbar-actions'+homeListAction"><img class="svg-img" :src="ACTIONS[homeListAction].svg | svgIcon(darkUi)"></img></v-btn>
+
     </tr>
     <tr v-if="showMixButton || showMaiButton || (showDetailedSubtoolbar && wide<WIDE_HBTNS)" align="right">
      <v-btn @click.stop="currentActionsMenu($event)" flat icon class="toolbar-button" :title="trans.actions" id="tbar-actions" v-if="wide<WIDE_HBTNS && hasActionsMenu"><v-icon>more_vert</v-icon></v-btn>
@@ -658,27 +659,28 @@ var lmsBrowse = Vue.component("lms-browse", {
     },
     computed: {
         numCurrentActionsInToolbar() {
-            if (this.homeListActionInMenu) { // So there is a menu, and that takes the last free slot
-                return 0;
-            }
-            let used = this.tbarActions.length + (undefined==this.homeListAction ? 0 : 1);
-            if (used<3 && this.currentActions.length>0) {
+            let used = this.tbarActions.length;
+            let numCur = this.numCurrActions;
+            if (used<3 && numCur>0) {
                 let slots = 3 - used;
-                if (this.currentActions.length>slots) {
+                if (numCur>slots) {
                     return slots - 1;
                 }
-                return this.currentActions.length;
+                return numCur;
             }
             return 0;
         },
+        numCurrActions() {
+            return this.currentActions.length + (this.homeListActionInMenu ? 1 : 0);
+        },
         hasActionsMenu() {
-            return this.homeListActionInMenu || this.numCurrentActionsInToolbar<this.currentActions.length;
+            return this.homeListActionInMenu || this.numCurrentActionsInToolbar<this.numCurrActions;
         },
         homeListAction() {
             return homeListAction(this);
         },
         homeListActionInMenu() {
-            return undefined!=this.homeListAction && this.tbarActions.length>=2;
+            return undefined!=this.homeListAction && (this.currentActions.length + this.tbarActions.length)>=2;
         },
         canChangeHomeRows() {
             return allowHomeListChanges();

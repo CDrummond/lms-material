@@ -155,6 +155,12 @@ Vue.component('lms-player-settings', {
        <v-list-tile-sub-title>{{isSynced ? i18n('Synchronized with other players.') : i18n('Not currently synchronized with any other player.')}}</v-list-tile-sub-title>
       </v-list-tile-content>
      </v-list-tile>
+     <v-list-tile class="other-setting">
+      <v-list-tile-content>
+       <v-list-tile-title><v-btn flat @click="showPresetsEditor"><v-icon class="btn-icon">dialpad</v-icon>{{i18n('Presets editor')}}</v-btn></v-list-tile-title>
+       <v-list-tile-sub-title>{{i18n('Assign playlists or streams to the numbered preset keys on this player.')}}</v-list-tile-sub-title>
+      </v-list-tile-content>
+     </v-list-tile>
      <v-list-tile v-if="unlockAll" class="other-setting">
       <v-list-tile-content>
        <v-list-tile-title><v-btn flat @click="showExtraSettings"><img class="svg-img btn-icon" :src="'configure'| svgIcon(darkUi)"></img>{{i18n('Extra settings')}}</v-btn></v-list-tile-title>
@@ -852,6 +858,14 @@ Vue.component('lms-player-settings', {
                 }
             } else {
                 this.cancelSleepTimer();
+            }
+        },
+        showPresetsEditor() {
+            this.showMenu = false;
+            if (this.save()) {
+                setTimeout(function () { bus.$emit('dlg.open', 'presetseditor', this.playerId, this.playerName); }.bind(this), 250);
+            } else {
+                bus.$emit('dlg.open', 'presetseditor', this.playerId, this.playerName);
             }
         },
         showExtraSettings() {

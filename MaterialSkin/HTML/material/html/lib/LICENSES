@@ -85,3 +85,8 @@ vuex
     URL: https://github.com/vuejs/vuex
     License: MIT
 
+
+Sortable:
+    Version: 1.15.3
+    URL: https://github.com/SortableJS/Sortable
+    License: MIT

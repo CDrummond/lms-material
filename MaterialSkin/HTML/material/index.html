@@ -47,6 +47,7 @@
   print("  <link href=\"html/css/themes/${theme}.css?r=$version\" rel=\"stylesheet\" id=\"themecss\" onerror=\"setTheme('dark')\">\n");
   print("  <link href=\"html/css/colors/blue.css?r=$version\" rel=\"stylesheet\" id=\"colorcss\">\n");
   print("  <link href=\"html/css/style.css?r=$version\" rel=\"stylesheet\">\n");
+  print("  <link href=\"html/css/presets-editor.css?r=$version\" rel=\"stylesheet\">\n");
   print("  <link href=\"html/css/mobile.css?r=$version\" rel=\"stylesheet\" id=\"layoutcss\">\n");
   if ($mobile == 1) {
     print("  <link href=\"html/css/other/mobile-scroll.css?r=$version\" rel=\"stylesheet\" id=\"scrollcss\">\n");
@@ -103,6 +104,7 @@
     <lms-bottomnav v-if="!desktopLayout && MBAR_REP_NAV!=mobileBar"></lms-bottomnav>
     <lms-ui-settings v-if="dialogs.uisettings"></lms-ui-settings>
     <lms-player-settings v-if="dialogs.playersettings"></lms-player-settings>
+    <lms-presets-editor v-if="dialogs.presetseditor"></lms-presets-editor>
     <lms-player-settings-plugin v-if="dialogs.playersettingsplugin"></lms-player-settings-plugin>
     <lms-information-dialog v-if="dialogs.info"></lms-information-dialog>
     <lms-sync-dialog v-if="dialogs.sync"></lms-sync-dialog>
@@ -277,6 +279,9 @@
   print("  <script src=\"html/js/mediasession.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/i18n.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/store.js?r=$version\"></script>\n");
+  print("  <script src=\"html/lib/Sortable.min.js?r=$version\"></script>\n");
+  print("  <script src=\"html/js/msk-sortable.js?r=$version\"></script>\n");
+  print("  <script src=\"html/js/presets-editor-dialog.js?r=$version\"></script>\n");
   print("  <script src=\"html/js/main.js?r=$version\"></script>");
   [% END %]
   <!--JS end-->

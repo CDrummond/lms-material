@@ -1460,3 +1460,16 @@ function numScrollItems(view, elem) {
     }
     return numItems;
 }
+
+// Browsers drop an image from memory soon after the last page showing it is gone. Loading it again, even from the disk
+// cache, takes a frame or two, and so icons flicker when going back to a list. There are only a few, so hold on to them.
+const keptSvgs = new Map();
+
+function keepSvg(url) {
+    if (!keptSvgs.has(url)) {
+        let img = new Image();
+        img.src = url;
+        keptSvgs.set(url, img);
+    }
+    return url;
+}

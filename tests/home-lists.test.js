@@ -182,6 +182,18 @@ test('a list that only the plugin can find, for now, is not offered', () => {
     assert.equal(isTemporary('1.0.1'), false);
 });
 
+test('artist pages of a streaming service can be added, library items cannot', () => {
+    const { context } = setup(menu());
+    Object.assign(context, { STD_ITEM_ONLINE_ARTIST: 300, STD_ITEM_MAI: 200, TOP_ID_PREFIX: 'top:/', SEARCH_ID_PREFIX: 'search:', PLAY_ACTION: 1, PLAY_ALL_ACTION: 2 });
+    const offered = (stdItem, id, command, params) => context.canBeHomeList({ current: { id, stdItem }, tbarActions: [1],
+        command: { command, params, itemId: id }, items: [{ type: 'playlist' }] });
+    const tidal = stdItem => offered(stdItem, 'item_id:6.0', ['tidal', 'items'], ['menu:tidal', 'item_id:6.0']);
+    assert.equal(tidal(undefined), true);
+    assert.equal(tidal(300), true);  // Artist
+    assert.equal(tidal(302), true);  // Albums, etc. of an artist
+    assert.equal(offered(1, 'artist_id:7', ['albums'], ['artist_id:7']), false);
+});
+
 test('lists that are no longer shown are forgotten', () => {
     const { context } = setup(menu());
     context.pruneHomeLists(['std_new', 'list_1']);

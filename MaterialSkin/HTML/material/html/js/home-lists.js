@@ -102,7 +102,7 @@ function homeRowOfCurrentList(view) {
 // Only lists that can be played as a whole, so no menus. Albums can be pinned, or added to favorites.
 function canBeHomeList(view) {
     // Can't add standard LMS library items to homescreen as IDs will change with a clear scan.
-    if (undefined!=view.current.stdItem) {
+    if (undefined!=view.current.stdItem && view.current.stdItem<STD_ITEM_ONLINE_ARTIST) {
         return false;
     }
     let command = view.command;

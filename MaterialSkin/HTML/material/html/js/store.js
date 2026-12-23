@@ -11,7 +11,7 @@ const FAKE_MENU = new Set(['volume', 'groupvolume'])
 var lmsNumVisibleMenus = 0;
 
 function copyPlayer(p) {
-    return {id:p.id, name:p.name, isgroup:p.isgroup, model:p.model, ip:p.ip, icon:p.icon, color:p.color,
+    return {id:p.id, name:p.name, isgroup:p.isgroup, model:p.model, modelname:p.modelname, ip:p.ip, icon:p.icon, color:p.color,
             enabled:p.enabled, weight:p.weight, link:p.link, ison:p.ison, isplaying:p.isplaying,
             iswaiting:p.iswaiting, isconnected:p.isconnected, canpoweroff:p.canpoweroff, islocal:p.islocal,
             trkcount:p.trkcount};
@@ -458,6 +458,7 @@ const store = new Vuex.Store({
             if (!changed) {
                 for (var i=0, len=state.players.length; i<len; ++i) {
                     state.players[i].model = players[i].model;
+                    state.players[i].modelname = players[i].modelname;
                     state.players[i].ip = players[i].ip;
                     state.players[i].ison = players[i].ison;
                     state.players[i].isplaying = players[i].isplaying;

@@ -155,15 +155,17 @@ Vue.component('lms-player-settings', {
        <v-list-tile-sub-title>{{isSynced ? i18n('Synchronized with other players.') : i18n('Not currently synchronized with any other player.')}}</v-list-tile-sub-title>
       </v-list-tile-content>
      </v-list-tile>
-     <v-list-tile v-for="action in customSettingsActions" class="other-setting">
-      <v-list-tile-content v-if="action.iframe">
-       <v-list-tile-title><v-btn flat @click="doCustomAction(action, {id:playerId, name:playerName})">
-        <v-icon v-if="action.icon" class="btn-icon">{{action.icon}}</v-icon><img v-else-if="action.svg" class="svg-img btn-icon" :src="action.svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
-        {{action.title}}</v-btn>
-       </v-list-tile-title>
-       <v-list-tile-sub-title v-if="action.subtitle">{{action.subtitle}}</v-list-tile-sub-title>
-      </v-list-tile-content>
-     </v-list-tile>
+     <v-template v-if="unlockAll" v-for="action in customSettingsActions">
+      <v-list-tile v-if="action.iframe && (undefined==action.models || action.models.includes(playerModel) || action.models.includes(playerModelName))" class="other-setting">
+       <v-list-tile-content>
+        <v-list-tile-title><v-btn flat @click="doCustomAction(action, {id:playerId, name:playerName})">
+         <v-icon v-if="action.icon" class="btn-icon">{{action.icon}}</v-icon><img v-else-if="action.svg" class="svg-img btn-icon" :src="action.svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
+         {{action.title}}</v-btn>
+        </v-list-tile-title>
+        <v-list-tile-sub-title v-if="action.subtitle">{{action.subtitle}}</v-list-tile-sub-title>
+       </v-list-tile-content>
+      </v-list-tile>
+     <v-template>
      <v-list-tile v-if="unlockAll" class="other-setting">
       <v-list-tile-content>
        <v-list-tile-title><v-btn flat @click="showExtraSettings"><img class="svg-img btn-icon" :src="'configure'| svgIcon(darkUi)"></img>{{i18n('Extra settings')}}</v-btn></v-list-tile-title>
@@ -300,6 +302,8 @@ Vue.component('lms-player-settings', {
             playerIcon: undefined,
             playerColor: undefined,
             playerLink: undefined,
+            playerModel: undefined,
+            playerModelName: undefined,
             color: LMS_DEFAULT_COLOR,
             colorList: { },
             userColors: [ ],
@@ -502,6 +506,8 @@ Vue.component('lms-player-settings', {
             this.playerIcon = player.icon;
             this.playerColor = player.color;
             this.playerLink = player.link;
+            this.playerModel = player.model;
+            this.playerModelName = player.modelname;
             this.isGroup = player.isgroup;
             this.isSynced = false;
             this.orig = { player: {name:player.name, icon:player.icon, color:player.color}, dstm:"",

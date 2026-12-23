@@ -227,7 +227,9 @@ function mapIcon(item, app, fallback) {
         item.image=item.menuIcon;
         item.icon=undefined;
     } else if (item.icon) {
-        item.image=item.icon;
+        if (!item.image) { // Else already set, and with the size to use
+            item.image=item.icon;
+        }
         item.icon=undefined;
     }
     return false;

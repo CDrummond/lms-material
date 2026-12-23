@@ -78,7 +78,7 @@ var app = new Vue({
                             manage: false, rndmix: false, favorite: false, rating: false, sleep: false,
                             iteminfo: false, iframe: false, dstm: false, savequeue: false, icon: false, prompt:false,
                             addtoplaylist: false, file: false, groupvolume: false, advancedsearch: false,
-                            gallery: false, choice: false, playersettingsplugin: false, playerlist: false, npshare: false, homerows: false
+                            gallery: false, choice: false, playersettingsplugin: false, playerlist: false, npshare: false, homerows: false, presetseditor: false
                           },
                  loaded: false,
                  snackbar:{ show: false, msg: undefined},

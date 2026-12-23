@@ -808,7 +808,7 @@ sub _cliCommand {
                                                   'playersettings', 'activeplayers', 'urls', 'adv-search', 'adv-search-params', 'protocols',
                                                   'players-extra-info', 'sort-playlist', 'mixer', 'release-types', 'check-for-updates',
                                                   'similar', 'apps', 'rndmix', 'scan-progress', 'send-notif', 'home-extra',
-                                                  'home-extra-3rdparty', 'player-list', 'plugin-actions']) ) {
+                                                  'home-extra-3rdparty', 'player-list', 'plugin-actions', 'player-presets', 'player-presets-set']) ) {
         $request->setStatusBadParams();
         return;
     }
@@ -2170,6 +2170,201 @@ sub _cliCommand {
         $request->setStatusDone();
         return;
     }
+
+    if ($cmd eq 'player-presets') {
+        # Native Material UI for LMS Presets Editor (Squeezebox hardware buttons).
+        # part:slots  — 10 slots only (fast; editor placeholders hydrate on this)
+        # part:options — picker sources (favorites / playlists / …)
+        # default / part:all — both (compat)
+        my $playerId = $request->getParam('player') || $request->getParam('player_id') || '';
+        my $client = $playerId ? Slim::Player::Client::getClient($playerId) : undef;
+        unless ($client) {
+            $request->addResult('error', 'no_player');
+            $request->setStatusDone();
+            return;
+        }
+        my $part = lc($request->getParam('part') // '');
+        $part = 'all' unless $part eq 'slots' || $part eq 'options';
+        my $want_slots   = $part ne 'options';
+        my $want_options = $part ne 'slots';
+
+        my $cprefs = $serverprefs->client($client);
+        my $presets = $cprefs->get('presets') || [];
+        for my $i (0 .. 9) {
+            $presets->[$i] ||= { URL => '', text => '', type => 'audio' };
+            $presets->[$i]{URL}  //= '';
+            $presets->[$i]{text} //= '';
+            $presets->[$i]{type} //= 'audio';
+        }
+
+        my $isWiim = 0;
+        eval {
+            if (Slim::Utils::PluginManager->isEnabled('Plugins::WiimIntegration::Plugin')) {
+                $isWiim = Plugins::WiimIntegration::Plugin::isWiimPlayer($client) ? 1 : 0;
+            }
+        };
+        $request->addResult('player_id', $client->id());
+        $request->addResult('player_name', $client->name() // '');
+        $request->addResult('is_wiim', $isWiim);
+
+        if ($want_slots) {
+            my $cnt = 0;
+            for my $i (0 .. 9) {
+                my $p = $presets->[$i];
+                my $url = $p->{URL} // $p->{url} // '';
+                my $text = $p->{text} // '';
+                $request->addResultLoop('presets_loop', $cnt, 'index', $i + 1);
+                $request->addResultLoop('presets_loop', $cnt, 'text', $text);
+                $request->addResultLoop('presets_loop', $cnt, 'url', $url);
+                $request->addResultLoop('presets_loop', $cnt, 'type', $p->{type} // 'audio');
+                $request->addResultLoop('presets_loop', $cnt, 'shuffle', 0 + ($p->{shuffle} // 0));
+                $request->addResultLoop('presets_loop', $cnt, 'repeat', 0 + ($p->{repeat} // 0));
+                if (length $url) {
+                    my $meta = _materialEnrichItemMeta($text, $url, $p);
+                    my $icon = _materialPickBestIcon(
+                        $meta->{icon},
+                        _materialResolveUrlIcon($url),
+                        _materialSpottyCover($url),
+                    );
+                    $request->addResultLoop('presets_loop', $cnt, 'icon', $icon) if $icon;
+                    if ($meta->{title} && $meta->{title} ne $text) {
+                        $request->addResultLoop('presets_loop', $cnt, 'text', $meta->{title});
+                    }
+                    $request->addResultLoop('presets_loop', $cnt, 'source', $meta->{source}) if $meta->{source};
+                    $request->addResultLoop('presets_loop', $cnt, 'type', $meta->{type}) if $meta->{type};
+                    $request->addResultLoop('presets_loop', $cnt, 'artist', $meta->{artist}) if $meta->{artist};
+                    $request->addResultLoop('presets_loop', $cnt, 'album', $meta->{album}) if $meta->{album};
+                }
+                $cnt++;
+            }
+            $request->addResult('count', $cnt);
+        }
+
+        if ($want_options) {
+            my $playlistOptions = [];
+            eval {
+                require Slim::Utils::Alarm;
+                $playlistOptions = Slim::Utils::Alarm->getPlaylists($client) || [];
+            };
+            my $iconByUrl = _materialPresetIconMap($client);
+            my $ocnt = 0;
+            my @optionsBuf;
+            foreach my $cat (@$playlistOptions) {
+                next unless $cat && ref $cat eq 'HASH';
+                my $items = $cat->{items} || [];
+                next unless @$items;
+                my $typeLabel = $cat->{type} // '';
+                my @catBuf;
+                foreach my $it (@$items) {
+                    next unless $it;
+                    my $url = $it->{url} // $it->{URL} // '';
+                    my $rawTitle = $it->{title} // $it->{name} // $it->{text} // '';
+                    next unless length $rawTitle;
+                    my $meta = _materialEnrichItemMeta($rawTitle, $url, $it);
+                    my $icon = _materialPickBestIcon(
+                        $it->{icon}, $it->{image}, $it->{cover}, $it->{artwork_url},
+                        $meta->{icon},
+                        (length $url ? $iconByUrl->{$url} : undef),
+                        (length $url ? _materialResolveUrlIcon($url) : undef),
+                        (length $url ? _materialSpottyCover($url) : undef),
+                    );
+                    my $title = $meta->{title} // $rawTitle;
+                    push @catBuf, {
+                        category => $typeLabel,
+                        title    => $title,
+                        url      => $url // '',
+                        icon     => $icon,
+                        source   => $meta->{source} || '',
+                        type     => $meta->{type} || '',
+                        artist   => $meta->{artist} || '',
+                        album    => $meta->{album} || '',
+                        _sort    => lc($title),
+                    };
+                }
+                @catBuf = sort { $a->{_sort} cmp $b->{_sort} } @catBuf;
+                push @optionsBuf, @catBuf;
+            }
+            foreach my $o (@optionsBuf) {
+                $request->addResultLoop('options_loop', $ocnt, 'category', $o->{category});
+                $request->addResultLoop('options_loop', $ocnt, 'title', $o->{title});
+                $request->addResultLoop('options_loop', $ocnt, 'url', $o->{url});
+                if ($o->{icon}) {
+                    $request->addResultLoop('options_loop', $ocnt, 'icon', $o->{icon});
+                }
+                if ($o->{source}) {
+                    $request->addResultLoop('options_loop', $ocnt, 'source', $o->{source});
+                }
+                if ($o->{type}) {
+                    $request->addResultLoop('options_loop', $ocnt, 'type', $o->{type});
+                }
+                if ($o->{artist}) {
+                    $request->addResultLoop('options_loop', $ocnt, 'artist', $o->{artist});
+                }
+                if ($o->{album}) {
+                    $request->addResultLoop('options_loop', $ocnt, 'album', $o->{album});
+                }
+                $ocnt++;
+            }
+            $request->addResult('options', $ocnt);
+        }
+
+        $request->setStatusDone();
+        return;
+    }
+
+    if ($cmd eq 'player-presets-set') {
+        my $playerId = $request->getParam('player') || $request->getParam('player_id') || '';
+        my $client = $playerId ? Slim::Player::Client::getClient($playerId) : undef;
+        unless ($client) {
+            $request->addResult('ok', 0);
+            $request->addResult('error', 'no_player');
+            $request->setStatusDone();
+            return;
+        }
+        my $raw = $request->getParam('presets') // $request->getParam('json') // '';
+        my $list;
+        eval {
+            $list = decode_json($raw) if length $raw;
+        };
+        if ($@ || ref $list ne 'ARRAY') {
+            $request->addResult('ok', 0);
+            $request->addResult('error', 'bad_json');
+            $request->setStatusDone();
+            return;
+        }
+        my $out = [];
+        for my $i (0 .. 9) {
+            my $p = $list->[$i] || {};
+            my $url = $p->{url} // $p->{URL} // '';
+            my $text = $p->{text} // $p->{title} // '';
+            $text = '' if !length $url;
+            my $shuffle = $p->{shuffle} // 0;
+            my $repeat  = $p->{repeat} // 0;
+            $shuffle = 0 if $shuffle !~ /^[012]$/;
+            $repeat  = 0 if $repeat  !~ /^[012]$/;
+            $out->[$i] = {
+                URL     => $url,
+                text    => $text,
+                type    => $p->{type} // 'audio',
+                shuffle => 0 + $shuffle,
+                repeat  => 0 + $repeat,
+            };
+        }
+        $serverprefs->client($client)->set('presets', $out);
+        # Empty WiiM buttons pick up /preset/N for slots that now have content.
+        # A local bridge is rewritten with that slot's title and a clean
+        # /preset/N link. Remote buttons are left alone until an explicit replace.
+        eval {
+            if (Slim::Utils::PluginManager->isEnabled('Plugins::WiimIntegration::Plugin')
+                && Plugins::WiimIntegration::Plugin::isWiimPlayer($client)) {
+                Plugins::WiimIntegration::Plugin::syncEmptyPresetKeys($client);
+            }
+        };
+        $request->addResult('ok', 1);
+        $request->setStatusDone();
+        return;
+    }
+
     $request->setStatusBadParams();
 }
 
@@ -3438,6 +3633,359 @@ sub _playlistHandler {
         }
         _sendFallbackImage($httpClient, $response, "playlists", undef, "noplaylist");
     }
+}
+
+# ── Presets picker artwork + title helpers ──────────────────────────────────
+# Favorites->all() strips icons; rebuild url→icon from OPML + favorites CLI + Spotty cache.
+# Prefer real Spotify CDN / imageproxy covers over generic Spotty plugin icons.
+
+sub _materialCleanPresetTitle {
+    my ($title, $url) = @_;
+    $title = '' unless defined $title;
+    my $source = '';
+    # "Spotify : Title" / "spotify: Title" / "Spotify:Title"
+    if ($title =~ s/^\s*spotify\s*:\s*//i) {
+        $source = 'spotify';
+    }
+    elsif ($url && $url =~ /^spotify:/i) {
+        $source = 'spotify';
+    }
+    elsif ($url && $url =~ /^qobuz:/i) {
+        $source = 'qobuz';
+    }
+    $title =~ s/^\s+|\s+$//g;
+    return ($title, $source);
+}
+
+# Parse LMS/Spotify French-style titles and Spotty cache into structured meta.
+# Returns: { title, artist, album, type, source, icon }
+# $light=1: skip Schema objectForUrl (used for bulk options_loop — can be hundreds of rows)
+sub _materialEnrichItemMeta {
+    my ($rawTitle, $url, $it, $light) = @_;
+    $rawTitle = '' unless defined $rawTitle;
+    $url = '' unless defined $url;
+    $it ||= {};
+    $light = 0 unless defined $light;
+
+    my ($title, $source) = _materialCleanPresetTitle($rawTitle, $url);
+    my $type   = $it->{type} // '';
+    my $artist = $it->{artist} // $it->{artist_name} // '';
+    my $album  = $it->{album} // $it->{album_name} // '';
+    my $icon   = '';
+
+    # URI kind from Spotify (and similar) schemes
+    if ($url =~ m{^spotify:(album|artist|track|playlist|episode|show):}i) {
+        $type ||= lc($1);
+        $source ||= 'spotify';
+    }
+    elsif ($url =~ m{^spotify://(album|artist|track|playlist)/}i) {
+        $type ||= lc($1);
+        $source ||= 'spotify';
+    }
+    elsif ($url =~ m{^db:album\.}) {
+        $type ||= 'album';
+    }
+    elsif ($url =~ m{^db:contributor\.|^db:artist\.}) {
+        $type ||= 'artist';
+    }
+
+    # Spotty metadata cache (best for album/artist/track) — in-memory, OK for bulk
+    if ($url =~ /^spotify:/i) {
+        my $cached;
+        eval {
+            require Plugins::Spotty::API::Cache;
+            my $c = Plugins::Spotty::API::Cache->new();
+            $cached = $c->get($url);
+            if (!$cached) {
+                my $alt = $url;
+                $alt =~ s{^spotify://}{spotify:};
+                $cached = $c->get($alt);
+            }
+        };
+        if ($cached && ref $cached eq 'HASH') {
+            $icon = $cached->{image} || ($cached->{album} && $cached->{album}->{image}) || $icon;
+            if ($cached->{name} && length $cached->{name}) {
+                # Prefer structured name over long concatenated LMS title
+                if ($type eq 'album' || $type eq 'artist' || $type eq 'track' || $type eq 'playlist'
+                    || !$title || $title =~ /\bpar\b|\bby\b|\bde\b/i) {
+                    $title = $cached->{name} if $cached->{name};
+                }
+            }
+            if (!$artist) {
+                if ($cached->{artist}) {
+                    $artist = $cached->{artist};
+                }
+                elsif ($cached->{artists} && ref $cached->{artists} eq 'ARRAY' && @{$cached->{artists}}) {
+                    $artist = join(', ', map { $_->{name} || () } @{$cached->{artists}});
+                }
+            }
+            if (!$album && $cached->{album}) {
+                if (ref $cached->{album} eq 'HASH') {
+                    $album = $cached->{album}->{name} || '';
+                    $icon ||= $cached->{album}->{image} || '';
+                    if (!$artist && $cached->{album}->{artists} && ref $cached->{album}->{artists} eq 'ARRAY') {
+                        $artist = join(', ', map { $_->{name} || () } @{$cached->{album}->{artists}});
+                    }
+                }
+                else {
+                    $album = $cached->{album};
+                }
+            }
+            $type ||= $cached->{type} if $cached->{type};
+        }
+    }
+
+    # Local library objects — expensive; skip for bulk options
+    if (!$light && (!$artist || !$album || !$icon) && $url) {
+        eval {
+            my $obj = Slim::Schema->objectForUrl({ url => $url, create => 0, readTags => 0 });
+            if ($obj) {
+                if ($obj->can('artistName') && !$artist) {
+                    $artist = $obj->artistName || '';
+                }
+                if ($obj->can('albumname') && !$album) {
+                    $album = $obj->albumname || '';
+                }
+                elsif ($obj->can('album') && $obj->album && !$album) {
+                    my $al = $obj->album;
+                    $album = blessed($al) && $al->can('title') ? ($al->title || '') : '';
+                }
+                if ($obj->can('title') && $obj->title && ($type eq 'track' || $type eq 'album')) {
+                    $title = $obj->title if $title =~ /\bpar\b|\bby\b/i || !length $title;
+                }
+                if ($obj->can('coverid') && $obj->coverid && !$icon) {
+                    $icon = '/music/' . $obj->coverid . '/cover';
+                }
+            }
+        };
+    }
+
+    # Parse French/English concatenated titles when meta still missing
+    # "Title par Artist de Album" / "Title by Artist from Album" / "Title par Artist"
+    if ((!$artist || !$album) && $title) {
+        my ($t2, $ar, $al) = _materialParseTitleArtistAlbum($title);
+        $title  = $t2 if $t2;
+        $artist = $ar if $ar && !$artist;
+        $album  = $al if $al && !$album;
+    }
+
+    $title =~ s/^\s+|\s+$//g if $title;
+    $artist =~ s/^\s+|\s+$//g if $artist;
+    $album =~ s/^\s+|\s+$//g if $album;
+
+    return {
+        title  => $title,
+        artist => $artist || '',
+        album  => $album || '',
+        type   => $type || '',
+        source => $source || '',
+        icon   => $icon || '',
+    };
+}
+
+# "Track par Artist de Album" | "Track by Artist from Album" | "Album par Artist"
+sub _materialParseTitleArtistAlbum {
+    my ($title) = @_;
+    return ($title, '', '') unless defined $title && length $title;
+
+    # par X de Y  (FR favorites style)
+    if ($title =~ /^(.*?)\s+par\s+(.+?)\s+de\s+(.+)$/i) {
+        return ($1, $2, $3);
+    }
+    # by X from Y
+    if ($title =~ /^(.*?)\s+by\s+(.+?)\s+from\s+(.+)$/i) {
+        return ($1, $2, $3);
+    }
+    # par X only
+    if ($title =~ /^(.*?)\s+par\s+(.+)$/i) {
+        return ($1, $2, '');
+    }
+    # by X only
+    if ($title =~ /^(.*?)\s+by\s+(.+)$/i) {
+        return ($1, $2, '');
+    }
+    return ($title, '', '');
+}
+
+sub _materialIconQuality {
+    my ($icon) = @_;
+    return 0 unless defined $icon && length $icon;
+    return 100 if $icon =~ m{imageproxy|/i\.scdn\.co|scdn\.co}i;
+    return 90  if $icon =~ m{^https?://}i;
+    return 70  if $icon =~ m{/music/.+/cover};
+    return 15  if $icon =~ m{Spotty|spotty}i;           # often wrong / stale hash
+    return 5   if $icon =~ m{favorites\.png|cover\.png|html/images}i;
+    return 40;
+}
+
+sub _materialPickBestIcon {
+    my $best = '';
+    my $bestQ = 0;
+    for my $raw (@_) {
+        next unless defined $raw && length $raw;
+        my $n = _materialNormalizeIconPath($raw);
+        next unless $n;
+        my $q = _materialIconQuality($n);
+        if ($q > $bestQ) {
+            $bestQ = $q;
+            $best = $n;
+        }
+    }
+    return $best;
+}
+
+sub _materialNormalizeIconPath {
+    my ($icon) = @_;
+    return '' unless defined $icon && length $icon;
+    if ($icon =~ m{^https?://}i) {
+        require URI::Escape;
+        return '/imageproxy/' . URI::Escape::uri_escape($icon) . '/image.png';
+    }
+    if ($icon =~ m{^/(?:imageproxy|plugins|music|html)/}) {
+        return $icon;
+    }
+    if ($icon =~ m{^(?:html|plugins|music)/}) {
+        return '/' . $icon;
+    }
+    if ($icon =~ m{^[0-9a-fA-F]{8,}$}) {
+        return '/music/' . $icon . '/cover';
+    }
+    return $icon;
+}
+
+sub _materialSpottyCover {
+    my ($url) = @_;
+    return '' unless $url && $url =~ /^spotify:/i;
+    my $img = '';
+    # Spotty metadata cache (uri → { image => 'https://i.scdn.co/...' })
+    eval {
+        require Plugins::Spotty::API::Cache;
+        my $c = Plugins::Spotty::API::Cache->new();
+        my $cached = $c->get($url);
+        if (!$cached && $url =~ s{^spotify://}{spotify:}) {
+            $cached = $c->get($url);
+        }
+        if ($cached && ref $cached eq 'HASH') {
+            $img = $cached->{image} || ($cached->{album} && $cached->{album}->{image}) || '';
+        }
+    };
+    if (!$img) {
+        eval {
+            my $cache = Slim::Utils::Cache->new();
+            my $cached = $cache->get($url);
+            if ($cached && ref $cached eq 'HASH') {
+                $img = $cached->{image} || ($cached->{album} && $cached->{album}->{image}) || '';
+            }
+        };
+    }
+    return $img ? _materialNormalizeIconPath($img) : '';
+}
+
+sub _materialResolveUrlIcon {
+    my ($url) = @_;
+    return '' unless defined $url && length $url;
+
+    # Prefer Spotty CDN cover before generic protocol icon
+    my $spotty = _materialSpottyCover($url);
+    return $spotty if $spotty && _materialIconQuality($spotty) >= 90;
+
+    my $icon = '';
+    eval {
+        $icon = Slim::Player::ProtocolHandlers->iconForURL($url) || '';
+    };
+    $icon = _materialNormalizeIconPath($icon);
+    # Drop weak generic icons if we have nothing better
+    if ($icon && _materialIconQuality($icon) < 20) {
+        $icon = '';
+    }
+
+    eval {
+        my $obj = Slim::Schema->objectForUrl({ url => $url, create => 0, readTags => 0 });
+        if ($obj && $obj->can('coverid') && $obj->coverid) {
+            return '/music/' . $obj->coverid . '/cover';
+        }
+        if ($obj && $obj->can('artwork_url') && $obj->artwork_url) {
+            return _materialNormalizeIconPath($obj->artwork_url);
+        }
+    };
+
+    return $icon;
+}
+
+sub _materialSetIconMap {
+    my ($map, $url, $icon) = @_;
+    return unless $url && $icon;
+    my $n = _materialNormalizeIconPath($icon);
+    return unless $n;
+    my $prev = $map->{$url};
+    if (!$prev || _materialIconQuality($n) > _materialIconQuality($prev)) {
+        $map->{$url} = $n;
+    }
+}
+
+sub _materialWalkFavIcons {
+    my ($level, $map) = @_;
+    return unless $level && ref $level eq 'ARRAY';
+    for my $entry (@$level) {
+        next unless $entry && ref $entry eq 'HASH';
+        my $url = $entry->{URL} // $entry->{url} // '';
+        my $icon = $entry->{icon} // $entry->{image} // $entry->{cover} // '';
+        if (length $url) {
+            if (!$icon || ($url =~ /^(?:db:album|file:)/ && $icon !~ /^https?:/i && $icon !~ /imageproxy|scdn/i)) {
+                eval {
+                    require Slim::Plugin::Favorites::OpmlFavorites;
+                    my $i2 = Slim::Plugin::Favorites::OpmlFavorites->icon($url) || '';
+                    $icon = $i2 if $i2 && _materialIconQuality($i2) >= _materialIconQuality($icon);
+                };
+            }
+            my $spotty = _materialSpottyCover($url);
+            _materialSetIconMap($map, $url, $spotty) if $spotty;
+            _materialSetIconMap($map, $url, $icon) if $icon;
+        }
+        if ($entry->{outline} && ref $entry->{outline} eq 'ARRAY') {
+            _materialWalkFavIcons($entry->{outline}, $map);
+        }
+    }
+}
+
+sub _materialPresetIconMap {
+    my ($client) = @_;
+    my %map;
+
+    eval {
+        require Slim::Utils::Favorites;
+        my $favs = Slim::Utils::Favorites->new($client);
+        eval { $favs->_urlindex if $favs->can('_urlindex'); };
+        my $top;
+        if ($favs->can('toplevel')) {
+            $top = $favs->toplevel;
+        }
+        elsif (ref $favs eq 'HASH' || blessed($favs)) {
+            $top = eval { $favs->toplevel } || eval { $favs->{'toplevel'} };
+        }
+        _materialWalkFavIcons($top, \%map) if $top;
+    };
+
+    # favorites items CLI — best source for Spotify CDN covers
+    eval {
+        my $req = Slim::Control::Request::executeRequest(
+            $client,
+            ['favorites', 'items', 0, 500, 'want_url:1']
+        );
+        return unless $req && $req->can('getResultLoopCount');
+        my $n = $req->getResultLoopCount('loop_loop') || 0;
+        for (my $i = 0; $i < $n; $i++) {
+            my $url = $req->getResultLoop('loop_loop', $i, 'url') // '';
+            my $img = $req->getResultLoop('loop_loop', $i, 'image')
+                   // $req->getResultLoop('loop_loop', $i, 'icon')
+                   // $req->getResultLoop('loop_loop', $i, 'artwork_url')
+                   // '';
+            next unless length $url && length $img;
+            _materialSetIconMap(\%map, $url, $img);
+        }
+    };
+
+    return \%map;
 }
 
 1;

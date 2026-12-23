@@ -14,6 +14,7 @@
  9. Improve drag'n'drop behaviour - thanks to herr kaste.
 10. Remove support for 'expand' URL query parameter, as has been broken for a
     while.
+11. Allow custom player settings actions.
 
 6.5.2
 -----

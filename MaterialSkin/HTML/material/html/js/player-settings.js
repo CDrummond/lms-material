@@ -159,13 +159,13 @@ Vue.component('lms-player-settings', {
       <v-list-tile v-if="action.iframe && (undefined==action.models || action.models.includes(playerModel) || action.models.includes(playerModelName))" class="other-setting">
        <v-list-tile-content>
         <v-list-tile-title><v-btn flat @click="doCustomAction(action, {id:playerId, name:playerName})">
-         <v-icon v-if="action.icon" class="btn-icon">{{action.icon}}</v-icon><img v-else-if="action.svg" class="svg-img btn-icon" :src="action.svg | svgIcon(darkUi)"></img></v-list-tile-avatar>
+         <v-icon v-if="action.icon" class="btn-icon">{{action.icon}}</v-icon><img v-else-if="action.svg" class="svg-img btn-icon" :src="action.svg | svgIcon(darkUi)"></img>
          {{action.title}}</v-btn>
         </v-list-tile-title>
         <v-list-tile-sub-title v-if="action.subtitle">{{action.subtitle}}</v-list-tile-sub-title>
        </v-list-tile-content>
       </v-list-tile>
-     <v-template>
+     </v-template>
      <v-list-tile v-if="unlockAll" class="other-setting">
       <v-list-tile-content>
        <v-list-tile-title><v-btn flat @click="showExtraSettings"><img class="svg-img btn-icon" :src="'configure'| svgIcon(darkUi)"></img>{{i18n('Extra settings')}}</v-btn></v-list-tile-title>

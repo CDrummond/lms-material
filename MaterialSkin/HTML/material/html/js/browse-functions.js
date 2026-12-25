@@ -303,6 +303,10 @@ function browseHandleNextWindow(view, item, command, resp, isMoreMenu, isBrowse)
     return false;
 }
 
+function browseHasCurrentAction(view, action) {
+    return view.currentActions.some(a => a.action==action);
+}
+
 // If a 'current' action is invoked then the item's id is 'currentaction:' but we ideally
 // want the item the action was invoked on. Hence we iterate back in the history looking
 // for non 'currentaction:' id...

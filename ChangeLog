@@ -17,6 +17,7 @@
 11. Allow custom player settings actions.
 12. Don't open 'Search within list' with its shortcut in lists that don't offer
     it.
+13. Add option to slide pages when browsing in mobile layout. Off by default.
 
 6.5.2
 -----

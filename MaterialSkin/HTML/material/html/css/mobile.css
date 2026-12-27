@@ -189,6 +189,30 @@
  height:calc(var(--100vh) - (var(--main-toolbar-height) + (var(--sub-toolbar-height)*3) + var(--bottom-toolbar-height) + var(--mobile-npbar-height)))!important;
 }
 
+/* A page, and the copy of the one before it, whilst they move - see page-slide.js
+   Their contents have fixed positions, so both need to be as large as the window. */
+.page-slide > * {
+ position:fixed;
+ top:0;
+ left:0;
+ width:100vw;
+ height:var(--100vh);
+ background-color:var(--background-color);
+ clip-path:inset(var(--main-toolbar-height) 0 calc(var(--bottom-toolbar-height) + var(--mobile-npbar-height)) 0);
+ will-change:transform;
+}
+
+/* Catches clicks whilst they move */
+.page-slide::after {
+ content:'';
+ position:fixed;
+ top:var(--main-toolbar-height);
+ bottom:calc(var(--bottom-toolbar-height) + var(--mobile-npbar-height));
+ left:0;
+ width:100vw;
+ z-index:2;
+}
+
 .browse-progress {
  position:absolute;
  top:0;

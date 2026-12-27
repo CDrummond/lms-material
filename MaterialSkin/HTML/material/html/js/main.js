@@ -787,6 +787,9 @@ var app = new Vue({
             storeClickOrTouchPos(event);
         },
         handleEsc() {
+            if (undefined!=window.npCardStop && npCardStop()) { // Was dragging now-playing
+                return;
+            }
             // Can receive 'esc' 120ish milliseconds after dialog was closed with 'esc' - so filter out
             if (undefined!=this.$store.state.lastDialogClose && (new Date().getTime()-this.$store.state.lastDialogClose)<=250) {
                 return;

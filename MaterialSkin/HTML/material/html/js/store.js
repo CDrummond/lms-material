@@ -797,6 +797,7 @@ const store = new Vuex.Store({
             }
             state.lastSetPage = now;
             if (val!=state.page) {
+                state.oldPrevPage = state.prevPage; // To be able to undo this
                 state.prevPage = state.page;
                 state.page = val;
                 setLocalStorageVal('page', val);

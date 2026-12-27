@@ -1210,6 +1210,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                     let x = undefined==touch ? ev.x : touch.x;
                     if ((MBAR_THICK==this.mobileBar || MBAR_REP_NAV==this.mobileBar) && x<(window.innerWidth-(MBAR_REP_NAV==this.mobileBar ? 124 : 60))) {
                         this.$store.commit('setPage', 'now-playing');
+                        this.barOpened = 'now-playing'==this.$store.state.page;
                         this.info.show = false;
                     }
                 } else if (window.innerWidth<550 && (ev.x<(window.innerWidth-(window.innerWidth>420 ? 90 : 60)))) {
@@ -1511,6 +1512,18 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         'disableBtns': function(newVal) {
             this.controlBar();
+        },
+        '$store.state.page': function(page, prevPage) {
+            // nowplaying-card.js might not be loaded yet
+            if (this.$store.state.pageAnimations && undefined!=window.npCardPageChanged) {
+                npCardPageChanged(this, page, prevPage);
+            }
+            this.barOpened = false;
+        },
+        'coverUrl': function() {
+            if (undefined!=window.npCard) { // Its images are about to be replaced
+                npCardStop();
+            }
         },
         '$store.state.desktopLayout': function(newVal) {
             this.controlBar(true);

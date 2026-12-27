@@ -935,7 +935,8 @@ var lmsBrowse = Vue.component("lms-browse", {
             return this.$store.state.desktopLayout && this.$store.state.pinQueue
         },
         browseSearch() {
-            return this.$store.state.browseSearch && (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown && !this.unpinnedQueueVisible : this.$store.state.page=='browse');
+            return this.$store.state.browseSearch && (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown && !this.unpinnedQueueVisible
+                           : (this.$store.state.page=='browse' || this.$store.state.pageAnimations)); // Can still be seen below now-playing
         }
     },
     created() {

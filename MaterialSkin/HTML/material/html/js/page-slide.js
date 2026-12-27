@@ -14,7 +14,7 @@ const PAGE_SLIDE_BELOW = [{transform:'translateX(-28%)', filter:'brightness(0.7)
 const PAGE_SLIDE_PROPERTIES = ['--subtoolbar-image-url', '--image-grid-factor'];
 // ms. Most pages are only opened once their contents are here, however long that takes. This is for those opened before that.
 const PAGE_SLIDE_MAX_WAIT = 300;
-const PAGE_SLIDE_SCROLLABLE = '.lms-list, .grid-scroll';
+const PAGE_SLIDE_SCROLLABLE = '.lms-list, .grid-scroll, #np-track-info';
 
 var pageSlide = undefined; // The current slide, there is only ever one
 var pageSlideLateReq = undefined; // Request for a page to open from home, which is shown already as it takes too long
@@ -65,6 +65,13 @@ function pageSlideCopy(page) {
     return copy;
 }
 
+// Can only be scrolled once it is part of the document
+function pageSlideScroll(copy) {
+    copy.querySelectorAll(PAGE_SLIDE_SCROLLABLE).forEach((elem, i) => {
+        [elem.scrollLeft, elem.scrollTop] = copy.positions[i];
+    });
+}
+
 // To be called before the new contents of 'page' are drawn. A copy of the old contents then moves out of the way.
 function pageSlideStart(page, back, isLoading, onLate) {
     // Not moved yet? Then the user still sees the page that was copied
@@ -73,9 +80,7 @@ function pageSlideStart(page, back, isLoading, onLate) {
     page.parentNode.classList.add('page-slide');
     page.parentNode.appendChild(copy); // After the real page, so that getElementById() still finds that one
     page.parentNode.addEventListener('click', pageSlideClicked);
-    copy.querySelectorAll(PAGE_SLIDE_SCROLLABLE).forEach((elem, i) => {
-        [elem.scrollLeft, elem.scrollTop] = copy.positions[i];
-    });
+    pageSlideScroll(copy);
 
     let top = back ? copy : page;
     let below = back ? page : copy;

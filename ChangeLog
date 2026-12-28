@@ -17,11 +17,10 @@
 11. Allow custom player settings actions.
 12. Don't open 'Search within list' with its shortcut in lists that don't offer
     it.
-13. Add option to slide pages when browsing in mobile layout. Off by default.
-14. With that option, now playing in mobile layout is a card that can be dragged
-    up from the mini-player, and down again.
-15. With that option, swiping between browse, now playing, and queue moves the
-    pages with the finger.
+13. Add page animation option. Browse pages pages slide in/out when browsing,
+    now playing in mobile layout is a card that can be dragged up from the
+    mini-player, and down again, swiping between browse/playing/queue moves the
+    pages with the finger. Thanks to mtxmiller.
 
 6.5.2
 -----

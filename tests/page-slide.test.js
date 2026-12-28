@@ -260,10 +260,11 @@ function load(depth = 0) {
     const context = vm.createContext({
         view, events: {}, now: 0, reducedMotion: false, SEARCH_ID: 'search', IS_IOS: false, GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, GRID_TOP: 0,
         VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4, NP_INFO: 'np-info', NP_EXPANDED: 'np-expanded', IS_MOBILE: true,
+        getComputedStyle: () => ({ getPropertyValue: name => '--image-grid-factor' == name ? '2' : '' }),
         requestAnimationFrame: f => { frames.push(f); }, setTimeout: () => 1, clearTimeout() {}, addBrowserHistoryItem() {}, browseFetchHome() {} });
     context.document = { hidden: false, addEventListener: (name, f) => { context.events[name] = f; }, elementFromPoint: () => context.hit,
                          getElementById: () => context.searchField || null,
-                         documentElement: { style: { getPropertyValue: name => '--image-grid-factor' == name ? '2' : '' } } };
+                         documentElement: {} };
     context.Date = { now: () => context.now };
     context.bus = { $on: (names, f) => [].concat(names).forEach(name => { context.events[name] = f; }), $emit: name => (context.emitted || []).push(name) };
     context.window = context;

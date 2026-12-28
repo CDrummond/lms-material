@@ -298,7 +298,7 @@ function load(depth = 0) {
         requestAnimationFrame: f => { frames.push(f); }, setTimeout: () => 1, clearTimeout() {}, addBrowserHistoryItem() {}, browseFetchHome() {},
         TOP_MYMUSIC_ID: 'my', MUSIC_ID_PREFIX: 'mm:', RANDOM_MIX_ID: 'mix', START_RANDOM_MIX_ID: 'start', STD_ITEM_GENRE: 'genre', STD_ITEM_YEAR: 'year', SECTION_FAVORITES: 'fav',
         isAudioTrack: () => false, isTextItem: () => false, LMS_DOUBLE_CLICK_TIMEOUT: 1, browseDoClick: (view, item) => { view.fetchingItem = item.id; },
-        getComputedStyle: () => ({ borderTopLeftRadius: '6px' }) });
+        getComputedStyle: () => ({ borderTopLeftRadius: '6px', getPropertyValue: () => '' }) });
     context.document = { hidden: false, addEventListener: (name, f) => { context.events[name] = f; },
                          getElementById: id => 'main-toolbar' == id ? { getBoundingClientRect: () => ({ bottom: 50 }) } : null,
                          documentElement: { style: { getPropertyValue: () => '' } } };

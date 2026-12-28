@@ -264,7 +264,7 @@ function load(levels, options = {}) {
         GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4, NP_INFO: 'info', NP_EXPANDED: 'expanded',
         Date: { now: () => t.now }, Event: class { constructor(type) { this.type = type; } }, requestAnimationFrame: f => { frames.push(f); },
         setTimeout: () => 1, clearTimeout() {}, addBrowserHistoryItem() {}, browseFetchHome() {}, setScrollTop() {}, getSelection: () => ({ isCollapsed: true }),
-        getComputedStyle: () => ({ overflowX: 'auto', overflowY: 'auto' }), ...options });
+        getComputedStyle: () => ({ overflowX: 'auto', overflowY: 'auto', getPropertyValue: () => '' }), ...options });
     context.window = context;
     context.matchMedia = () => ({ matches: context.reducedMotion });
     context.document = { hidden: false, documentElement: makeElem({ style: { getPropertyValue: () => '' } }), activeElement: { matches: () => false }, getElementById: () => null,

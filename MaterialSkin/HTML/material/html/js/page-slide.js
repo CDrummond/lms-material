@@ -152,7 +152,8 @@ function pageSlideCopy(page) {
     copy.inert = true;
     copy.querySelectorAll('[id^=tbar-actions]').forEach(elem => elem.removeAttribute('id')); // See currentActionsMenu()
     copy.positions = Array.from(page.querySelectorAll(PAGE_SLIDE_SCROLLABLE), elem => [elem.scrollLeft, elem.scrollTop]);
-    PAGE_SLIDE_PROPERTIES.forEach(p => { copy.style.setProperty(p, document.documentElement.style.getPropertyValue(p)); });
+    let style = getComputedStyle(document.documentElement); // Might not have been set yet, and then only the stylesheet has these
+    PAGE_SLIDE_PROPERTIES.forEach(p => { copy.style.setProperty(p, style.getPropertyValue(p)); });
     return copy;
 }
 

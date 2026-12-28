@@ -838,7 +838,7 @@ function load(page, options = {}) {
         setTimeout() {}, clearTimeout() {}, MBAR_NONE: 0, IGNORE_SWIPE_START_ON: new Set(), intersect: () => new Set(), innerWidth: 390, innerHeight: 844,
         requestAnimationFrame: f => { frames.push(f); }, Event: class { constructor(type) { this.type = type; } },
         DOMMatrix: class { constructor() { this.m42 = context.at; } },
-        getComputedStyle: elem => ({ visibility: 'visible', overflowX: 'auto', overflowY: 'auto', get backgroundColor() { return context.colorRead(elem); } }) });
+        getComputedStyle: elem => ({ visibility: 'visible', overflowX: 'auto', overflowY: 'auto', getPropertyValue: () => '', get backgroundColor() { return context.colorRead(elem); } }) });
     context.window = context;
     context.matchMedia = () => ({ matches: context.reducedMotion });
     context.document = { hidden: false, documentElement: root, addEventListener: (name, f) => { t.events[name] = f; }, createElement: () => makeElem(), elementFromPoint: () => context.elementAt ? context.elementAt() : t.touched,

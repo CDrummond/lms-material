@@ -51,15 +51,14 @@ function pageSlideBrowse(view, prevDepth) {
 
 // Static copy of a page, as it looks now
 function pageSlideCopy(page) {
+    // The copy of a lazy image is empty at first, as it loads it again. So these are not lazy whilst they are copied.
+    let lazy = Array.from(page.querySelectorAll('img')).filter(img => 'lazy'==img.loading && img.naturalWidth>0);
+    lazy.forEach(img => { img.loading = 'eager'; });
     let copy = page.cloneNode(true);
+    lazy.forEach(img => { img.loading = 'lazy'; });
+    copy.querySelectorAll('img').forEach(img => { img.decoding = 'sync'; });
     copy.inert = true;
     copy.querySelectorAll('[id^=tbar-actions]').forEach(elem => elem.removeAttribute('id')); // See currentActionsMenu()
-    let images = page.querySelectorAll('img');
-    copy.querySelectorAll('img').forEach((img, i) => {
-        if (images[i].naturalWidth>0) { // Already loaded, so show it at once
-            img.loading = 'eager';
-        }
-    });
     copy.positions = Array.from(page.querySelectorAll(PAGE_SLIDE_SCROLLABLE), elem => [elem.scrollLeft, elem.scrollTop]);
     PAGE_SLIDE_PROPERTIES.forEach(p => { copy.style.setProperty(p, document.documentElement.style.getPropertyValue(p)); });
     return copy;

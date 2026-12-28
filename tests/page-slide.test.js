@@ -186,10 +186,11 @@ test('a click whilst the pages move only goes back', () => {
 
 test('the copy can not be taken for the page, and does not load images', () => {
     const { parent, page, open } = load();
-    page.images = [{ naturalWidth: 100 }, { naturalWidth: 0, loading: 'lazy' }];
+    page.images = [{ naturalWidth: 100, loading: 'lazy' }, { naturalWidth: 0, loading: 'lazy' }];
     open();
     const copy = parent.children[1];
-    assert.deepEqual(copy.images.map(i => i.loading), ['eager', 'lazy']);
+    assert.deepEqual(copy.images, [{ loading: 'eager', decoding: 'sync' }, { loading: 'lazy', decoding: 'sync' }]); // As it was when copied
+    assert.deepEqual(page.images.map(i => i.loading), ['lazy', 'lazy']);
     assert.equal(copy.button.id, undefined);
     assert.equal(page.button.id, 'tbar-actions1');
 });

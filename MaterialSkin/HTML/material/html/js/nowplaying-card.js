@@ -104,6 +104,11 @@ function npCardShowCopy(card, full) {
     return [top, bar, full ? 0 : document.getElementById('main-toolbar').getBoundingClientRect().bottom];
 }
 
+// Has to move by whole pixels of the screen. If not then the browser draws it between these, and it jumps once settled.
+function npCardPixels(dist) {
+    return Math.round(dist*window.devicePixelRatio)/window.devicePixelRatio;
+}
+
 function npCardShow(card, full) {
     let [top, bar, edge] = npCardShowCopy(card, full);
     let rect = e => e.getBoundingClientRect();
@@ -111,7 +116,7 @@ function npCardShow(card, full) {
     card.dim = document.createElement('div');
     card.dim.className = 'np-card-dim';
     card.view.$el.parentNode.insertBefore(card.dim, card.view.$el);
-    card.height = rect(bar.querySelector('.np-bar')).top-edge;
+    card.height = npCardPixels(rect(bar.querySelector('.np-bar')).top-edge);
     // 'pos' is the distance the card has moved down: 0 when open, 'height' when only the mini-player is left
     let corner = pos => (NP_CARD_CORNER*Math.min(1, pos/NP_CARD_CORNER_FADE))+'px ';
     // Corners are separate, as Chrome can only animate 'transform' without the main thread if 'clip-path' is not with it
@@ -139,7 +144,7 @@ function npCardShow(card, full) {
 // Both pages move sideways, next to each other. The mini-player belongs to browse and queue, so it only moves if now
 // playing is the other page.
 function npCardShowPages(card, full) {
-    let width = card.height = window.innerWidth;
+    let width = card.height = npCardPixels(window.innerWidth);
     let [top, bar, edge] = undefined==card.copy ? [] : npCardShowCopy(card, full);
     let parts = (page, start) => ('now-playing'==page ? [top] : [document.getElementById(page+'-view'), bar]).filter(elem => undefined!=elem).map(elem =>
         [elem, pos => ({transform:'translateX('+(start+(card.dir*(card.opening ? width-pos : pos)))+'px)'})]);

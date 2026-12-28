@@ -77,6 +77,15 @@ test('the corners are square once the card is open', () => {
     }
 });
 
+test('it moves by whole pixels of the screen', () => {
+    const t = load('browse', { pixelRatio: 2.625 });
+    t.commit('now-playing');
+    const pixels = t.context.npCard.height*2.625;
+    assert.ok(Math.abs(pixels-Math.round(pixels))<1e-6 && Math.abs(t.context.npCard.height-HEIGHT)<0.2);
+    const t2 = swiping('browse', -60, { pixelRatio: 2.625 });
+    assert.ok(Math.abs(t2.context.npCard.height-(Math.round(390*2.625)/2.625))<1e-6);
+});
+
 test('all of the first move counts', () => {
     const t = load('browse');
     t.touch('touchstart', 720);
@@ -687,7 +696,7 @@ function load(page, options = {}) {
     const root = t.root = makeElem({ dataset: {}, style: { setProperty() {}, getPropertyValue: () => context.barHeight } });
     t.toolbar = makeElem();
     t.touched = makeElem({ className: '', inside: [options.touched || ('now-playing' == page ? '.np-page' : '.np-bar')] });
-    const context = t.context = vm.createContext({ barHeight: '60px', reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
+    const context = t.context = vm.createContext({ barHeight: '60px', devicePixelRatio: options.pixelRatio || 1, reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
         setTimeout() {}, clearTimeout() {}, MBAR_NONE: 0, IGNORE_SWIPE_START_ON: new Set(), intersect: () => new Set(), innerWidth: 390, innerHeight: 844,
         requestAnimationFrame: f => { frames.push(f); }, Event: class { constructor(type) { this.type = type; } },
         DOMMatrix: class { constructor() { this.m42 = context.at; } },

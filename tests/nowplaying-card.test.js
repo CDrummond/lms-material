@@ -523,6 +523,16 @@ test('a new cover, or emptied queue, whilst swiping between browse and queue', (
     assertClean(t2);
 });
 
+test('no animation is left behind if one can not be started', () => {
+    const t = swiping('queue', 0);
+    const last = t.context.npCard.parts.at(-1)[0];
+    last.animate = () => { throw new Error('test'); };
+    assert.throws(() => { t.touch('touchend', 402, 295); }, /test/);
+    assert.equal(t.context.npCard.anims.length, t.context.npCard.parts.length-1);
+    vm.runInContext('npCardRemove(npCard)', t.context);
+    assertClean(t);
+});
+
 test('what does not swipe the pages', () => {
     const swipes = (page, change, options) => swiping(page, -100, options, change).state.page != page;
     const start = x => t => { const touch = t.touch; t.touch = (type, y, pos) => touch(type, y, pos - 195 + x); };

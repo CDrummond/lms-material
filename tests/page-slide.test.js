@@ -250,7 +250,7 @@ function load(depth = 0) {
     const code = ['browseAddHistory', 'browseGoHome', 'browseGoBack', 'browseHandleNextWindow']
         .map(name => functions.match(new RegExp('^function ' + name + '\\([\\s\\S]*?\\n\\}$', 'm'))[0]);
     const checkDepth = read('browse-page.js').match(/^        (checkDepth\(\) \{[\s\S]*?\n        \}),$/m)[1];
-    vm.runInContext([read('page-slide.js'), 'Object.assign(view, {' + checkDepth + '})', ...code].join('\n'), context);
+    vm.runInContext([read('page-slide.js'), read('page-zoom.js'), 'Object.assign(view, {' + checkDepth + '})', ...code].join('\n'), context);
     // Vue calls the watchers after all that the code does, and before it updates the page
     const run = code => vm.runInContext(code + '; view.checkDepth(); view.checkDepth()', context);
     return { context, parent, page, view, run, open: () => run('browseAddHistory(view); view.current = { id: "album" }'),

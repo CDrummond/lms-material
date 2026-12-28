@@ -1713,8 +1713,8 @@ var lmsBrowse = Vue.component("lms-browse", {
         checkDepth() {
             let prevDepth = this.historyDepth;
             this.historyDepth = this.history.length;
-            // page-slide.js might not be loaded yet
-            if (this.$store.state.pageAnimations && undefined!=window.pageSlideBrowse) {
+            // page-slide.js, or page-zoom.js, might not be loaded yet
+            if (this.$store.state.pageAnimations && undefined!=window.pageSlideBrowse && undefined!=window.pageZoomFrom) {
                 pageSlideBrowse(this, prevDepth);
             }
         },

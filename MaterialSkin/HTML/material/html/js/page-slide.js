@@ -33,6 +33,8 @@ function pageSlideBrowse(view, prevDepth) {
         return;
     }
     let back = depth<prevDepth;
+    let from = depth==prevDepth-1 ? pageZoomFroms[depth] : undefined;
+    pageZoomFroms.length = Math.min(depth, prevDepth);
     // Search has a field with the focus, so that page must not move
     let isSearch = back ? null!=document.getElementById('browse-search-field') : (view.current && SEARCH_ID==view.current.id);
     // Opened from e.g. the queue, and not from what browse showed before
@@ -46,7 +48,10 @@ function pageSlideBrowse(view, prevDepth) {
         pageSlideStop();
         return;
     }
-    pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; });
+    if (!back) {
+        from = pageZoomFroms[prevDepth] = pageZoomFrom(view);
+    }
+    pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from);
 }
 
 // Static copy of a page, as it looks now
@@ -72,7 +77,8 @@ function pageSlideScroll(copy) {
 }
 
 // To be called before the new contents of 'page' are drawn. A copy of the old contents then moves out of the way.
-function pageSlideStart(page, back, isLoading, onLate) {
+// If it has been opened 'from' a cover then it grows from that, or shrinks into it, see page-zoom.js
+function pageSlideStart(page, back, isLoading, onLate, from) {
     // Not moved yet? Then the user still sees the page that was copied
     let copy = undefined!=pageSlide && !pageSlide.started ? pageSlide.copy : pageSlideCopy(page);
     pageSlideStop();
@@ -86,15 +92,16 @@ function pageSlideStart(page, back, isLoading, onLate) {
     top.style.zIndex = 1;
     below.style.zIndex = '';
     let frames = list => back ? list : list.slice().reverse();
-    let slide = {page:page, copy:copy, started:false, anims:[top.animate(frames(PAGE_SLIDE_TOP), PAGE_SLIDE_TIMING),
-                                                             below.animate(frames(PAGE_SLIDE_BELOW), PAGE_SLIDE_TIMING)]};
+    let slide = pageSlide = {page:page, copy:copy, started:false, anims:[]};
+    slide.anims.push(top.animate(frames(PAGE_SLIDE_TOP), PAGE_SLIDE_TIMING));
+    slide.anims.push(below.animate(frames(PAGE_SLIDE_BELOW), PAGE_SLIDE_TIMING));
     slide.anims.forEach(anim => anim.pause());
     slide.anims[0].onfinish = () => {
         if (slide==pageSlide) {
             pageSlideStop();
         }
     };
-    pageSlide = slide;
+    pageZoomTurn(slide, back, from);
     // Only move once the new contents have been drawn, and scrolled to their position
     let giveUp = Date.now()+PAGE_SLIDE_MAX_WAIT;
     let play = () => {
@@ -103,7 +110,9 @@ function pageSlideStart(page, back, isLoading, onLate) {
         }
         if (!isLoading()) {
             slide.started = true;
-            slide.anims.forEach(anim => anim.play());
+            if (!pageZoomStart(slide, back, from)) {
+                slide.anims.forEach(anim => anim.play());
+            }
         } else if (Date.now()<giveUp) {
             requestAnimationFrame(play);
         } else {
@@ -118,6 +127,7 @@ function pageSlideStop() {
     if (undefined==pageSlide) {
         return;
     }
+    pageZoomStop(pageSlide);
     pageSlide.anims.forEach(anim => anim.cancel());
     pageSlide.copy.remove();
     pageSlide.page.style.zIndex = '';

@@ -213,6 +213,30 @@
  z-index:2;
 }
 
+/* A page that grows from the cover it was opened from - see page-zoom.js. It might start below the toolbars, so all is clipped. */
+.page-zoom {
+ position:fixed;
+ top:0;
+ left:0;
+ width:100vw;
+ height:var(--100vh);
+ background-color:var(--background-color);
+ clip-path:inset(var(--main-toolbar-height) 0 calc(var(--bottom-toolbar-height) + var(--mobile-npbar-height)) 0);
+}
+
+.page-zoom > * {
+ clip-path:none;
+ transform-origin:0 0;
+ will-change:transform, opacity;
+}
+
+.page-zoom > .page-zoom-cover {
+ z-index:2;
+ background-color:transparent;
+ object-fit:cover;
+ object-position:50% 0%;
+}
+
 /* Now playing, or a copy of it, whilst it moves as a card over the page below - see nowplaying-card.js
    Also browse and queue whilst these move sideways, as they too have contents with fixed positions. */
 [data-np-card-pages] #browse-view, [data-np-card-pages] #queue-view,

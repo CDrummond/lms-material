@@ -1174,6 +1174,9 @@ function browseClick(view, item, index, event, ignoreOpenMenu) {
         }
         return;
     }
+    if (view.$store.state.pageAnimations && undefined!=window.pageZoomClicked) {
+        pageZoomClicked(item, event);
+    }
     let browseAlbumId = undefined; // Used in call to 'browseLibraryAlbumId' below...
     if (TOP_MYMUSIC_ID==item.id) {
         browseAddHistory(view);
@@ -2311,6 +2314,7 @@ function browseGoHome(view, refresh) {
     if (view.fetchingItem!=undefined) {
         view.nextReqId();
         view.fetchingItem = undefined;
+        window.pageZoomClick = undefined;
     }
     view.next = undefined;
     view.selection = new Set();
@@ -2361,6 +2365,7 @@ function browseGoBack(view, refresh) {
     if (view.fetchingItem!=undefined) {
         view.nextReqId();
         view.fetchingItem = undefined;
+        window.pageZoomClick = undefined;
         return;
     }
     let searchWasActive = view.searchActive;

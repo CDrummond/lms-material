@@ -185,7 +185,8 @@ function npCardPath(from, to, speed, rate) {
 function npCardSettle(card, forward, speed) {
     let path = npCardPath(card.pos, card.opening==forward ? 0 : card.height, speed, card.dir ? NP_CARD_PAGE_SPEED : NP_CARD_SPEED).map(pos => Math.max(0, Math.min(card.height, pos)));
     card.forward = forward;
-    card.anims = card.parts.map(([elem, style]) => elem.animate(path.map(style), {duration:(path.length-1)*NP_CARD_FRAME, fill:'both'}));
+    card.anims = [];
+    card.parts.forEach(([elem, style]) => card.anims.push(elem.animate(path.map(style), {duration:(path.length-1)*NP_CARD_FRAME, fill:'both'})));
     card.anims[0].onfinish = npCardStop;
 }
 

@@ -2318,7 +2318,7 @@ function browseGoHome(view, refresh) {
     }
     view.next = undefined;
     view.selection = new Set();
-    var prev = view.history.length>0 ? view.history[0].pos : 0;
+    var prev = view.history[0];
     view.jumplist = [];
     view.filteredJumplist = [];
     view.history=[];

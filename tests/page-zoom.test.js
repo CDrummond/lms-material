@@ -156,7 +156,7 @@ test('home that is only shown before something else opens is not where the cover
     assert.equal(t.moves(), 'slide');
 });
 
-test('nothing if turned off, in the desktop layout, or with less motion', () => {
+test('nothing if turned off, or with less motion', () => {
     const opens = change => {
         const t = load();
         change(t);
@@ -166,8 +166,20 @@ test('nothing if turned off, in the desktop layout, or with less motion', () => 
         assert.equal(t.page.anims.length, 0);
     };
     opens(t => { t.state.pageAnimations = false; });
-    opens(t => { t.state.desktopLayout = true; });
     opens(t => { t.context.reducedMotion = true; });
+});
+
+test('in the desktop layout it grows to the width of browse, and not of the window', () => {
+    const t = load();
+    t.state.desktopLayout = true;
+    t.context.innerWidth = 1300; // There is room for the queue as well
+    t.open('b');
+    assert.equal(t.moves(), 'zoom');
+    assert.match(t.page.anims.at(-2).frames[0].transform, / scale\(0\.375\)$/); // 150 of 400
+    t.finish();
+    t.contents(['b', 390, 200]); // Middle is below the queue
+    t.back();
+    assert.equal(t.moves(), 'slide');
 });
 
 test('a tap that is ignored does not change the cover', () => {
@@ -280,7 +292,7 @@ function load(depth = 0) {
         return image;
     };
     const makePage = images => {
-        const page = animated({ images });
+        const page = animated({ images, offsetWidth: 400 });
         page.querySelectorAll = selector => selector.includes('img') ? page.images : [];
         page.querySelector = () => ({ getBoundingClientRect: () => ({ top: 50, bottom: 750 }) });
         page.cloneNode = () => makePage(page.images.map(i => i.cloneNode()));

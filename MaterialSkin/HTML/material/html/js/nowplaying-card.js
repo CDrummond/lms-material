@@ -29,9 +29,9 @@ var npCardTouch = undefined; // Touch that might drag the card, or does so
 var npCardTab = false; // Has a navigation button changed the page?
 
 function npCardAllowed(state, dir) {
-    return state.pageAnimations && undefined!=window.pageSlideCopy && !state.desktopLayout && !document.hidden && undefined!=document.documentElement.animate &&
+    return state.pageAnimations && undefined!=window.pageSlideCopy && !document.hidden && undefined!=document.documentElement.animate &&
            0==state.openDialogs.length && 0==state.visibleMenus.size &&
-           (dir || (parseInt(document.documentElement.style.getPropertyValue('--mobile-npbar-height')) || 0)>0) && // Have mini-player?
+           (dir || state.desktopLayout || (parseInt(document.documentElement.style.getPropertyValue('--mobile-npbar-height')) || 0)>0) && // Have mini-player?
            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -54,7 +54,7 @@ function npCardPageChanged(view, page, prevPage) {
     // -1 if the pages move to the left, 1 to the right, 0 for the card
     let dir = isDrag ? npCardTouch.dir : !isTab ? 0 : NP_CARD_TABS.indexOf(page)>NP_CARD_TABS.indexOf(prevPage) ? -1 : 1;
     let hasNp = opening || 'now-playing'==prevPage;
-    if (view.info.show || !npCardAllowed(state, dir) || (!dir && (!hasNp ||
+    if (state.desktopLayout || view.info.show || !npCardAllowed(state, dir) || (!dir && (!hasNp ||
         null==view.$el.querySelector(opening ? '.np-bar' : '.np-page') ||
         // With navigation buttons it is only a card if opened from the mini-player
         !(isDrag || MBAR_REP_NAV==state.mobileBar || view.barOpened)))) {
@@ -62,13 +62,39 @@ function npCardPageChanged(view, page, prevPage) {
     }
 
     npCardStart({view:view, page:page, prevPage:prevPage, oldPrevPage:state.oldPrevPage, opening:opening, dir:dir,
-                 noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, start:0, pos:0}, isDrag, hasNp);
+                 noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, pos:0}, isDrag, hasNp);
 }
 
-function npCardStart(card, isDrag, hasNp) {
+// Desktop layout: about to be expanded from the bottom bar, or to go back into that
+function npCardExpanded(view, opening) {
+    let pos = undefined;
+    if (undefined!=npCard) { // Has not settled yet, so turn round from where it is
+        if (undefined!=npCard.elem) {
+            pos = npCard.anims.length>0 ? new DOMMatrix(getComputedStyle(npCard.elem).transform).m42 : npCard.pos;
+        }
+        npCardRemove(npCard);
+        if (undefined==pos) {
+            return;
+        }
+    }
+    let state = view.$store.state;
+    if (!state.desktopLayout || view.info.show || !npCardAllowed(state) || window.innerHeight<LMS_MIN_NP_LARGE_INFO_HEIGHT ||
+        null==view.$el.querySelector(opening ? '.np-bar' : '.np-page')) {
+        return;
+    }
+    pageSlideStop();
+    // Browse and queue change at once when expanded, so a copy of these is shown until the card covers them
+    npCardStart({view:view, page:state.page, prevPage:state.page, opening:opening, dir:0,
+                 forward:true, parts:[], anims:[], height:0, start:pos, pos:0}, false, true, opening);
+}
+
+function npCardStart(card, isDrag, hasNp, hasBelow) {
     let remove = () => npCardRemove(card);
     npCard = card;
-    pageSlideTry(() => { card.copy = hasNp ? pageSlideCopy(card.view.$el) : undefined; }, remove);
+    pageSlideTry(() => {
+        card.copy = hasNp ? pageSlideCopy(card.view.$el) : undefined;
+        card.below = hasBelow ? pageSlideCopy(document.querySelector('.lms-splitter')) : undefined;
+    }, remove);
     card.view.$nextTick(() => {
         if (card==npCard) {
             pageSlideTry(() => npCardBegin(card, isDrag), remove);
@@ -80,7 +106,12 @@ function npCardBegin(card, isDrag) {
     let state = card.view.$store.state;
     document.documentElement.dataset.npCard = 'now-playing'==card.prevPage ? card.page : card.prevPage; // Page below, see mobile.css
     (card.dir ? npCardShowPages : npCardShow)(card, state.nowPlayingFull && state.nowPlayingBackdrop);
-    card.start = card.opening ? card.height : 0;
+    if (undefined!=card.below) {
+        npCardShowBelow(card);
+    }
+    if (undefined==card.start) {
+        card.start = card.opening ? card.height : 0;
+    }
     npCardMove(card, card.start);
     if (isDrag) {
         npCardFollow();
@@ -92,6 +123,16 @@ function npCardBegin(card, isDrag) {
             }
         }, npCardStop)));
     }
+}
+
+function npCardShowBelow(card) {
+    let pages = document.querySelector('.lms-splitter');
+    let rect = pages.getBoundingClientRect();
+    card.below.classList.add('np-card-below');
+    Object.assign(card.below.style, {top:rect.top+'px', height:rect.height+'px'});
+    pages.parentNode.insertBefore(card.below, pages.nextSibling);
+    pageSlideScroll(card.below);
+    pages.style.visibility = 'hidden';
 }
 
 // Returns the full view, the one with the mini-player, and where the top of the card is when open
@@ -255,7 +296,10 @@ function npCardRemove(card) {
         npCardDrop();
     }
     card.parts.forEach(([elem]) => { elem.style.transform = elem.style.transformOrigin = elem.style.opacity = elem.style.clipPath = ''; });
-    [card.copy, card.dim].forEach(elem => undefined!=elem && elem.remove());
+    if (undefined!=card.below) {
+        document.querySelector('.lms-splitter').style.visibility = '';
+    }
+    [card.copy, card.dim, card.below].forEach(elem => undefined!=elem && elem.remove());
     card.view.$el.classList.remove('np-card', 'np-card-bar');
     // Toolbar has its own colour again. This must not fade in, as that would look like a flash
     let toolbar = document.getElementById('main-toolbar');

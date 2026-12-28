@@ -86,6 +86,124 @@ test('it moves by whole pixels of the screen', () => {
     assert.ok(Math.abs(t2.context.npCard.height-(Math.round(390*2.625)/2.625))<1e-6);
 });
 
+// Desktop layout, where now playing is not a page. As Vue does, with 'expand' for what largeView is set to
+function desktop(options = {}) {
+    const t = load('browse', options);
+    t.state.desktopLayout = true;
+    t.splitter = { style: {}, parentNode: t.wrap, getBoundingClientRect: () => ({ top: 48, height: 652 }) };
+    t.splitter.querySelectorAll = () => [];
+    t.splitter.cloneNode = () => t.below = Object.assign(t.context.document.createElement('div'), { positions: [] });
+    t.wrap.children.unshift(t.splitter);
+    t.context.document.querySelector = selector => '.lms-splitter' == selector ? t.splitter : null;
+    t.context.pageSlideStop = () => {};
+    t.expand = val => {
+        t.context.npCardExpanded(t.view, val);
+        t.view.$el.page = val ? 'now-playing' : 'browse';
+        t.tick();
+        t.frame();
+        t.frame();
+    };
+    return t;
+}
+
+function assertDesktopClean(t) {
+    assert.equal(t.context.npCard, undefined);
+    assert.deepEqual(t.wrap.children, [t.splitter, t.view.$el]);
+    assert.ok(!t.splitter.style.visibility);
+}
+
+test('desktop layout: expands from the bottom bar, and collapses into it', () => {
+    const t = desktop();
+    t.expand(true);
+    assert.deepEqual([t.context.npCard.start, t.context.npCard.opening], [HEIGHT, true]);
+    // Browse and queue have changed already, so a copy of what these were is seen
+    assert.ok(t.wrap.children.includes(t.below));
+    assert.equal(t.splitter.style.visibility, 'hidden');
+    t.finish();
+    assertDesktopClean(t);
+    t.expand(false);
+    assert.deepEqual([t.context.npCard.start, t.context.npCard.opening, t.context.npCard.below], [0, false, undefined]);
+    t.finish();
+    assertDesktopClean(t);
+    assert.equal(t.state.page, 'browse');
+});
+
+test('desktop layout: turns round from where it is', () => {
+    const t = desktop();
+    t.expand(true);
+    t.context.at = 300;
+    t.expand(false);
+    assert.deepEqual([t.context.npCard.start, t.context.npCard.opening], [300, false]);
+    t.finish();
+    assertDesktopClean(t);
+});
+
+test('desktop layout: turns round if it has not moved yet', () => {
+    const t = desktop();
+    t.expand(true);
+    t.finish();
+    t.context.npCardExpanded(t.view, false);
+    t.view.$el.page = 'browse';
+    t.tick();
+    t.context.npCardExpanded(t.view, true); // Before the first frame
+    t.view.$el.page = 'now-playing';
+    t.tick();
+    assert.deepEqual([t.context.npCard.start, t.context.npCard.opening], [0, true]);
+    t.frame();
+    t.frame();
+    t.finish();
+    assertDesktopClean(t);
+});
+
+test('desktop layout: clicks are not for the mini-player whilst it moves', () => {
+    const css = fs.readFileSync(path.join(js, '..', 'css', 'desktop.css'), 'utf8');
+    assert.match(css, /\n\.np-card-bar \{\s*pointer-events:none;/);
+    assert.ok(!/\.np-card-bar [^{]*\{[^}]*pointer-events:auto/.test(css));
+});
+
+test('desktop layout: it is as if it had moved if anything fails', () => {
+    for (const val of [true, false]) {
+        for (const fault of [0, 1, 'pageSlideCopy', 'npCardShow', 'npCardShowBelow', 'pageSlideScroll']) {
+            if (!val && 'npCardShowBelow' == fault) {
+                continue;
+            }
+            const t = desktop();
+            if (!val) {
+                t.expand(true);
+                t.finish();
+            }
+            'string' == typeof fault ? failAfter(t, fault) : (t.failAt = fault);
+            t.expand(val);
+            assert.ok('string' == typeof fault ? t.failed : -1 == t.failAt);
+            assertDesktopClean(t);
+            assert.deepEqual([Object.keys(t.root.dataset), t.view.$el.classes.size], [[], 0]);
+        }
+    }
+});
+
+test('desktop layout: Material goes on if turning round fails', () => {
+    const t = desktop(), emitted = [];
+    t.expand(true);
+    t.context.bus.$emit = (...args) => emitted.push(args);
+    t.context.DOMMatrix = class { constructor() { throw new Error('test'); } };
+    t.largeViewChanged.call(t.view, false);
+    assert.deepEqual(emitted, [['nowPlayingExpanded', false]]);
+    assertDesktopClean(t);
+});
+
+test('desktop layout: what does not move it', () => {
+    for (const change of [t => { t.state.pageAnimations = false; }, t => { t.state.desktopLayout = false; t.context.barHeight = '0px'; }, t => { t.view.info.show = true; },
+                          t => { t.state.openDialogs.push('sleep'); }, t => { t.context.reducedMotion = true; }, t => { t.context.innerHeight = 200; }]) {
+        const t = desktop();
+        change(t);
+        t.expand(true);
+        assertDesktopClean(t);
+    }
+    const t = desktop();
+    t.commit('now-playing'); // Not of this layout
+    assert.equal(t.context.npCard, undefined);
+});
+
 test('all of the first move counts', () => {
     const t = load('browse');
     t.touch('touchstart', 720);
@@ -837,8 +955,8 @@ function load(page, options = {}) {
     const context = t.context = vm.createContext({ barHeight: '60px', devicePixelRatio: options.pixelRatio || 1, reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
         setTimeout() {}, clearTimeout() {}, MBAR_NONE: 0, IGNORE_SWIPE_START_ON: new Set(), intersect: () => new Set(), innerWidth: 390, innerHeight: 844,
         requestAnimationFrame: f => { frames.push(f); }, Event: class { constructor(type) { this.type = type; } },
-        DOMMatrix: class { constructor() { this.m42 = context.at; } },
-        getComputedStyle: elem => ({ visibility: 'visible', overflowX: 'auto', overflowY: 'auto', getPropertyValue: () => '', get backgroundColor() { return context.colorRead(elem); } }) });
+        DOMMatrix: class { constructor() { this.m42 = context.at; } }, LMS_MIN_NP_LARGE_INFO_HEIGHT: 250,
+        getComputedStyle: elem => ({ visibility: 'visible', overflowX: 'auto', overflowY: 'auto', getPropertyValue: () => '', transform: elem.style?.transform, get backgroundColor() { return context.colorRead(elem); } }) });
     context.window = context;
     context.matchMedia = () => ({ matches: context.reducedMotion });
     context.document = { hidden: false, documentElement: root, addEventListener: (name, f) => { t.events[name] = f; }, createElement: () => makeElem(), elementFromPoint: () => context.elementAt ? context.elementAt() : t.touched,
@@ -874,6 +992,7 @@ function load(page, options = {}) {
     vm.runInContext(read('nowplaying-card.js'), context);
     hook.pageChanged = extract('nowplaying-page.js', /^        '\$store\.state\.page': (function[\s\S]*?\n        \})/m);
     hook.store = methods('store.js', /^        setPage\(state, val\)[\s\S]*?^        }/m);
+    t.largeViewChanged = extract('nowplaying-page.js', /^        'largeView': (function[\s\S]*?\n        \})/m);
     const coverChanged = extract('nowplaying-page.js', /^        'coverUrl': (function[\s\S]*?\n        \})/m);
     t.coverChanged = () => { coverChanged.call(view); t.tick(); };
     // Touches as handled by Material

@@ -82,7 +82,7 @@ Vue.component('lms-ui-settings', {
     <v-list-tile>
      <v-list-tile-content @click="pageAnimations = !pageAnimations" class="switch-label">
       <v-list-tile-title>{{i18n('Page animations')}}</v-list-tile-title>
-      <v-list-tile-sub-title>{{i18n('Slide pages when browsing or swiping, and now playing up and down (mobile layout only).')}}</v-list-tile-sub-title>
+      <v-list-tile-sub-title>{{i18n('Slide pages when browsing or swiping, and now playing up and down.')}}</v-list-tile-sub-title>
      </v-list-tile-content>
      <v-list-tile-action><m3-switch v-model="pageAnimations"></m3-switch></v-list-tile-action>
     </v-list-tile>

@@ -26,7 +26,7 @@ var pageBackCopies = []; // Copies of the previous pages, by their level. Shown 
 var pageSlideNewPage = false; // Another main page (browse, queue, etc.) has been opened, and is not drawn yet
 
 function pageSlideAllowed(state, page) {
-    return !state.desktopLayout && 'browse'==state.page && !pageSlideNewPage && !document.hidden && undefined!=page.animate &&
+    return (state.desktopLayout || ('browse'==state.page && !pageSlideNewPage)) && !document.hidden && undefined!=page.animate &&
            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -58,14 +58,17 @@ function pageSlideBrowse(view, prevDepth) {
     pageZoomFroms.length = Math.min(depth, prevDepth);
     // Search has a field with the focus, so that page must not move
     let isSearch = back ? null!=document.getElementById('browse-search-field') : (view.current && SEARCH_ID==view.current.id);
+    let desktop = view.$store.state.desktopLayout;
     // Opened from e.g. the queue, and not from what browse showed before
-    let fromOther = !back && view.prevPage && 'browse'!=view.prevPage;
+    let fromOther = !desktop && !back && view.prevPage && 'browse'!=view.prevPage;
+    // Below now playing, or that is moving
+    let isBelow = desktop && (view.nowPlayingExpanded || view.maiShown || undefined!=window.npCard);
     // Home was only shown whilst waiting for this page
     let isLate = !back && undefined!=pageSlideLateReq && view.reqId==pageSlideLateReq;
     pageSlideLateReq = undefined;
     // Without contents yet, or home whilst something is opened from there. Not for others, they are shown and then refreshed.
     let isLoading = () => undefined!=view.fetchingItem && (!back || 0==depth);
-    if (isSearch || fromOther || isLate || (0==depth && view.homeTimeout) || !pageSlideAllowed(view.$store.state, view.pageElement)) {
+    if (isSearch || fromOther || isBelow || isLate || (0==depth && view.homeTimeout) || !pageSlideAllowed(view.$store.state, view.pageElement)) {
         pageSlideStop();
         return;
     }
@@ -74,7 +77,7 @@ function pageSlideBrowse(view, prevDepth) {
     }
     let isCopied = undefined!=pageSlide && !pageSlide.started;
     pageSlideTry(() => pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from), pageSlideStop);
-    if (PAGE_BACK_SWIPE && !back && !isCopied && undefined!=pageSlide) {
+    if (PAGE_BACK_SWIPE && !desktop && !back && !isCopied && undefined!=pageSlide) {
         pageBackCopies[prevDepth] = pageSlide.copy;
         pageSlide.copy.look = pageBackLook(view, view.history[prevDepth].items);
         delete pageBackCopies[prevDepth-PAGE_BACK_COPIES];

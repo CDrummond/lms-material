@@ -1474,6 +1474,10 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             }
         },
         'largeView': function(val) {
+            // nowplaying-card.js, or page-slide.js, might not be loaded yet
+            if (this.$store.state.pageAnimations && undefined!=window.npCardExpanded && undefined!=window.pageSlideTry) {
+                pageSlideTry(() => npCardExpanded(this, val), npCardStop);
+            }
             if (val) {
                 // Save current style so can reset when largeview disabled
                 if (!this.before) {

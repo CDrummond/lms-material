@@ -157,7 +157,7 @@ test('what ends a slide', () => {
     }
 });
 
-test('only slide if enabled, in mobile layout, and shown', () => {
+test('only slide if enabled, and shown', () => {
     const slides = change => {
         const { context, parent, page, view, open } = load();
         change(view.$store.state, page, context);
@@ -166,12 +166,28 @@ test('only slide if enabled, in mobile layout, and shown', () => {
     };
     assert.equal(slides(() => {}), true);
     assert.equal(slides(state => { state.pageAnimations = false; }), false);
-    assert.equal(slides(state => { state.desktopLayout = true; }), false);
     assert.equal(slides(state => { state.page = 'queue'; }), false);
     assert.equal(slides((state, page, context) => { context.events.pageChanged(); }), false);
     assert.equal(slides((state, page) => { page.animate = undefined; }), false);
     assert.equal(slides((state, page, context) => { context.reducedMotion = true; }), false);
     assert.equal(slides((state, page, context) => { context.window.pageSlideBrowse = undefined; }), false); // Not loaded yet
+});
+
+test('in the desktop layout browse is always shown, unless now playing is above it', () => {
+    const slides = (change = () => {}) => {
+        const t = load();
+        t.view.$store.state.desktopLayout = true;
+        t.view.$store.state.page = 'queue'; // Of the mobile layout
+        change(t.view, t.context);
+        t.open();
+        return t.parent.children.length > 1;
+    };
+    assert.equal(slides(), true);
+    assert.equal(slides(view => { view.prevPage = 'queue'; }), true); // Can be seen next to it
+    assert.equal(slides(view => { view.nowPlayingExpanded = true; }), false);
+    assert.equal(slides(view => { view.maiShown = true; }), false);
+    assert.equal(slides((view, context) => { context.npCard = {}; }), false);
+    assert.equal(slides(view => { view.$store.state.pageAnimations = false; }), false);
 });
 
 test('only slide from what was shown before', () => {

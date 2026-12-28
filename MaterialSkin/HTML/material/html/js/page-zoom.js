@@ -40,16 +40,16 @@ function pageZoomFind(page, from) {
         return undefined;
     }
     let [x, y] = [found.rect.left+(found.rect.width/2), found.rect.top+(found.rect.height/2)];
-    return x>0 && x<window.innerWidth && y>list.top && y<list.bottom ? found : undefined;
+    return x>0 && x<page.offsetWidth && y>list.top && y<list.bottom ? found : undefined;
 }
 
-// The page on top is a card, which is as wide as the cover (part 0) or the window (part 1). An image of the cover is on it.
+// The page on top is a card, which is as wide as the cover (part 0) or the whole page (part 1). An image of the cover is on it.
 // Returns false if that is not loaded. 'found' is from pageZoomFind(), or pageZoomLeft for one that turns round halfway.
 function pageZoomShow(slide, back, from, found) {
     let [card, below] = back ? [slide.copy, slide.page] : [slide.page, slide.copy];
     let top = document.getElementById('main-toolbar').getBoundingClientRect().bottom;
     let bottom = card.querySelector('.lms-list').getBoundingClientRect().bottom;
-    let [rect, width] = [found.rect, window.innerWidth];
+    let [rect, width] = [found.rect, card.offsetWidth];
     let radius = parseFloat(found.radius || getComputedStyle(found.elem).borderTopLeftRadius) || 0;
     let loading = found.elem.loading;
     found.elem.loading = 'eager'; // See pageSlideCopy()
@@ -85,7 +85,7 @@ function pageZoomShow(slide, back, from, found) {
 // To be called instead of moving the pages sideways. Returns false if that has to be done.
 function pageZoomStart(slide, back, from) {
     // nowplaying-card.js might not be loaded yet
-    if (undefined==from || undefined==window.npCardPath || window.innerWidth>window.innerHeight) {
+    if (undefined==from || undefined==window.npCardPath || (!pageSlideView.$store.state.desktopLayout && window.innerWidth>window.innerHeight)) {
         return false;
     }
     let onfinish = slide.anims[0].onfinish;

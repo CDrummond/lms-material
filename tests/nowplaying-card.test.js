@@ -236,7 +236,7 @@ test('what does not drag the card', () => {
     };
     assert.equal(drags('now-playing', () => {}, 0, 20), true);
     assert.equal(drags('now-playing', () => {}, 0, -20), false);
-    assert.equal(drags('now-playing', () => {}, 30, 20), false);
+    assert.equal(drags('now-playing', () => {}, 25, 20), false);
     assert.equal(drags('now-playing', () => {}, 0, 5), false);
     assert.equal(drags('now-playing', t => { t.touched.inside.push('.np-slider'); }, 0, 20), false);
     assert.equal(drags('now-playing', t => { t.touched.inside.push('.v-btn'); }, 0, 20), false);
@@ -244,7 +244,7 @@ test('what does not drag the card', () => {
     assert.equal(drags('now-playing', t => { t.touched.inside = []; }, 0, 20), false); // e.g. toolbar
     assert.equal(drags('now-playing', t => { t.state.swipeVolume = true; t.touched.classList.add('np-cover'); }, 0, 20), false);
     assert.equal(drags('browse', () => {}, 0, 20), false);
-    assert.equal(drags('browse', () => {}, 30, -20), false);
+    assert.equal(drags('browse', () => {}, 25, -20), false);
 });
 
 test('Material does not see the touches that move the card', () => {
@@ -390,6 +390,165 @@ test('ids stay unique, and the toolbar colour does not fade in', () => {
     assert.deepEqual(seen, [['none', true], 'drawn', ['', false]]);
 });
 
+// Move sideways, by 'dist' from the middle of the window
+function swiping(page, dist, options = {}, change = () => {}) {
+    const t = load(page, Object.assign({ touched: '.v-list' }, options));
+    change(t);
+    t.touch('touchstart', 400, 195);
+    t.touch('touchmove', 400, 195 + (dist < 0 ? -10 : 10));
+    t.touch('touchmove', 402, 195 + dist);
+    return t;
+}
+
+test('swiping moves the pages with the finger, next to each other', () => {
+    const at = elem => elem.style.transform, x = pos => 'translateX(' + pos + 'px)';
+    const [NAV, NO_NAV] = [{ mobileBar: 2 }, { mobileBar: 3 }];
+    for (const [options, page, left, right] of [[NAV, 'browse', 'now-playing', 'queue'], [NAV, 'now-playing', 'queue', 'browse'], [NAV, 'queue', 'browse', 'now-playing'],
+                                                [NO_NAV, 'browse', 'queue', 'queue'], [NO_NAV, 'now-playing', 'queue', 'browse'], [NO_NAV, 'queue', 'browse', 'browse']]) {
+        for (const [dir, to] of [[-1, left], [1, right]]) {
+            const t = swiping(page, dir * 160, options);
+            assert.equal(t.state.page, to);
+            const [bar, full] = 'now-playing' == to ? [t.wrap.children[1], t.view.$el] : [t.view.$el, t.wrap.children[1]];
+            const elem = page => 'now-playing' == page ? full : t.views[page + '-view'];
+            assert.equal(t.wrap.children.length, [page, to].includes('now-playing') ? 2 : 1); // No copy unless needed
+            assert.equal(at(elem(page)), x(dir * 150));
+            assert.equal(at(elem(to)), x(dir * (150 - 390)));
+            // Mini-player belongs to the list, unless both pages have it
+            assert.equal(at(bar), 'now-playing' == page ? x(dir * (150 - 390)) : 'now-playing' == to ? x(dir * 150) : undefined);
+            t.touch('touchend', 402, 195 + (dir * 160));
+            t.finish();
+            assert.equal(t.state.page, to);
+            assertClean(t);
+        }
+    }
+});
+
+test('a short or interrupted swipe goes back', () => {
+    for (const page of ['browse', 'now-playing', 'queue']) {
+        for (const end of [t => { t.time += 500; t.touch('touchend', 402, 135); t.finish(); }, t => { t.touch('touchcancel', 402, 135); t.finish(); },
+                           t => { t.events.playerChanged(); t.tick(); }, t => { t.app.handleEsc(); t.tick(); }]) {
+            const t = swiping(page, -60, { prevPage: 'other' });
+            assert.notEqual(t.state.page, page);
+            end(t);
+            assert.deepEqual([t.state.page, t.state.prevPage, t.stored.prevPage], [page, 'other', 'other']);
+            assert.deepEqual(t.escaped, []);
+            assertClean(t);
+        }
+    }
+});
+
+test('pages can be swiped again before they have settled', () => {
+    const t = swiping('browse', -160, { mobileBar: 2 });
+    t.touch('touchend', 402, 35);
+    t.touch('touchstart', 400, 195);
+    assert.equal(t.state.page, 'now-playing');
+    assertClean(t);
+    t.touch('touchmove', 400, 175);
+    assert.equal(t.state.page, 'queue');
+
+    // Also if it was going back, and never by what Material does itself
+    const t2 = swiping('now-playing', -60, { prevPage: 'queue' });
+    t2.time += 500;
+    t2.touch('touchend', 402, 135);
+    const page = t2.touched;
+    t2.touched = t2.other; // This catches touches, until the pages are at rest
+    t2.context.elementAt = () => 'npCard' in t2.root.dataset ? t2.other : page;
+    t2.touch('touchstart', 400, 100);
+    assert.equal(t2.state.page, 'now-playing');
+    assertClean(t2);
+    t2.touch('touchmove', 400, 110);
+    t2.touch('touchmove', 400, 300);
+    assert.equal(t2.state.page, 'browse');
+    t2.touch('touchend', 400, 300);
+    t2.finish();
+    assert.deepEqual([t2.state.page, t2.swipes], ['browse', []]);
+    assertClean(t2);
+
+    // Same for one that is not for us, e.g. on the cover
+    const t3 = swiping('now-playing', -60);
+    t3.time += 500;
+    t3.touch('touchend', 402, 135);
+    page.classList.add('np-cover');
+    t3.state.swipeChangeTrack = true;
+    t3.touched = t3.other;
+    t3.context.elementAt = () => page;
+    t3.touch('touchstart', 400, 100);
+    t3.touch('touchmove', 400, 300);
+    t3.touch('touchend', 400, 300);
+    assert.deepEqual([t3.state.page, t3.swipes], ['now-playing', []]);
+});
+
+test('Material swipes to the same pages, if it is not done here', () => {
+    const page = (from, direction, options, change = () => {}) => {
+        const t = load(from, options);
+        change(t);
+        return t.app.swipePage(direction);
+    };
+    for (const [from, left, right] of [['browse', 'now-playing', 'queue'], ['now-playing', 'queue', 'browse'], ['queue', 'browse', 'now-playing']]) {
+        assert.deepEqual([page(from, 'left', { mobileBar: 2 }), page(from, 'right', { mobileBar: 2 })], [left, right]);
+    }
+    const off = t => { t.state.pageAnimations = false; };
+    for (const [from, left, right] of [['browse', 'queue', 'queue'], ['now-playing', 'queue', 'queue'], ['queue', 'browse', 'browse']]) { // As before
+        assert.deepEqual([page(from, 'left', {}, off), page(from, 'right', {}, off)], [left, right]);
+    }
+    assert.deepEqual([page('now-playing', 'left'), page('now-playing', 'right')], ['queue', 'browse']);
+});
+
+test('a cancelled swipe goes back to now playing, also if that was empty', () => {
+    for (const dist of [-60, 60]) {
+        const t = swiping('now-playing', dist, { mobileBar: 2 }, t => { t.view.disableBtns = true; });
+        t.touch('touchcancel', 402, 195 + dist);
+        t.finish();
+        assert.equal(t.state.page, 'now-playing');
+        assertClean(t);
+    }
+});
+
+test('a new cover, or emptied queue, whilst swiping between browse and queue', () => {
+    const t = swiping('browse', -160);
+    t.coverChanged();
+    assert.equal(t.state.page, 'queue');
+    t.touch('touchend', 402, 35);
+    t.finish();
+    assert.equal(t.state.page, 'queue');
+    assertClean(t);
+
+    const t2 = swiping('queue', -60);
+    t2.view.disableBtns = true;
+    t2.coverChanged();
+    t2.touch('touchcancel', 402, 135);
+    t2.finish();
+    assert.equal(t2.state.page, 'browse');
+    assertClean(t2);
+});
+
+test('what does not swipe the pages', () => {
+    const swipes = (page, change, options) => swiping(page, -100, options, change).state.page != page;
+    const start = x => t => { const touch = t.touch; t.touch = (type, y, pos) => touch(type, y, pos - 195 + x); };
+    assert.equal(swipes('browse', () => {}), true);
+    assert.equal(swipes('browse', start(47)), false);
+    assert.equal(swipes('browse', start(343)), false);
+    assert.equal(swipes('browse', t => { t.touched.scrollWidth = 500; }), false); // e.g. row on the home screen
+    assert.equal(swipes('browse', t => { t.touched.inside.push('.v-slider'); }), false);
+    assert.equal(swipes('browse', t => { t.state.visibleMenus.add('browse'); }), false);
+    assert.equal(swipes('browse', t => { t.state.openDialogs.push('sleep'); }), false);
+    assert.equal(swipes('browse', t => { t.state.pageAnimations = false; }), false);
+    assert.equal(swipes('browse', t => { t.context.barHeight = '0px'; }), true); // Does not need the mini-player
+    assert.equal(swipes('browse', t => { t.app.queueEmpty = true; }), false);
+    assert.equal(swipes('browse', t => { t.app.queueEmpty = true; }, { mobileBar: 2 }), true);
+    const slider = y => t => { t.view.$el.ids[0].getBoundingClientRect = () => ({ x: 40, y, width: 310, height: 10 }); };
+    assert.equal(swipes('now-playing', slider(405)), false); // Close to the position slider
+    assert.equal(swipes('now-playing', slider(433)), true);
+    // Items of a list are dragged once held
+    const hold = ms => t => { const touch = t.touch; t.touched.inside.push('[draggable=true]'); t.touch = (type, ...pos) => { touch(type, ...pos); t.time += ms - 100; }; };
+    assert.equal(swipes('queue', hold(249)), true);
+    assert.equal(swipes('queue', hold(250)), false);
+    // Material uses these to change track, or the volume
+    const cover = setting => t => { t.touched.classList.add('np-cover'); t.state[setting] = true; };
+    assert.equal(swipes('now-playing', cover('swipeChangeTrack')), false);
+    assert.equal(swipes('now-playing', cover('swipeVolume')), true);
+});
+
 function dragging(page) {
     const t = load(page);
     const [start, end] = 'browse' == page ? [720, 310] : [200, 520];
@@ -404,6 +563,7 @@ function assertClean(t) {
     assert.deepEqual(t.wrap.children, [t.view.$el]);
     assert.deepEqual(Object.keys(t.root.dataset), []);
     assert.equal(t.view.$el.classes.size, 0);
+    assert.ok(Object.values(t.views).every(e => !e.style.transform && 0 == e.anims.length));
     assert.ok(!t.view.$el.style.transform && !t.view.$el.style.opacity);
     assert.equal(vm.runInContext('npCard', t.context), undefined);
 }
@@ -416,7 +576,7 @@ function load(page, options = {}) {
                               nowPlayingFull: true, nowPlayingBackdrop: true, openDialogs: [], visibleMenus: new Set(), detailedHomeItems: [], swipeVolume: false };
 
     const makeElem = more => {
-        const elem = Object.assign({ style: {}, classes: new Set(), anims: [], listeners: {}, inside: [], scrollHeight: 0, clientHeight: 0, scrollTop: 0, scrollLeft: 0, parentElement: null }, more);
+        const elem = Object.assign({ style: {}, classes: new Set(), anims: [], listeners: {}, inside: [], querySelectorAll: () => [], scrollHeight: 0, clientHeight: 0, scrollWidth: 0, clientWidth: 0, scrollTop: 0, scrollLeft: 0, parentElement: null }, more);
         elem.classList = { add: (...names) => names.forEach(n => elem.classes.add(n)), remove: (...names) => names.forEach(n => elem.classes.delete(n)),
                            contains: name => elem.classes.has(name) };
         elem.closest = selectors => selectors.split(', ').some(s => elem.inside.includes(s)) ? elem : null;
@@ -434,7 +594,7 @@ function load(page, options = {}) {
     };
     // The now playing view, which either has the mini-player or everything
     const makeView = page => {
-        const view = makeElem({ parentNode: wrap, page, ids: [{ id: 'pos-slider', getBoundingClientRect: () => ({}) }, { id: 'np-bar' }] });
+        const view = makeElem({ parentNode: wrap, page, ids: [{ id: 'pos-slider', getBoundingClientRect: () => ({ x: 40, y: 600, width: 310, height: 10 }) }, { id: 'np-bar' }] });
         view.ids.forEach(e => { e.removeAttribute = () => { e.id = undefined; }; });
         const bar = makeElem({ rect: { top: HEIGHT } }), small = makeElem({ rect: { left: 0, top: HEIGHT+2, width: 50, height: 50 } });
         const cover = makeElem({ rect: { left: 20, top: 70, width: 300, height: 300 } }), image = makeElem({ rect: { left: 0, top: 60 }, querySelector: () => cover });
@@ -450,20 +610,21 @@ function load(page, options = {}) {
     wrap.insertBefore = (elem, before) => { wrap.children.splice(wrap.children.indexOf(before), 0, elem); };
     wrap.appendChild = elem => { wrap.children.push(elem); };
 
+    t.views = { 'browse-view': makeElem(), 'queue-view': makeElem() };
     const material = makeElem(); // Has the listeners of Material itself
     t.other = makeElem({ className: '' });
     const root = t.root = makeElem({ dataset: {}, style: { setProperty() {}, getPropertyValue: () => context.barHeight } });
     t.toolbar = makeElem();
-    t.touched = makeElem({ className: '', inside: ['now-playing' == page ? '.np-page' : '.np-bar'] });
+    t.touched = makeElem({ className: '', inside: [options.touched || ('now-playing' == page ? '.np-page' : '.np-bar')] });
     const context = t.context = vm.createContext({ barHeight: '60px', reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
         setTimeout() {}, clearTimeout() {}, MBAR_NONE: 0, IGNORE_SWIPE_START_ON: new Set(), intersect: () => new Set(), innerWidth: 390, innerHeight: 844,
         requestAnimationFrame: f => { frames.push(f); }, Event: class { constructor(type) { this.type = type; } },
         DOMMatrix: class { constructor() { this.m42 = context.at; } },
-        getComputedStyle: elem => ({ visibility: 'visible', overflowY: 'auto', get backgroundColor() { return context.colorRead(elem); } }) });
+        getComputedStyle: elem => ({ visibility: 'visible', overflowX: 'auto', overflowY: 'auto', get backgroundColor() { return context.colorRead(elem); } }) });
     context.window = context;
     context.matchMedia = () => ({ matches: context.reducedMotion });
-    context.document = { hidden: false, documentElement: root, addEventListener: (name, f) => { t.events[name] = f; }, createElement: () => makeElem(),
-                         getElementById: id => 'main-toolbar' == id ? t.toolbar : 'pos-slider' == id ? t.view.$el.ids[0] : wrap.children[wrap.children.length-1].ids[1] };
+    context.document = { hidden: false, documentElement: root, addEventListener: (name, f) => { t.events[name] = f; }, createElement: () => makeElem(), elementFromPoint: () => context.elementAt ? context.elementAt() : t.touched,
+                         getElementById: id => t.views[id] || ('main-toolbar' == id ? t.toolbar : 'pos-slider' == id ? t.view.$el.ids[0] : wrap.children[wrap.children.length-1].ids[1]) };
 
     const view = t.view = { $el: makeView(page), info: { show: false }, disableBtns: false, $nextTick: f => { ticks.push(f); } };
     wrap.children.push(view.$el);
@@ -499,7 +660,7 @@ function load(page, options = {}) {
     t.coverChanged = () => { coverChanged.call(view); t.tick(); };
     // Touches as handled by Material
     t.swipes = [];
-    t.app = context.app = Object.assign({ $store: view.$store, swipe: direction => t.swipes.push(direction) },
+    t.app = context.app = Object.assign({ $store: view.$store, queueEmpty: false, swipe: direction => t.swipes.push(direction) },
         methods('main.js', /^        touchStart\(ev\)[\s\S]*?(?=^        swipe\()/m), methods('main.js', /^        handleEsc\(\)[\s\S]*?^        }/m));
     context.Vue = { use: plugin => plugin.install(context.Vue), directive: (name, d) => { context.Vue[name] = d; } };
     vm.runInContext(read('../lib/vue-touch-events.js'), context);
@@ -532,6 +693,6 @@ function load(page, options = {}) {
         const keyframes = top().anims[0].keyframes, y = k => parseFloat(k.transform.match(/translateY\((.*)px\)/)[1]);
         return [y(keyframes[0]), y(keyframes[keyframes.length-1])];
     };
-    t.finish = () => { top().anims[0].onfinish(); t.tick(); };
+    t.finish = () => { context.npCard.anims[0].onfinish(); t.tick(); };
     return t;
 }

@@ -20,6 +20,8 @@
 13. Add option to slide pages when browsing in mobile layout. Off by default.
 14. With that option, now playing in mobile layout is a card that can be dragged
     up from the mini-player, and down again.
+15. With that option, swiping between browse, now playing, and queue moves the
+    pages with the finger.
 
 6.5.2
 -----

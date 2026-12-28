@@ -1521,7 +1521,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
             this.barOpened = false;
         },
         'coverUrl': function() {
-            if (undefined!=window.npCard) { // Its images are about to be replaced
+            if (undefined!=window.npCard && undefined!=npCard.copy) { // Its images are about to be replaced
                 npCardStop();
             }
         },

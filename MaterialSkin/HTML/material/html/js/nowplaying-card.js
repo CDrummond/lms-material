@@ -16,15 +16,17 @@ const NP_CARD_FADE = 70; // px over which the mini-player fades
 const NP_CARD_CORNER = 12; // px
 const NP_CARD_CORNER_FADE = 100; // px from the top over which the corners become square
 const NP_CARD_NO_DRAG = '.np-slider, .v-slider, .v-btn, .v-rating, input';
+const NP_CARD_PAGE_PART = 0.33; // As above, for pages that move sideways
+const NP_CARD_HOLD = 250; // ms after which list items are dragged instead. Same as holdToDrag in index.html
 const NP_CARD_LISTENER = {passive:false, capture:true};
 
 var npCard = undefined; // Now playing, as a card that moves over the page below it. There is only ever one
 var npCardTouch = undefined; // Touch that might drag the card, or does so
 
-function npCardAllowed(state) {
+function npCardAllowed(state, dir) {
     return state.pageAnimations && undefined!=window.pageSlideCopy && !state.desktopLayout && !document.hidden && undefined!=document.documentElement.animate &&
            0==state.openDialogs.length && 0==state.visibleMenus.size &&
-           (parseInt(document.documentElement.style.getPropertyValue('--mobile-npbar-height')) || 0)>0 && // Have mini-player?
+           (dir || (parseInt(document.documentElement.style.getPropertyValue('--mobile-npbar-height')) || 0)>0) && // Have mini-player?
            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -39,21 +41,23 @@ function npCardPageChanged(view, page, prevPage) {
     let state = view.$store.state;
     let opening = 'now-playing'==page;
     let isDrag = undefined!=npCardTouch && npCardTouch.dragging;
-    if ((!opening && 'now-playing'!=prevPage) || view.info.show || !npCardAllowed(state) ||
+    let dir = isDrag ? npCardTouch.dir : 0; // -1 if the pages move to the left, 1 to the right, 0 for the card
+    let hasNp = opening || 'now-playing'==prevPage;
+    if (view.info.show || !npCardAllowed(state, dir) || (!dir && (!hasNp ||
         null==view.$el.querySelector(opening ? '.np-bar' : '.np-page') ||
         // With navigation buttons these switch at once, as they do for the other pages
-        !(isDrag || MBAR_REP_NAV==state.mobileBar || view.barOpened)) {
+        !(isDrag || MBAR_REP_NAV==state.mobileBar || view.barOpened)))) {
         return;
     }
 
-    let card = npCard = {view:view, page:page, prevPage:prevPage, oldPrevPage:state.oldPrevPage, opening:opening, copy:pageSlideCopy(view.$el),
-                         noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, start:0, pos:0};
+    let card = npCard = {view:view, page:page, prevPage:prevPage, oldPrevPage:state.oldPrevPage, opening:opening, dir:dir,
+                         copy:hasNp ? pageSlideCopy(view.$el) : undefined, noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, start:0, pos:0};
     view.$nextTick(() => {
         if (card!=npCard) {
             return;
         }
-        document.documentElement.dataset.npCard = opening ? prevPage : page; // Page below, see mobile.css
-        npCardShow(card, state.nowPlayingFull && state.nowPlayingBackdrop);
+        document.documentElement.dataset.npCard = 'now-playing'==prevPage ? page : prevPage; // Page below, see mobile.css
+        (dir ? npCardShowPages : npCardShow)(card, state.nowPlayingFull && state.nowPlayingBackdrop);
         card.start = opening ? card.height : 0;
         npCardMove(card, card.start);
         if (isDrag) {
@@ -126,14 +130,33 @@ function npCardShow(card, full) {
     }
 }
 
+// Both pages move sideways, next to each other. The mini-player belongs to browse and queue, so it only moves if now
+// playing is the other page.
+function npCardShowPages(card, full) {
+    let width = card.height = window.innerWidth;
+    let [top, bar, edge] = undefined==card.copy ? [] : npCardShowCopy(card, full);
+    let parts = (page, start) => ('now-playing'==page ? [top] : [document.getElementById(page+'-view'), bar]).filter(elem => undefined!=elem).map(elem =>
+        [elem, pos => ({transform:'translateX('+(start+(card.dir*(card.opening ? width-pos : pos)))+'px)'})]);
+    document.documentElement.dataset.npCardPages = true;
+    if (undefined!=top) {
+        top.style.clipPath = 'inset('+edge+'px 0 0 0)';
+    }
+    card.parts = parts(card.prevPage, 0).concat(parts(card.page, -card.dir*width));
+}
+
 function npCardMove(card, pos) {
     card.pos = Math.max(0, Math.min(card.height, pos));
     card.parts.forEach(([elem, style]) => Object.assign(elem.style, style(card.pos)));
 }
 
+// How far the finger has moved the card
+function npCardDist(touch, from, to) {
+    return touch.dir ? (to.x-from.x)*(npCard.opening ? -touch.dir : touch.dir) : to.y-from.y;
+}
+
 function npCardFollow() {
     if (undefined!=npCard && undefined!=npCardTouch) {
-        npCardMove(npCard, npCard.start+npCardTouch.last[npCardTouch.last.length-1][1]-npCardTouch.y);
+        npCardMove(npCard, npCard.start+npCardDist(npCardTouch, npCardTouch, npCardTouch.last[npCardTouch.last.length-1][1]));
     }
 }
 
@@ -192,17 +215,19 @@ function npCardRemove(card) {
         return;
     }
     npCard = undefined;
-    npCardDrop();
+    if (undefined!=npCardTouch && npCardTouch.dragging) { // Not one that has just started
+        npCardDrop();
+    }
     card.anims.forEach(anim => anim.cancel());
     card.parts.forEach(([elem]) => { elem.style.transform = elem.style.transformOrigin = elem.style.opacity = elem.style.clipPath = ''; });
-    card.copy.remove();
-    card.dim.remove();
+    [card.copy, card.dim].forEach(elem => undefined!=elem && elem.remove());
     card.view.$el.classList.remove('np-card', 'np-card-bar');
     // Toolbar has its own colour again. This must not fade in, as that would look like a flash
     let toolbar = document.getElementById('main-toolbar');
     toolbar.style.transition = 'none';
     delete document.documentElement.dataset.npCard;
     delete document.documentElement.dataset.npCardFull;
+    delete document.documentElement.dataset.npCardPages;
     getComputedStyle(toolbar).backgroundColor;
     toolbar.style.transition = '';
 }
@@ -212,9 +237,10 @@ function npCardSetPage(store, page) {
     store.commit('setPage', page);
 }
 
-function npCardScrolls(elem) {
+function npCardScrolls(elem, sideways) {
     for (; null!=elem; elem = elem.parentElement) {
-        if (elem.scrollHeight>elem.clientHeight+1 && /auto|scroll/.test(getComputedStyle(elem).overflowY)) {
+        if (sideways ? elem.scrollWidth>elem.clientWidth+1 && /auto|scroll/.test(getComputedStyle(elem).overflowX)
+                     : elem.scrollHeight>elem.clientHeight+1 && /auto|scroll/.test(getComputedStyle(elem).overflowY)) {
             return true;
         }
     }
@@ -236,18 +262,22 @@ function npCardTouchStart(event) {
         return;
     }
     let pos = getTouchPos(event);
-    let touch = {elem:event.target, x:pos.x, y:pos.y, last:[[event.timeStamp, pos.y]]};
+    let touch = {elem:event.target, x:pos.x, y:pos.y, time:event.timeStamp, last:[[event.timeStamp, pos]]};
     if (undefined!=npCard) {
-        if (npCard.anims.length>0) { // Take hold of it
-            event.stopPropagation(); // Others will not see how this touch ends
+        if (0==npCard.anims.length) {
+            return;
+        }
+        event.stopPropagation(); // Others will not see how this touch ends
+        if (npCard.dir) { // Pages can be swiped again before they have settled
+            npCardStop();
+            touch.again = true;
+        } else { // Take hold of it
             npCardMove(npCard, new DOMMatrix(getComputedStyle(npCard.elem).transform).m42);
             npCard.start = npCard.pos;
             npCard.forward = false;
             npCard.anims.forEach(anim => anim.cancel());
             npCard.anims = [];
             touch.dragging = true;
-        } else {
-            return;
         }
     }
     npCardListen(touch);
@@ -264,27 +294,35 @@ function npCardListen(touch) {
 function npCardTouchMove(event) {
     let touch = npCardTouch;
     let pos = getTouchPos(event);
-    touch.last = touch.last.filter(([time]) => event.timeStamp-time<NP_CARD_FLICK_TIME).concat([[event.timeStamp, pos.y]]);
+    touch.last = touch.last.filter(([time]) => event.timeStamp-time<NP_CARD_FLICK_TIME).concat([[event.timeStamp, pos]]);
     if (!touch.dragging) {
         let [diffX, diffY] = [pos.x-touch.x, pos.y-touch.y];
         if (Math.abs(diffX)<NP_CARD_MIN_DRAG && Math.abs(diffY)<NP_CARD_MIN_DRAG) {
             return;
         }
         let store = bus.$store;
-        let onBar = null!=touch.elem.closest('.np-bar');
+        let dir = Math.abs(diffX)>1.3*Math.abs(diffY) ? (diffX<0 ? -1 : 1) : 0;
+        let elem = touch.again ? document.elementFromPoint(touch.x, touch.y) : touch.elem; // Started on what catches touches?
+        let onBar = null!=elem.closest('.np-bar');
+        let isCover = elem.classList.contains('np-cover');
+        let page = dir ? app.swipePage(dir<0 ? 'left' : 'right') : onBar ? 'now-playing' : 'queue'==store.state.prevPage ? 'queue' : 'browse';
         npCardDrop();
-        if (Math.abs(diffX)>=Math.abs(diffY) || onBar!=(diffY<0) || !event.cancelable || !npCardAllowed(store.state) ||
-            (!onBar && null==touch.elem.closest('.np-page, .mobile-np-view-controls')) || null!=touch.elem.closest(NP_CARD_NO_DRAG) ||
-            npCardScrolls(touch.elem) || (store.state.swipeVolume && !onBar && touch.elem.classList.contains('np-cover'))) {
+        if (!event.cancelable || page==store.state.page || !npCardAllowed(store.state, dir) || null!=elem.closest(NP_CARD_NO_DRAG) || npCardScrolls(elem, dir) ||
+            (dir ? !app.canSwipeFrom(touch) || (store.state.swipeChangeTrack && isCover) ||
+                   (event.timeStamp-touch.time>=NP_CARD_HOLD && null!=elem.closest('[draggable=true]'))
+                 : Math.abs(diffX)>=Math.abs(diffY) || onBar!=(diffY<0) || (!onBar && null==elem.closest('.np-page, .mobile-np-view-controls')) ||
+                   (store.state.swipeVolume && isCover && !onBar))) {
             return;
         }
         // Others will not see how this touch ends
         touch.elem.dispatchEvent(new Event('touchcancel', {bubbles:true}));
         app.touch = undefined;
         touch.dragging = true;
+        touch.dir = dir;
+        touch.x += dir*NP_CARD_MIN_DRAG;
         touch.y += onBar ? -NP_CARD_MIN_DRAG : NP_CARD_MIN_DRAG;
         npCardListen(touch);
-        npCardSetPage(store, onBar ? 'now-playing' : 'queue'==store.state.prevPage ? 'queue' : 'browse');
+        npCardSetPage(store, page);
     }
     if (event.cancelable) {
         event.preventDefault(); // Also no click, if this is the end
@@ -301,7 +339,7 @@ function npCardTouchEnd(event) {
     }
     npCardTouchMove(event);
     let [first, last] = [touch.last[0], touch.last[touch.last.length-1]];
-    npCardLetGo('touchend'==event.type, last[0]>first[0] ? (last[1]-first[1])/(last[0]-first[0]) : 0);
+    npCardLetGo('touchend'==event.type, undefined!=npCard && last[0]>first[0] ? npCardDist(touch, first[1], last[1])/(last[0]-first[0]) : 0);
 }
 
 function npCardLetGo(canContinue, speed) {
@@ -309,7 +347,7 @@ function npCardLetGo(canContinue, speed) {
     if (undefined!=npCard) {
         let part = npCard.opening ? 1-(npCard.pos/npCard.height) : npCard.pos/npCard.height;
         let onwards = npCard.opening ? -speed : speed;
-        npCardSettle(npCard, canContinue && (onwards>NP_CARD_FLICK || (onwards>-0.2 && part>NP_CARD_PART)), speed);
+        npCardSettle(npCard, canContinue && (onwards>NP_CARD_FLICK || (onwards>-0.2 && part>(npCard.dir ? NP_CARD_PAGE_PART : NP_CARD_PART))), speed);
     }
 }
 

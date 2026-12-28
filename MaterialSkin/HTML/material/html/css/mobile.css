@@ -213,7 +213,9 @@
  z-index:2;
 }
 
-/* Now playing, or a copy of it, whilst it moves as a card over the page below - see nowplaying-card.js */
+/* Now playing, or a copy of it, whilst it moves as a card over the page below - see nowplaying-card.js
+   Also browse and queue whilst these move sideways, as they too have contents with fixed positions. */
+[data-np-card-pages] #browse-view, [data-np-card-pages] #queue-view,
 .np-card, .np-card-bar, .np-card-dim, [data-np-card] .application--wrap::before, [data-np-card] .application--wrap::after {
  position:fixed;
  top:0;

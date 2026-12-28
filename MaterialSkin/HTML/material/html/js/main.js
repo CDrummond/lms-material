@@ -600,19 +600,8 @@ var app = new Vue({
                 let end = getTouchPos(ev);
                 let diffX = Math.abs(this.touch.x-end.x);
                 let diffY = Math.abs(this.touch.y-end.y);
-                let horizValid = diffX>diffY && diffX>60 && diffY<40 && (this.touch.x>48 && this.touch.x<window.innerWidth-48) && (end.x>48 && end.x<window.innerWidth-48);
+                let horizValid = diffX>diffY && diffX>60 && diffY<40 && (end.x>48 && end.x<window.innerWidth-48) && this.canSwipeFrom(this.touch);
                 let vertValid = diffX<diffY && diffX<40 && diffY>60;
-                if (horizValid && !this.$store.state.desktopLayout && this.$store.state.page=='now-playing') {
-                    // Ignore swipes on position slider...
-                    var elem = document.getElementById("pos-slider");
-                    if (elem) {
-                        var rect = elem.getBoundingClientRect();
-                        if ((rect.x-16)<=this.touch.x && (rect.x+rect.width+16)>=this.touch.x &&
-                            (rect.y-32)<=this.touch.y && (rect.y+rect.height+32)>=this.touch.y) {
-                            horizValid = false;
-                        }
-                    }
-                }
                 if (vertValid && (window.innerHeight-this.touch.y)<100) {
                     vertValid = false;
                 }
@@ -623,6 +612,30 @@ var app = new Vue({
                 }
                 this.touch = undefined;
             }
+        },
+        canSwipeFrom(pos) {
+            if (pos.x<=48 || pos.x>=window.innerWidth-48) {
+                return false;
+            }
+            if (!this.$store.state.desktopLayout && this.$store.state.page=='now-playing') {
+                // Ignore swipes on position slider...
+                var elem = document.getElementById("pos-slider");
+                if (elem) {
+                    var rect = elem.getBoundingClientRect();
+                    return (rect.x-16)>pos.x || (rect.x+rect.width+16)<pos.x || (rect.y-32)>pos.y || (rect.y+rect.height+32)<pos.y;
+                }
+            }
+            return true;
+        },
+        swipePage(direction) {
+            let page = this.$store.state.page;
+            if (this.$store.state.mobileBar==MBAR_REP_NAV) {
+                // Pages that move with the finger have browse to the left of now-playing
+                let toBrowse = 'right'==direction && 'now-playing'==page && this.$store.state.pageAnimations;
+                return this.queueEmpty || 'queue'==page || toBrowse ? 'browse' : 'queue';
+            }
+            let pages = ['browse', 'now-playing', 'queue'];
+            return pages[(pages.indexOf(page)+('left'==direction ? 1 : 2))%3];
         },
         swipe(direction, ev) {
             if (this.$store.state.visibleMenus.size>0) {
@@ -675,26 +688,8 @@ var app = new Vue({
                     this.$store.commit('setShowQueue', 'left'==direction);
                 }
             } else {
-                if ('left'==direction) {
-                    if (this.$store.state.mobileBar==MBAR_REP_NAV) {
-                        this.$store.commit('setPage', this.queueEmpty || this.$store.state.page=='queue' ? 'browse' : 'queue');
-                    } else if (this.$store.state.page=='browse') {
-                        this.$store.commit('setPage', 'now-playing');
-                    } else if (this.$store.state.page=='now-playing') {
-                        this.$store.commit('setPage', 'queue');
-                    } else if (this.$store.state.page=='queue') {
-                        this.$store.commit('setPage', 'browse');
-                    }
-                } else if ('right'==direction) {
-                    if (this.$store.state.mobileBar==MBAR_REP_NAV) {
-                        this.$store.commit('setPage', this.queueEmpty || this.$store.state.page=='queue' ? 'browse' : 'queue');
-                    } else if (this.$store.state.page=='browse') {
-                        this.$store.commit('setPage', 'queue');
-                    } else if (this.$store.state.page=='now-playing') {
-                        this.$store.commit('setPage', 'browse');
-                    } else if (this.$store.state.page=='queue') {
-                        this.$store.commit('setPage', 'now-playing');
-                    }
+                if ('left'==direction || 'right'==direction) {
+                    this.$store.commit('setPage', this.swipePage(direction));
                 } else if (this.$store.state.page=='now-playing') {
                     if ('up'==direction) {
                         bus.$emit('swipeUp');

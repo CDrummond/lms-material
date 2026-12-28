@@ -68,6 +68,17 @@ test('goes back once let go if it is not known what the previous page looks like
     assert.equal(t.view.history.length, 2);
 });
 
+test('goes back once let go if the previous page can not be shown', () => {
+    const t = load(2);
+    const show = t.context.pageSlideShow;
+    t.context.pageSlideShow = (...args) => { show(...args); throw new Error('test'); };
+    t.drag(300);
+    assertClean(t);
+    t.touch('touchend');
+    t.context.pageSlideShow = show;
+    assert.equal(t.view.history.length, 1);
+});
+
 test('what cancels it', () => {
     const cancels = (x, end) => {
         const t = load(2);

@@ -658,13 +658,68 @@ test('a new cover, or emptied queue, whilst swiping between browse and queue', (
     assertClean(t2);
 });
 
-test('no animation is left behind if one can not be started', () => {
-    const t = swiping('queue', 0);
-    const last = t.context.npCard.parts.at(-1)[0];
-    last.animate = () => { throw new Error('test'); };
-    assert.throws(() => { t.touch('touchend', 402, 295); }, /test/);
-    assert.equal(t.context.npCard.anims.length, t.context.npCard.parts.length-1);
-    vm.runInContext('npCardRemove(npCard)', t.context);
+test('all else is cleaned up if an animation can not be cancelled', () => {
+    const t = load('browse');
+    t.commit('now-playing');
+    t.frame();
+    t.frame();
+    t.context.npCard.anims[0].cancel = () => { throw new Error('test'); };
+    t.finish();
+    assert.equal(t.context.npCard, undefined);
+    assert.deepEqual([t.wrap.children, Object.keys(t.root.dataset), t.view.$el.classes.size], [[t.view.$el], [], 0]);
+    assert.ok(!t.view.$el.style.transform);
+});
+
+// Makes this function of the actual code fail, after it has done its work
+function failAfter(t, name) {
+    const real = t.context[name];
+    t.context[name] = (...args) => {
+        real(...args);
+        t.failed = true;
+        throw new Error('test');
+    };
+}
+
+test('nothing is left behind if an animation can not be started', () => {
+    const t = swiping('queue', 0); // Goes back
+    t.failAt = t.context.npCard.parts.length-1;
+    t.touch('touchend', 402, 295);
+    assert.equal(t.failAt, -1);
+    assert.equal(t.state.page, 'queue');
+    assertClean(t);
+    for (const [from, to, mobileBar] of [['browse', 'queue', 2], ['browse', 'now-playing', 2], ['now-playing', 'queue', 2], ['browse', 'now-playing', 3], ['now-playing', 'browse', 3]]) {
+        for (const failAt of [0, 1]) {
+            const t = load(from, { mobileBar });
+            t.failAt = failAt;
+            2 == mobileBar ? t.tab(to) : t.commit(to);
+            t.frame();
+            t.frame();
+            t.tick();
+            assert.equal(t.failAt, -1);
+            assert.equal(t.state.page, to);
+            assertClean(t);
+        }
+    }
+});
+
+test('the page still changes if the card can not be shown', () => {
+    for (const [name, change] of [['npCardShowPages', t => t.tab('queue')], ['npCardShowPages', t => t.tab('now-playing')], ['npCardShow', t => t.commit('now-playing')],
+                                  ['pageSlideCopy', t => t.commit('now-playing')], ['pageSlideScroll', t => t.commit('now-playing')], ['npCardMove', t => t.commit('now-playing')],
+                                  ['npCardSettle', t => { t.commit('now-playing'); t.frame(); t.frame(); }]]) {
+        const t = load('browse', { mobileBar: name.endsWith('Pages') ? 2 : 3 });
+        failAfter(t, name);
+        change(t);
+        assert.ok(t.failed && 'browse' != t.state.page, name);
+        assertClean(t);
+    }
+    const t = load('browse'); // Also whilst it is dragged
+    failAfter(t, 'npCardShow');
+    t.touch('touchstart', 720);
+    t.touch('touchmove', 700);
+    t.touch('touchmove', 600);
+    t.touch('touchend', 600);
+    assert.equal(t.state.page, 'now-playing');
+    assert.equal(t.context.npCardTouch, undefined);
     assertClean(t);
 });
 
@@ -746,6 +801,9 @@ function load(page, options = {}) {
         elem.remove = () => { wrap.children = wrap.children.filter(c => c != elem); };
         elem.getBoundingClientRect = () => elem.rect || { left: 0, top: 0, width: 0, height: 0, bottom: 0 };
         elem.animate = (keyframes, timing) => {
+            if (0 == t.failAt--) {
+                throw new Error('test');
+            }
             const anim = { keyframes, timing, cancel() { elem.anims = elem.anims.filter(a => a != anim); } };
             elem.anims.push(anim);
             return anim;
@@ -812,7 +870,7 @@ function load(page, options = {}) {
     const methods = (file, regex) => vm.runInContext('({' + read(file).match(regex)[0] + '})', context);
     vm.runInContext(read('utils.js').match(/^function getTouchPos[\s\S]*?^}/m)[0], context);
     vm.runInContext(read('page-slide.js').match(/^const PAGE_SLIDE_SCROLLABLE.*$/m)[0] + 'const PAGE_SLIDE_PROPERTIES = [];' +
-                    read('page-slide.js').match(/^function pageSlide(Copy|Scroll)[\s\S]*?^}/mg).join('\n'), context);
+                    read('page-slide.js').match(/^function pageSlide(Copy|Scroll|Try)[\s\S]*?^}/mg).join('\n'), context);
     vm.runInContext(read('nowplaying-card.js'), context);
     hook.pageChanged = extract('nowplaying-page.js', /^        '\$store\.state\.page': (function[\s\S]*?\n        \})/m);
     hook.store = methods('store.js', /^        setPage\(state, val\)[\s\S]*?^        }/m);

@@ -61,27 +61,37 @@ function npCardPageChanged(view, page, prevPage) {
         return;
     }
 
-    let card = npCard = {view:view, page:page, prevPage:prevPage, oldPrevPage:state.oldPrevPage, opening:opening, dir:dir,
-                         copy:hasNp ? pageSlideCopy(view.$el) : undefined, noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, start:0, pos:0};
-    view.$nextTick(() => {
-        if (card!=npCard) {
-            return;
-        }
-        document.documentElement.dataset.npCard = 'now-playing'==prevPage ? page : prevPage; // Page below, see mobile.css
-        (dir ? npCardShowPages : npCardShow)(card, state.nowPlayingFull && state.nowPlayingBackdrop);
-        card.start = opening ? card.height : 0;
-        npCardMove(card, card.start);
-        if (isDrag) {
-            npCardFollow();
-        } else {
-            // Only move once this has been drawn
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                if (card==npCard && 0==card.anims.length && !(undefined!=npCardTouch && npCardTouch.dragging)) {
-                    npCardSettle(card, true, 0);
-                }
-            }));
+    npCardStart({view:view, page:page, prevPage:prevPage, oldPrevPage:state.oldPrevPage, opening:opening, dir:dir,
+                 noTracks:view.disableBtns, forward:!isDrag, parts:[], anims:[], height:0, start:0, pos:0}, isDrag, hasNp);
+}
+
+function npCardStart(card, isDrag, hasNp) {
+    let remove = () => npCardRemove(card);
+    npCard = card;
+    pageSlideTry(() => { card.copy = hasNp ? pageSlideCopy(card.view.$el) : undefined; }, remove);
+    card.view.$nextTick(() => {
+        if (card==npCard) {
+            pageSlideTry(() => npCardBegin(card, isDrag), remove);
         }
     });
+}
+
+function npCardBegin(card, isDrag) {
+    let state = card.view.$store.state;
+    document.documentElement.dataset.npCard = 'now-playing'==card.prevPage ? card.page : card.prevPage; // Page below, see mobile.css
+    (card.dir ? npCardShowPages : npCardShow)(card, state.nowPlayingFull && state.nowPlayingBackdrop);
+    card.start = card.opening ? card.height : 0;
+    npCardMove(card, card.start);
+    if (isDrag) {
+        npCardFollow();
+    } else {
+        // Only move once this has been drawn
+        requestAnimationFrame(() => requestAnimationFrame(() => pageSlideTry(() => {
+            if (card==npCard && 0==card.anims.length && !(undefined!=npCardTouch && npCardTouch.dragging)) {
+                npCardSettle(card, true, 0);
+            }
+        }, npCardStop)));
+    }
 }
 
 // Returns the full view, the one with the mini-player, and where the top of the card is when open
@@ -140,9 +150,9 @@ function npCardShow(card, full) {
         let scale = Math.min(from.width/to.width, from.height/to.height);
         let place = (x, y, scale) => ({transform:'translate('+x+'px,'+y+'px) scale('+scale+')'});
         let size = part => 1-((1-scale)*part);
-        image.style.transformOrigin = (x-i.left)+'px '+(y-i.top)+'px';
         card.parts.push([image, pos => place(moveX*pos/card.height, (moveY*pos/card.height)-pos, size(pos/card.height))],
                         [small, pos => place(-moveX*(1-(pos/card.height)), (card.height-moveY)*(1-(pos/card.height)), size(pos/card.height)/scale)]);
+        image.style.transformOrigin = (x-i.left)+'px '+(y-i.top)+'px';
     }
 }
 
@@ -154,10 +164,10 @@ function npCardShowPages(card, full) {
     let parts = (page, start) => ('now-playing'==page ? [top] : [document.getElementById(page+'-view'), bar]).filter(elem => undefined!=elem).map(elem =>
         [elem, pos => ({transform:'translateX('+(start+(card.dir*(card.opening ? width-pos : pos)))+'px)'})]);
     document.documentElement.dataset.npCardPages = true;
+    card.parts = parts(card.prevPage, 0).concat(parts(card.page, -card.dir*width));
     if (undefined!=top) {
         top.style.clipPath = 'inset('+edge+'px 0 0 0)';
     }
-    card.parts = parts(card.prevPage, 0).concat(parts(card.page, -card.dir*width));
 }
 
 function npCardMove(card, pos) {
@@ -197,11 +207,13 @@ function npCardPath(from, to, speed, rate) {
 
 // Move to where the page change leads to (forward), or back to where it came from
 function npCardSettle(card, forward, speed) {
-    let path = npCardPath(card.pos, card.opening==forward ? 0 : card.height, speed, card.dir ? NP_CARD_PAGE_SPEED : NP_CARD_SPEED).map(pos => Math.max(0, Math.min(card.height, pos)));
     card.forward = forward;
     card.anims = [];
-    card.parts.forEach(([elem, style]) => card.anims.push(elem.animate(path.map(style), {duration:(path.length-1)*NP_CARD_FRAME, fill:'both'})));
-    card.anims[0].onfinish = npCardStop;
+    pageSlideTry(() => {
+        let path = npCardPath(card.pos, card.opening==forward ? 0 : card.height, speed, card.dir ? NP_CARD_PAGE_SPEED : NP_CARD_SPEED).map(pos => Math.max(0, Math.min(card.height, pos)));
+        card.parts.forEach(([elem, style]) => card.anims.push(elem.animate(path.map(style), {duration:(path.length-1)*NP_CARD_FRAME, fill:'both'})));
+        card.anims[0].onfinish = npCardStop;
+    }, npCardStop);
 }
 
 // End this now, wherever the card is
@@ -214,8 +226,8 @@ function npCardStop() {
     if (undefined!=card.end) { // Going back in browse, see pageBackStart()
         npCard = undefined;
         npCardMove(card, card.forward ? card.height : 0);
-        card.anims.forEach(anim => anim.cancel());
         card.end(card.forward);
+        pageSlideTry(() => card.anims.forEach(anim => anim.cancel()), () => {});
         return;
     }
     let store = card.view.$store;
@@ -242,7 +254,6 @@ function npCardRemove(card) {
     if (undefined!=npCardTouch && npCardTouch.dragging) { // Not one that has just started
         npCardDrop();
     }
-    card.anims.forEach(anim => anim.cancel());
     card.parts.forEach(([elem]) => { elem.style.transform = elem.style.transformOrigin = elem.style.opacity = elem.style.clipPath = ''; });
     [card.copy, card.dim].forEach(elem => undefined!=elem && elem.remove());
     card.view.$el.classList.remove('np-card', 'np-card-bar');
@@ -254,6 +265,7 @@ function npCardRemove(card) {
     delete document.documentElement.dataset.npCardPages;
     getComputedStyle(toolbar).backgroundColor;
     toolbar.style.transition = '';
+    pageSlideTry(() => card.anims.forEach(anim => anim.cancel()), () => {});
 }
 
 function npCardSetPage(store, page) {

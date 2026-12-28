@@ -41,6 +41,30 @@ test('it moves once the new page has been drawn, and leaves nothing behind', () 
     assertClean(parent, page);
 });
 
+test('the page is shown at once if this fails', () => {
+    for (const name of ['pageSlideCopy', 'pageSlideShow', 'pageSlideScroll', 'pageZoomTurn', 'pageZoomStart']) {
+        const { context, parent, page, open, frame } = load();
+        const real = context[name];
+        context[name] = (...args) => { real(...args); throw new Error('test'); };
+        open();
+        frame();
+        frame();
+        assert.deepEqual(parent.children, [page], name);
+        assert.equal(parent.classes.size, 0);
+        assert.ok(!page.style.zIndex && !context.pageSlide);
+        assert.ok(page.anims.every(anim => 'cancelled' == anim.state));
+    }
+});
+
+test('the copy is removed if an animation can not be cancelled', () => {
+    const { context, parent, page, open } = load();
+    open();
+    page.anims[0].cancel = () => { throw new Error('test'); };
+    context.pageSlideStop();
+    assert.deepEqual(parent.children, [page]);
+    assert.ok(0 == parent.classes.size && !page.style.zIndex && !context.pageSlide);
+});
+
 test('a newer slide replaces one that moves', () => {
     const { parent, page, open, frame } = load();
     open();

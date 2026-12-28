@@ -204,16 +204,19 @@ test('no animation is left behind if one can not be started', () => {
         const clone = t.page.cloneNode;
         t.page.cloneNode = () => { const copy = clone(); return Object.assign(copy, { animate: fails(copy.animate, 0) }); }; // Below the page, which already has one
     };
-    assert.throws(() => t.open('b'), /test/);
-    t.run('pageSlideStop()');
+    t.open('b');
     assertClean(t);
     for (const times of [1, 2]) { // The first, or second, one of the zoom
         const t2 = load();
         t2.beforeOpen = () => { t2.page.animate = fails(t2.page.animate, times); };
-        assert.throws(() => t2.open('b'), /test/);
-        t2.run('pageSlideStop()');
+        t2.open('b');
         assertClean(t2);
     }
+    const t3 = load();
+    const show = t3.context.pageZoomShow;
+    t3.context.pageZoomShow = (...args) => { show(...args); throw new Error('test'); };
+    t3.open('b');
+    assertClean(t3);
 });
 
 test('nothing happens if this is not loaded yet', () => {

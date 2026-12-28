@@ -30,6 +30,16 @@ function pageSlideAllowed(state, page) {
            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+// If this fails then 'stop' is to show the page as it is at the end. The interface has to work without animations.
+function pageSlideTry(func, stop) {
+    try {
+        func();
+    } catch (e) {
+        console.error(e);
+        stop();
+    }
+}
+
 // Browse has new contents, but still shows the previous ones. All that happens at once is a single change here,
 // e.g. "go home, and open an album from there".
 function pageSlideBrowse(view, prevDepth) {
@@ -63,8 +73,8 @@ function pageSlideBrowse(view, prevDepth) {
         from = pageZoomFroms[prevDepth] = pageZoomFrom(view);
     }
     let isCopied = undefined!=pageSlide && !pageSlide.started;
-    pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from);
-    if (PAGE_BACK_SWIPE && !back && !isCopied) {
+    pageSlideTry(() => pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from), pageSlideStop);
+    if (PAGE_BACK_SWIPE && !back && !isCopied && undefined!=pageSlide) {
         pageBackCopies[prevDepth] = pageSlide.copy;
         pageSlide.copy.look = pageBackLook(view, view.history[prevDepth].items);
         delete pageBackCopies[prevDepth-PAGE_BACK_COPIES];
@@ -98,11 +108,14 @@ function pageBackStart() {
         copy.look!=pageBackLook(view, items)) {
         return undefined;
     }
-    pageSlideShow(page, copy);
+    let slide = pageSlide = {page:page, copy:copy, started:true, anims:[]};
+    pageSlideTry(() => pageSlideShow(page, copy), pageSlideStop);
+    if (undefined==pageSlide) {
+        return undefined;
+    }
     copy.querySelectorAll('.grid-scroll').forEach(elem => { elem.scrollLeft = 0; }); // As these are when drawn again
     page.style.zIndex = 1;
     copy.style.zIndex = '';
-    let slide = pageSlide = {page:page, copy:copy, started:true, anims:[]};
     let width = window.innerWidth;
     return {dir:1, opening:false, forward:false, height:width, start:0, pos:0, anims:[], end:goBack => pageBackEnd(slide, goBack),
             parts:[[page, pos => ({transform:'translateX('+pos+'px)'})],
@@ -163,6 +176,7 @@ function pageSlideStart(page, back, isLoading, onLate, from) {
     // Not moved yet? Then the user still sees the page that was copied
     let copy = undefined!=pageSlide && !pageSlide.started ? pageSlide.copy : pageSlideCopy(page);
     pageSlideStop();
+    let slide = pageSlide = {page:page, copy:copy, started:false, anims:[]};
     pageSlideShow(page, copy);
 
     let top = back ? copy : page;
@@ -170,7 +184,6 @@ function pageSlideStart(page, back, isLoading, onLate, from) {
     top.style.zIndex = 1;
     below.style.zIndex = '';
     let frames = list => back ? list : list.slice().reverse();
-    let slide = pageSlide = {page:page, copy:copy, started:false, anims:[]};
     slide.anims.push(top.animate(frames(PAGE_SLIDE_TOP), PAGE_SLIDE_TIMING));
     slide.anims.push(below.animate(frames(PAGE_SLIDE_BELOW), PAGE_SLIDE_TIMING));
     slide.anims.forEach(anim => anim.pause());
@@ -182,6 +195,7 @@ function pageSlideStart(page, back, isLoading, onLate, from) {
     pageZoomTurn(slide, back, from);
     // Only move once the new contents have been drawn, and scrolled to their position
     let giveUp = Date.now()+PAGE_SLIDE_MAX_WAIT;
+    let next = func => requestAnimationFrame(() => pageSlideTry(func, pageSlideStop));
     let play = () => {
         if (slide!=pageSlide) {
             return;
@@ -192,26 +206,27 @@ function pageSlideStart(page, back, isLoading, onLate, from) {
                 slide.anims.forEach(anim => anim.play());
             }
         } else if (Date.now()<giveUp) {
-            requestAnimationFrame(play);
+            next(play);
         } else {
             pageSlideStop();
             onLate();
         }
     };
-    requestAnimationFrame(() => requestAnimationFrame(play));
+    next(() => next(play));
 }
 
 function pageSlideStop() {
     if (undefined==pageSlide) {
         return;
     }
+    let anims = pageSlide.anims;
     pageZoomStop(pageSlide);
-    pageSlide.anims.forEach(anim => anim.cancel());
     pageSlide.copy.remove();
     pageSlide.page.style.zIndex = pageSlide.page.style.transform = '';
     pageSlide.page.parentNode.classList.remove('page-slide');
     pageSlide.page.parentNode.removeEventListener('click', pageSlideClicked);
     pageSlide = undefined;
+    pageSlideTry(() => anims.forEach(anim => anim.cancel()), () => {});
 }
 
 // Nothing can be clicked whilst the pages move, as it would not be what the user sees. Going back repeatedly has to work.

@@ -61,8 +61,6 @@ function pageZoomShow(slide, back, from, found) {
     cover.decoding = 'sync';
     cover.className = 'page-zoom-cover';
     Object.assign(cover.style, {left:rect.left+'px', top:rect.top+'px', width:rect.width+'px', height:rect.height+'px', borderRadius:radius+'px'});
-    card.parentNode.appendChild(cover);
-    card.parentNode.classList.add('page-zoom');
 
     let between = (a, b, part) => a+((b-a)*part);
     let scale = part => between(rect.width, width, part)/width;
@@ -79,6 +77,8 @@ function pageZoomShow(slide, back, from, found) {
         [cover, part => ({transform:place(part, rect.left, rect.top, scale(part)*width/rect.width),
                           opacity:back ? Math.min(1, (1-part)/0.4) : Math.max(0, 1-(part/0.5))})],
         [below, part => ({transform:'translate('+(50*PAGE_ZOOM_BELOW*part)+'%,'+(50*PAGE_ZOOM_BELOW*part)+'%) scale('+(1-(PAGE_ZOOM_BELOW*part))+')', filter:'brightness('+(1-(0.3*part))+')'})]]};
+    card.parentNode.appendChild(cover);
+    card.parentNode.classList.add('page-zoom');
     return true;
 }
 

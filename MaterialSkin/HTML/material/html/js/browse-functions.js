@@ -2560,10 +2560,11 @@ function browseAlbumEntries(entries, subtitle) {
                .map(e => Object.assign(e, {stdItem:STD_ITEM_ONLINE_ALBUM, svg:ACTIONS[GOTO_ALBUM_ACTION].svg, icon:ACTIONS[GOTO_ALBUM_ACTION].icon}));
 }
 
-// TIDAL and Deezer open it by type and id
+// A service can open an album by type and id, or by a link such as tidal:album:123.
 function browseIsAlbumEntry(entry) {
+    let params = entry.actions && entry.actions.go && entry.actions.go.params;
     return STD_ITEM_ONLINE_ALBUM==entry.stdItem ||
-           (undefined!=entry.actions && undefined!=entry.actions.go && undefined!=entry.actions.go.params && "album"==entry.actions.go.params.type);
+           (undefined!=params && ("album"==params.type || /^\w+:album:[\w-]+$/.test(params.link)));
 }
 
 function browseNamedEntries(entries, isWanted) {

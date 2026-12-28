@@ -190,13 +190,14 @@
 }
 
 /* A page, and the copy of the one before it, whilst they move - see page-slide.js
-   Their contents have fixed positions, so both need to be as large as the window. */
+   Their contents have fixed positions, so both need to be as large as the window. That is not --100vh, as its height might
+   not be a whole number of pixels. */
 .page-slide > * {
  position:fixed;
  top:0;
  left:0;
  width:100vw;
- height:var(--100vh);
+ bottom:0;
  background-color:var(--background-color);
  clip-path:inset(var(--main-toolbar-height) 0 calc(var(--bottom-toolbar-height) + var(--mobile-npbar-height)) 0);
  will-change:transform;
@@ -245,7 +246,7 @@
  top:0;
  left:0;
  width:100vw;
- height:var(--100vh);
+ bottom:0;
 }
 
 .np-card, .np-card-bar, .np-card-dim {

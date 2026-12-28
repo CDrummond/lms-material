@@ -14,10 +14,15 @@ const PAGE_SLIDE_BELOW = [{transform:'translateX(-28%)', filter:'brightness(0.7)
 const PAGE_SLIDE_PROPERTIES = ['--subtoolbar-image-url', '--image-grid-factor'];
 // ms. Most pages are only opened once their contents are here, however long that takes. This is for those opened before that.
 const PAGE_SLIDE_MAX_WAIT = 300;
+// Browsers on iOS have their own swipe from the edge. Apps might not, those with the handler that emitNative() uses are taken to have none.
+const PAGE_BACK_SWIPE = !IS_IOS || undefined!=(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mskNative);
+const PAGE_BACK_COPIES = 8; // Levels to go back for which a copy is kept
 const PAGE_SLIDE_SCROLLABLE = '.lms-list, .grid-scroll, #np-track-info';
 
 var pageSlide = undefined; // The current slide, there is only ever one
 var pageSlideLateReq = undefined; // Request for a page to open from home, which is shown already as it takes too long
+var pageSlideView = undefined; // Browse
+var pageBackCopies = []; // Copies of the previous pages, by their level. Shown whilst swiping back
 var pageSlideNewPage = false; // Another main page (browse, queue, etc.) has been opened, and is not drawn yet
 
 function pageSlideAllowed(state, page) {
@@ -29,7 +34,13 @@ function pageSlideAllowed(state, page) {
 // e.g. "go home, and open an album from there".
 function pageSlideBrowse(view, prevDepth) {
     let depth = view.history.length;
+    pageSlideView = view;
     if (depth==prevDepth) {
+        return;
+    }
+    pageBackCopies.length = Math.min(depth, prevDepth);
+    if (undefined!=pageSlide && pageSlide.swiped) { // Is what the user sees already
+        pageSlide.swiped = false;
         return;
     }
     let back = depth<prevDepth;
@@ -51,7 +62,70 @@ function pageSlideBrowse(view, prevDepth) {
     if (!back) {
         from = pageZoomFroms[prevDepth] = pageZoomFrom(view);
     }
+    let isCopied = undefined!=pageSlide && !pageSlide.started;
     pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from);
+    if (PAGE_BACK_SWIPE && !back && !isCopied) {
+        pageBackCopies[prevDepth] = pageSlide.copy;
+        pageSlide.copy.look = pageBackLook(view, view.history[prevDepth].items);
+        delete pageBackCopies[prevDepth-PAGE_BACK_COPIES];
+    }
+}
+
+// A copy can only be used if this is still the same
+function pageBackLook(view, items) {
+    let state = view.$store.state;
+    return JSON.stringify([window.innerWidth, state.darkUi, state.gridPerView || view.grid.use, items.map(i => [i.id, i.title, i.subtitle, i.image])]);
+}
+
+// Not on home, as this opens the player drawer there. And not whilst something is selected, moved, or typed.
+function pageBackAllowed() {
+    let view = pageSlideView;
+    return PAGE_BACK_SWIPE && undefined!=view && view.history.length>0 && 0==view.selection.size && !view.dragActive && window.getSelection().isCollapsed &&
+           !document.activeElement.matches('input, textarea');
+}
+
+// The page follows the finger, with the previous one below it. Undefined if it is not known what that looks like.
+// For npCard, see nowplaying-card.js
+function pageBackStart() {
+    let view = pageSlideView;
+    let page = view.pageElement;
+    let depth = view.history.length-1;
+    let prev = view.history[depth];
+    let copy = pageBackCopies[depth];
+    // See browseGoHome()
+    let items = depth>0 ? prev.items : view.$store.state.detailedHomeItems.length>0 && view.grid.use ? view.topExtra.concat(view.top) : view.top;
+    if (undefined==copy || prev.needsRefresh || prev.searchActive || view.searchActive || view.prevPage || undefined!=view.fetchingItem ||
+        copy.look!=pageBackLook(view, items)) {
+        return undefined;
+    }
+    pageSlideShow(page, copy);
+    copy.querySelectorAll('.grid-scroll').forEach(elem => { elem.scrollLeft = 0; }); // As these are when drawn again
+    page.style.zIndex = 1;
+    copy.style.zIndex = '';
+    let slide = pageSlide = {page:page, copy:copy, started:true, anims:[]};
+    let width = window.innerWidth;
+    return {dir:1, opening:false, forward:false, height:width, start:0, pos:0, anims:[], end:goBack => pageBackEnd(slide, goBack),
+            parts:[[page, pos => ({transform:'translateX('+pos+'px)'})],
+                   [copy, pos => ({transform:'translateX('+(-0.28*(width-pos))+'px)', filter:'brightness('+(0.7+(0.3*pos/width))+')'})]]};
+}
+
+// The real page is only changed now. The copy stays until that has been drawn, and scrolled to its position.
+function pageBackEnd(slide, goBack) {
+    if (slide!=pageSlide) { // Something else has been opened
+        slide.page.style.transform = '';
+        return;
+    }
+    if (!goBack) {
+        pageSlideStop();
+        return;
+    }
+    slide.swiped = true;
+    pageSlideView.goBack();
+    pageSlideView.$nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (slide==pageSlide) {
+            pageSlideStop();
+        }
+    })));
 }
 
 // Static copy of a page, as it looks now
@@ -76,16 +150,20 @@ function pageSlideScroll(copy) {
     });
 }
 
+function pageSlideShow(page, copy) {
+    page.parentNode.classList.add('page-slide');
+    page.parentNode.appendChild(copy); // After the real page, so that getElementById() still finds that one
+    page.parentNode.addEventListener('click', pageSlideClicked);
+    pageSlideScroll(copy);
+}
+
 // To be called before the new contents of 'page' are drawn. A copy of the old contents then moves out of the way.
 // If it has been opened 'from' a cover then it grows from that, or shrinks into it, see page-zoom.js
 function pageSlideStart(page, back, isLoading, onLate, from) {
     // Not moved yet? Then the user still sees the page that was copied
     let copy = undefined!=pageSlide && !pageSlide.started ? pageSlide.copy : pageSlideCopy(page);
     pageSlideStop();
-    page.parentNode.classList.add('page-slide');
-    page.parentNode.appendChild(copy); // After the real page, so that getElementById() still finds that one
-    page.parentNode.addEventListener('click', pageSlideClicked);
-    pageSlideScroll(copy);
+    pageSlideShow(page, copy);
 
     let top = back ? copy : page;
     let below = back ? page : copy;
@@ -130,7 +208,7 @@ function pageSlideStop() {
     pageZoomStop(pageSlide);
     pageSlide.anims.forEach(anim => anim.cancel());
     pageSlide.copy.remove();
-    pageSlide.page.style.zIndex = '';
+    pageSlide.page.style.zIndex = pageSlide.page.style.transform = '';
     pageSlide.page.parentNode.classList.remove('page-slide');
     pageSlide.page.parentNode.removeEventListener('click', pageSlideClicked);
     pageSlide = undefined;

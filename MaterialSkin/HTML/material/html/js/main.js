@@ -782,8 +782,8 @@ var app = new Vue({
             storeClickOrTouchPos(event);
         },
         handleEsc() {
-            if (undefined!=window.npCardStop && npCardStop()) { // Was dragging now-playing
-                return;
+            if (undefined!=window.npCardStop) {
+                npCardStop(); // Then go back as usual. Android also uses a swipe that has just been cancelled for this
             }
             // Can receive 'esc' 120ish milliseconds after dialog was closed with 'esc' - so filter out
             if (undefined!=this.$store.state.lastDialogClose && (new Date().getTime()-this.$store.state.lastDialogClose)<=250) {

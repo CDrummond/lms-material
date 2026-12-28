@@ -19,6 +19,7 @@ const NP_CARD_CORNER = 12; // px
 const NP_CARD_CORNER_FADE = 100; // px from the top over which the corners become square
 const NP_CARD_NO_DRAG = '.np-slider, .v-slider, .v-btn, .v-rating, input';
 const NP_CARD_PAGE_PART = 0.33; // As above, for pages that move sideways
+const NP_CARD_EDGE = 50; // px from the left where a swipe goes back in browse
 const NP_CARD_HOLD = 250; // ms after which list items are dragged instead. Same as holdToDrag in index.html
 const NP_CARD_LISTENER = {passive:false, capture:true};
 
@@ -35,6 +36,9 @@ function npCardAllowed(state, dir) {
 // The page has changed, but the now playing view still shows what it did before. Vue replaces the mini-player with the
 // full view (or the other way round), so a copy of the old one is used for the other half.
 function npCardPageChanged(view, page, prevPage) {
+    if (undefined!=npCard && undefined!=npCard.end) {
+        npCardStop();
+    }
     if (undefined!=npCard) { // Moved back, or something else was opened
         let card = npCard;
         view.$nextTick(() => npCardRemove(card));
@@ -190,13 +194,20 @@ function npCardSettle(card, forward, speed) {
     card.anims[0].onfinish = npCardStop;
 }
 
-// End this now, wherever the card is. Returns true if it went back to where it came from.
+// End this now, wherever the card is
 function npCardStop() {
     npCardDrop();
     if (undefined==npCard) {
         return;
     }
     let card = npCard;
+    if (undefined!=card.end) { // Going back in browse, see pageBackStart()
+        npCard = undefined;
+        npCardMove(card, card.forward ? card.height : 0);
+        card.anims.forEach(anim => anim.cancel());
+        card.end(card.forward);
+        return;
+    }
     let store = card.view.$store;
     if (store.state.page!=card.page) { // Already changed, npCardPageChanged() is about to be called
         return;
@@ -204,13 +215,13 @@ function npCardStop() {
     // Don't go back to now playing, or the queue, if that has become empty
     if (card.forward || ('browse'!=card.prevPage && card.view.disableBtns && !card.noTracks)) {
         npCardRemove(card);
-        return !card.forward;
+        return;
     }
     npCardSetPage(store, card.prevPage);
+    store.state.lastSetPage = undefined; // As going back might change it again now
     store.state.prevPage = card.oldPrevPage;
     setLocalStorageVal('prevPage', card.oldPrevPage);
     card.view.$nextTick(() => npCardRemove(card));
-    return true;
 }
 
 function npCardRemove(card) {
@@ -240,14 +251,15 @@ function npCardSetPage(store, page) {
     store.commit('setPage', page);
 }
 
+// Returns what would be scrolled by a touch on this element
 function npCardScrolls(elem, sideways) {
     for (; null!=elem; elem = elem.parentElement) {
         if (sideways ? elem.scrollWidth>elem.clientWidth+1 && /auto|scroll/.test(getComputedStyle(elem).overflowX)
                      : elem.scrollHeight>elem.clientHeight+1 && /auto|scroll/.test(getComputedStyle(elem).overflowY)) {
-            return true;
+            return elem;
         }
     }
-    return false;
+    return undefined;
 }
 
 function npCardTouchStart(event) {
@@ -277,7 +289,6 @@ function npCardTouchStart(event) {
         } else { // Take hold of it
             npCardMove(npCard, new DOMMatrix(getComputedStyle(npCard.elem).transform).m42);
             npCard.start = npCard.pos;
-            npCard.forward = false;
             npCard.anims.forEach(anim => anim.cancel());
             npCard.anims = [];
             touch.dragging = true;
@@ -305,13 +316,19 @@ function npCardTouchMove(event) {
         }
         let store = bus.$store;
         let dir = Math.abs(diffX)>1.3*Math.abs(diffY) ? (diffX<0 ? -1 : 1) : 0;
-        let elem = touch.again ? document.elementFromPoint(touch.x, touch.y) : touch.elem; // Started on what catches touches?
+        let back = dir>0 && touch.x<=NP_CARD_EDGE && 'browse'==store.state.page && pageBackAllowed();
+        if (back) {
+            pageSlideStop();
+        }
+        let elem = touch.again || back ? document.elementFromPoint(touch.x, touch.y) : touch.elem; // Started on what catches touches?
         let onBar = null!=elem.closest('.np-bar');
         let isCover = elem.classList.contains('np-cover');
         let page = dir ? app.swipePage(dir<0 ? 'left' : 'right') : onBar ? 'now-playing' : 'queue'==store.state.prevPage ? 'queue' : 'browse';
+        let scrolls = npCardScrolls(elem, dir);
         npCardDrop();
-        if (!event.cancelable || page==store.state.page || !npCardAllowed(store.state, dir) || null!=elem.closest(NP_CARD_NO_DRAG) || npCardScrolls(elem, dir) ||
-            (dir ? !app.canSwipeFrom(touch) || (store.state.swipeChangeTrack && isCover) ||
+        if (!event.cancelable || (!back && page==store.state.page) || !npCardAllowed(store.state, dir) || null!=elem.closest(NP_CARD_NO_DRAG) ||
+            (undefined!=scrolls && (!back || scrolls.scrollLeft>0)) ||
+            (dir ? (!back && !app.canSwipeFrom(touch)) || (store.state.swipeChangeTrack && isCover) ||
                    (event.timeStamp-touch.time>=NP_CARD_HOLD && null!=elem.closest('[draggable=true]'))
                  : Math.abs(diffX)>=Math.abs(diffY) || onBar!=(diffY<0) || (!onBar && null==elem.closest('.np-page, .mobile-np-view-controls')) ||
                    (store.state.swipeVolume && isCover && !onBar))) {
@@ -325,7 +342,12 @@ function npCardTouchMove(event) {
         touch.x += dir*NP_CARD_MIN_DRAG;
         touch.y += onBar ? -NP_CARD_MIN_DRAG : NP_CARD_MIN_DRAG;
         npCardListen(touch);
-        npCardSetPage(store, page);
+        if (back) {
+            touch.back = true;
+            npCard = pageBackStart();
+        } else {
+            npCardSetPage(store, page);
+        }
     }
     if (event.cancelable) {
         event.preventDefault(); // Also no click, if this is the end
@@ -342,6 +364,9 @@ function npCardTouchEnd(event) {
     }
     npCardTouchMove(event);
     let [first, last] = [touch.last[0], touch.last[touch.last.length-1]];
+    if (touch.back && undefined==npCard && 'touchend'==event.type && last[1].x-touch.x>NP_CARD_PAGE_PART*window.innerWidth) {
+        pageSlideView.goBack(); // It is not known what the previous page looks like, so nothing has followed the finger
+    }
     npCardLetGo('touchend'==event.type, undefined!=npCard && last[0]>first[0] ? npCardDist(touch, first[1], last[1])/(last[0]-first[0]) : 0);
 }
 
@@ -350,7 +375,8 @@ function npCardLetGo(canContinue, speed) {
     if (undefined!=npCard) {
         let part = npCard.opening ? 1-(npCard.pos/npCard.height) : npCard.pos/npCard.height;
         let onwards = npCard.opening ? -speed : speed;
-        npCardSettle(npCard, canContinue && (onwards>NP_CARD_FLICK || (onwards>-0.2 && part>(npCard.dir ? NP_CARD_PAGE_PART : NP_CARD_PART))), speed);
+        // If cancelled then it goes to where it did before it was taken hold of
+        npCardSettle(npCard, canContinue ? onwards>NP_CARD_FLICK || (onwards>-0.2 && part>(npCard.dir ? NP_CARD_PAGE_PART : NP_CARD_PART)) : npCard.forward, speed);
     }
 }
 

@@ -231,10 +231,10 @@ function load(depth = 0) {
     parent.appendChild(page);
 
     const view = { $store: { state: { pageAnimations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [] }, commit() {} },
-                   pageElement: page, scrollElement: page.lists[0], history: Array.from({ length: depth }, () => ({ grid: {} })), historyDepth: depth,
+                   pageElement: page, scrollElement: page.lists[0], history: Array.from({ length: depth }, () => ({ grid: {}, items: [] })), items: [], top: [], historyDepth: depth,
                    current: null, grid: {}, $nextTick() {}, setLayoutAction() {}, refreshList() {}, nextReqId() {} };
     const context = vm.createContext({
-        view, events: {}, now: 0, reducedMotion: false, SEARCH_ID: 'search', GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, GRID_TOP: 0,
+        view, events: {}, now: 0, reducedMotion: false, SEARCH_ID: 'search', IS_IOS: false, GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, GRID_TOP: 0,
         VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4, NP_INFO: 'np-info', NP_EXPANDED: 'np-expanded', IS_MOBILE: true,
         requestAnimationFrame: f => { frames.push(f); }, setTimeout: () => 1, clearTimeout() {}, addBrowserHistoryItem() {}, browseFetchHome() {} });
     context.document = { hidden: false, addEventListener: (name, f) => { context.events[name] = f; }, elementFromPoint: () => context.hit,

@@ -287,11 +287,11 @@ function load(depth = 0) {
     parent.appendChild(page);
 
     const state = { pageAnimations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [], visibleMenus: new Set() };
-    const view = { $store: { state, commit() {} }, pageElement: page, scrollElement: { getBoundingClientRect: () => ({ right: 400 }) }, select() {}, history: Array.from({ length: depth }, () => ({ grid: {} })), historyDepth: depth,
+    const view = { $store: { state, commit() {} }, pageElement: page, scrollElement: { getBoundingClientRect: () => ({ right: 400 }) }, select() {}, history: Array.from({ length: depth }, () => ({ grid: {}, items: [] })), items: [], top: [], historyDepth: depth,
                    current: null, grid: {}, menu: {}, selection: new Set(), $nextTick() {}, setLayoutAction() {}, refreshList() {}, nextReqId() {} };
     const context = vm.createContext({
         view, events: {}, reducedMotion: false, innerWidth: 400, innerHeight: 800, store: { state }, SEARCH_ID: 'search', GRID_MIN_HEIGHT: 0, GRID_STANDARD: 0, GRID_TOP: 0,
-        VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4, NP_INFO: 'np-info', NP_EXPANDED: 'np-expanded', IS_MOBILE: true,
+        VLIB_ACTION: 1, USE_LIST_ACTION: 2, USE_GRID_ACTION: 3, USE_ALT_GRID_ACTION: 4, NP_INFO: 'np-info', NP_EXPANDED: 'np-expanded', IS_MOBILE: true, IS_IOS: false,
         requestAnimationFrame: f => { frames.push(f); }, setTimeout: () => 1, clearTimeout() {}, addBrowserHistoryItem() {}, browseFetchHome() {},
         TOP_MYMUSIC_ID: 'my', MUSIC_ID_PREFIX: 'mm:', RANDOM_MIX_ID: 'mix', START_RANDOM_MIX_ID: 'start', STD_ITEM_GENRE: 'genre', STD_ITEM_YEAR: 'year', SECTION_FAVORITES: 'fav',
         isAudioTrack: () => false, isTextItem: () => false, LMS_DOUBLE_CLICK_TIMEOUT: 1, browseDoClick: (view, item) => { view.fetchingItem = item.id; },

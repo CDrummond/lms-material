@@ -142,9 +142,9 @@ test('a moving card can be taken hold of', () => {
     t.touched = t.other;
     t.touch('touchstart', 400);
     assert.equal(t.view.$el.style.transform, 'translateY(150px)');
-    t.touch('touchmove', 700);
-    assert.equal(t.view.$el.style.transform, 'translateY(450px)');
-    t.touch('touchcancel', 700);
+    t.touch('touchmove', 800);
+    assert.equal(t.view.$el.style.transform, 'translateY(550px)');
+    t.touch('touchend', 800);
     t.finish();
     assert.equal(t.state.page, 'browse');
     assertClean(t);
@@ -158,8 +158,44 @@ test('a moving card can be taken hold of', () => {
     t2.touch('touchstart', 400);
     t2.events.playerChanged();
     t2.tick();
-    assert.equal(t2.state.page, 'browse');
+    assert.equal(t2.state.page, 'now-playing');
     assertClean(t2);
+});
+
+test('back whilst it settles goes back once, also if Android has cancelled a touch for that', () => {
+    const swipe = (...ys) => t => { t.touch('touchstart', ys[0]); ys.slice(1).forEach(y => t.touch('touchmove', y)); t.time += 500; t.touch('touchend', ys.at(-1)); };
+    const tap = page => t => { t.commit(page); t.frame(); t.frame(); };
+    const [none, take, cancel] = [() => {}, t => t.touch('touchstart', 400), t => { t.touch('touchstart', 400); t.touch('touchmove', 440); t.touch('touchcancel', 440); }];
+    const backs = [t => t.app.handleEsc(), t => t.popstate(), t => t.navigateBack()];
+    for (const [from, prevPage, move, page, depth] of [
+            ['browse', 'queue', tap('now-playing'), 'browse', 3], ['browse', 'queue', swipe(720, 710, 310), 'browse', 3], // Opens
+            ['queue', 'browse', tap('now-playing'), 'queue', 3], ['queue', 'browse', swipe(720, 710, 310), 'queue', 3],
+            ['now-playing', 'browse', tap('browse'), 'browse', 2], ['now-playing', 'browse', swipe(200, 210, 520), 'browse', 2], // Closes
+            ['now-playing', 'queue', tap('queue'), 'now-playing', 3], ['now-playing', 'queue', swipe(200, 210, 520), 'now-playing', 3],
+            ['browse', 'queue', swipe(720, 710, 700), 'browse', 2], ['queue', 'browse', swipe(720, 710, 700), 'browse', 3], // Let go of too soon
+            ['now-playing', 'browse', swipe(200, 210, 220), 'browse', 3]]) {
+        for (const touch of [none, take, cancel, t => { cancel(t); t.finish(); }]) {
+            for (const back of backs) {
+                const t = load(from, { prevPage });
+                const browse = usePages(t, 3);
+                move(t);
+                assert.ok(t.context.npCard.anims.length>0);
+                t.context.at = 150;
+                t.touched = t.other;
+                touch(t);
+                t.state.lastSetPage = undefined; // Longer ago
+                back(t);
+                t.tick();
+                t.frame();
+                t.frame();
+                if (undefined != t.context.npCard) {
+                    t.finish();
+                }
+                assert.deepEqual([t.state.page, browse.history.length], [page, depth]);
+                assertClean(t);
+            }
+        }
+    }
 });
 
 test('it also moves without a drag, but not when navigation buttons are used', () => {
@@ -321,18 +357,29 @@ test('going back does not change the previous page', () => {
     t.context.at = 300;
     t.touched = t.other;
     t.touch('touchstart', 400);
-    t.touch('touchcancel', 400);
+    t.touch('touchmove', 700);
+    t.touch('touchend', 700);
     t.finish();
     assert.deepEqual([t.state.page, t.state.prevPage, t.stored.prevPage], ['queue', 'now-playing', 'now-playing']);
 });
 
-test('back only ends a drag, and works as usual otherwise', () => {
+test('back ends a drag, and then works as usual', () => {
     const esc = t => { t.app.handleEsc(); t.tick(); return t.escaped.length; };
-    const t = dragging('now-playing');
-    assert.equal(esc(t), 0);
-    assert.equal(t.state.page, 'now-playing');
-    assertClean(t);
-    assert.equal(esc(t), 1);
+    for (const end of [() => {}, t => t.touch('touchcancel', 310)]) {
+        const t = dragging('now-playing');
+        end(t);
+        assert.equal(esc(t), 1);
+        assert.equal(t.state.page, 'now-playing');
+        assertClean(t);
+
+        const t2 = dragging('now-playing');
+        end(t2);
+        t2.app.handleEsc();
+        t2.context.bus.$store.commit('setPage', 'queue'); // As now playing might do then, this is not to be ignored
+        t2.tick();
+        assert.equal(t2.state.page, 'queue');
+        assertClean(t2);
+    }
 
     const t2 = dragging('browse');
     t2.touch('touchend', 310);
@@ -432,7 +479,6 @@ test('a short or interrupted swipe goes back', () => {
             assert.notEqual(t.state.page, page);
             end(t);
             assert.deepEqual([t.state.page, t.state.prevPage, t.stored.prevPage], [page, 'other', 'other']);
-            assert.deepEqual(t.escaped, []);
             assertClean(t);
         }
     }
@@ -559,6 +605,20 @@ test('what does not swipe the pages', () => {
     assert.equal(swipes('now-playing', cover('swipeChangeTrack')), false);
     assert.equal(swipes('now-playing', cover('swipeVolume')), true);
 });
+
+// What the pages themselves do to go back. Returns browse, which has this many levels
+function usePages(t, depth) {
+    const read = file => fs.readFileSync(path.join(js, file), 'utf8').replace(/\r\n/g, '\n');
+    const run = (file, regex) => vm.runInContext('(' + read(file).match(regex)[1] + ')', t.context);
+    const browse = { $store: t.view.$store, selection: new Set(), history: Array(depth).fill({}), goBack: () => browse.history.pop() };
+    const views = [['browse', browse], ['queue', { $store: t.view.$store, selection: new Set() }], ['nowplaying', t.view]];
+    const escs = views.map(([name, view]) => run(name + '-page.js', /'escPressed', (function\(\) \{[\s\S]*?\n        \})\.bind/).bind(view));
+    t.context.bus.$emit = name => { 'esc' == name ? t.app.handleEsc() : 'escPressed' == name && escs.forEach(f => f()); };
+    const popstate = run('main.js', /'popstate', (function[\s\S]*?\n            \})/);
+    t.popstate = () => popstate({ preventDefault() {} });
+    t.navigateBack = run('utils-deferred.js', /^(function navigateBack[\s\S]*?^\})/m);
+    return browse;
+}
 
 function dragging(page) {
     const t = load(page);

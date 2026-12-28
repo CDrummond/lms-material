@@ -29,7 +29,7 @@ function updateUiSettings(state, val) {
                     'browseTechInfo', 'techInfo', 'nowPlayingTrackNum', 'swipeVolume', 'swipeChangeTrack',
                     'keyboardControl', 'skipBSeconds', 'skipFSeconds', 'mediaControls', 'showRating', 'browseContext',
                     'nowPlayingContext', 'queueContext', 'moveDialogs', 'autoCloseQueue', 'nowPlayingFull', 'tinted',
-                    'ndShortcuts', 'gridPerView', 'browseSearch'];
+                    'ndShortcuts', 'gridPerView', 'browseSearch', 'pageAnimations'];
     for (let i=0, len=stdItems.length; i<len; ++i) {
         let key=stdItems[i];
         if (undefined!=val[key] && state[key]!=val[key]) {
@@ -408,6 +408,7 @@ const store = new Vuex.Store({
         autoCloseQueue: false,
         ndShortcuts: false,
         browseSearch: true,
+        pageAnimations: false,
         cMixSupported: 1==parseInt(getComputedStyle(document.documentElement).getPropertyValue('--color-mix-supported')),
         detailedHomeItems: [DETAILED_HOME_STD_PREFIX+"new", DETAILED_HOME_STD_PREFIX+"radios", DETAILED_HOME_EXPLORE],
         user: {id:-1, name:undefined, avatar:undefined}
@@ -660,7 +661,7 @@ const store = new Vuex.Store({
                              'nowPlayingClock', 'swipeVolume', 'swipeChangeTrack', 'keyboardControl', 'screensaverNp', 'mediaControls',
                              'queueAlbumStyle', 'queueThreeLines', 'browseContext', 'nowPlayingContext', 'queueContext', 'showRating',
                              'moveDialogs', 'autoCloseQueue', 'nowPlayingFull', 'tinted', 'ndShortcuts', 'gridPerView',
-                             'browseSearch'];
+                             'browseSearch', 'pageAnimations'];
             for (let i=0, len=boolItems.length; i<len; ++i) {
                 let key = boolItems[i];
                 state[key] = getLocalStorageBool(key, state[key]);
@@ -796,6 +797,7 @@ const store = new Vuex.Store({
             }
             state.lastSetPage = now;
             if (val!=state.page) {
+                state.oldPrevPage = state.prevPage; // To be able to undo this
                 state.prevPage = state.page;
                 state.page = val;
                 setLocalStorageVal('page', val);

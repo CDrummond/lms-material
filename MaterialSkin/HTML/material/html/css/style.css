@@ -4977,3 +4977,54 @@ div.v-subheader {
 .msk-is-non-touch .browse-search-btn:hover {
  filter:saturate(150%);
 }
+
+/* Now playing, or a copy of it, whilst it moves as a card over the page below - see nowplaying-card.js */
+.np-card, .np-card-bar, .np-card-dim, [data-np-card-full] .application--wrap::before {
+ position:fixed;
+ top:0;
+ left:0;
+ width:100vw;
+ bottom:0;
+}
+
+.np-card, .np-card-bar, .np-card-dim {
+ z-index:1;
+ will-change:transform, opacity;
+}
+
+.np-card {
+ background-color:var(--background-color);
+}
+
+.np-card-bar {
+ z-index:2;
+}
+
+.np-card-dim {
+ background-color:#000;
+}
+
+/* The card goes behind the contents of the toolbar, so its colour is drawn below the card */
+[data-np-card-full] #main-toolbar {
+ background-color:transparent !important;
+ border-color:transparent !important;
+ transition:none;
+}
+
+[data-np-card-full] .application--wrap::before {
+ content:'';
+ height:var(--main-toolbar-height);
+ background-color:var(--top-toolbar-color);
+ border-bottom:1px solid var(--top-toolbar-border-color);
+}
+
+/* Blurring the cover is slow, so do that at 1/8 of its size. See .np-full .np-bgnd-cover for what this has to look like. */
+[data-np-card-full] .np-full .np-bgnd .np-bgnd-cover {
+ width:calc((100vw + (4* var(--np-full-bgnd-filter-size)))/8);
+ height:calc((var(--100vh) + (4* var(--np-full-bgnd-filter-size)))/8);
+ filter:saturate(3) blur(calc(var(--np-full-bgnd-filter-size)/8));
+ -webkit-filter:saturate(3) blur(calc(var(--np-full-bgnd-filter-size)/8));
+ transform-origin:0 0;
+ transform:translate(-140%, -140%) scale(10.8);
+ will-change:transform;
+}

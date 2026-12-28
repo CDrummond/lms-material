@@ -629,3 +629,70 @@
 /*.unpinned-queue-visible .browse-search-btn, .unpinned-queue-visible .browse-search-btn:hover {
  right:calc(14px + var(--pq-unpinned-width));
 }*/
+
+/* A page, and the copy of the one before it, whilst they move - see page-slide.js, and page-zoom.js
+   Only seen where browse is, but they are as high as the window as some of their contents have fixed positions. */
+.page-slide {
+ position:relative;
+ z-index:0;
+ height:calc(var(--100vh) - (var(--main-toolbar-height) + var(--bottom-toolbar-height)));
+ background-color:var(--background-color);
+ overflow:hidden; /* Not clip-path, with that Safari draws the contents up to a pixel off */
+}
+
+.page-slide > * {
+ position:absolute;
+ top:0;
+ left:0;
+ width:100%;
+ bottom:calc(-1 * var(--bottom-toolbar-height));
+ margin-top:calc(-1 * var(--main-toolbar-height));
+ padding-top:var(--main-toolbar-height);
+ background-color:var(--background-color);
+ will-change:transform;
+}
+
+.page-slide .pinned-queue .browse-search-btn {
+ right:calc(14px + 100% - (1vw * var(--splitter-pc))) !important;
+}
+
+/* Catches clicks whilst they move */
+.page-slide::after {
+ content:'';
+ position:absolute;
+ top:0;
+ bottom:0;
+ left:0;
+ right:0;
+ z-index:2;
+}
+
+.page-zoom > * {
+ transform-origin:0 0;
+ will-change:transform, opacity;
+}
+
+.page-zoom > .page-zoom-cover {
+ z-index:2;
+ padding-top:0;
+ background-color:transparent;
+ object-fit:cover;
+ object-position:50% 0%;
+}
+
+/* Copy of browse and queue as these were before now playing was expanded - see nowplaying-card.js */
+.np-card-below {
+ position:fixed;
+ left:0;
+ width:100vw;
+}
+
+/* Moves with the card, and is not seen for most of that */
+.np-card-bar {
+ pointer-events:none;
+}
+
+/* The search button is not to be above the card */
+[data-np-card] .lms-splitter {
+ z-index:0;
+}

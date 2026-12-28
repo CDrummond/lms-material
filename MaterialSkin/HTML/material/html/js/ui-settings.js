@@ -79,6 +79,15 @@ Vue.component('lms-ui-settings', {
     </v-list-tile>
     <v-divider v-if="advanced"></v-divider>
 
+    <v-list-tile>
+     <v-list-tile-content @click="pageAnimations = !pageAnimations" class="switch-label">
+      <v-list-tile-title>{{i18n('Page animations')}}</v-list-tile-title>
+      <v-list-tile-sub-title>{{i18n('Slide pages when browsing or swiping, and now playing up and down.')}}</v-list-tile-sub-title>
+     </v-list-tile-content>
+     <v-list-tile-action><m3-switch v-model="pageAnimations"></m3-switch></v-list-tile-action>
+    </v-list-tile>
+    <v-divider></v-divider>
+
     <v-list-tile v-if="advanced">
      <v-select :items="fontSizes" :label="i18n('Font size')" v-model="fontSize" item-text="label" item-value="key"></v-select>
     </v-list-tile>
@@ -518,6 +527,7 @@ Vue.component('lms-ui-settings', {
             homeButtonValues: [],
             gridPerView: true,
             browseSearch: true,
+            pageAnimations: false,
             width: 500,
             mediaControls: false,
             mediaControlsSupported: !queryParams.hide.has('mediaControls') && ('mediaSession' in navigator),
@@ -716,6 +726,7 @@ Vue.component('lms-ui-settings', {
             this.homeButton = this.$store.state.homeButton;
             this.gridPerView = this.$store.state.gridPerView;
             this.browseSearch = this.$store.state.browseSearch;
+            this.pageAnimations = this.$store.state.pageAnimations;
             this.mediaControls = this.$store.state.mediaControls;
             this.moveDialogs = this.$store.state.moveDialogs;
             this.autoCloseQueue = this.$store.state.autoCloseQueue;
@@ -850,6 +861,7 @@ Vue.component('lms-ui-settings', {
                       homeButton:this.homeButton,
                       gridPerView:this.gridPerView,
                       browseSearch:this.browseSearch,
+                      pageAnimations:this.pageAnimations,
                       showRating:this.showRating,
                       mediaControls:this.mediaControls,
                       moveDialogs:this.moveDialogs,

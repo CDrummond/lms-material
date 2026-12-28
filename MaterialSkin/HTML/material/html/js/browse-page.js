@@ -935,7 +935,8 @@ var lmsBrowse = Vue.component("lms-browse", {
             return this.$store.state.desktopLayout && this.$store.state.pinQueue
         },
         browseSearch() {
-            return this.$store.state.browseSearch && (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown && !this.unpinnedQueueVisible : this.$store.state.page=='browse');
+            return this.$store.state.browseSearch && (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown && !this.unpinnedQueueVisible
+                           : (this.$store.state.page=='browse' || this.$store.state.pageAnimations)); // Can still be seen below now-playing
         }
     },
     created() {
@@ -949,6 +950,7 @@ var lmsBrowse = Vue.component("lms-browse", {
         this.reqId = 0;
         this.myMusic=[];
         this.history=[];
+        this.historyDepth = 0;
         this.fetchingItem = undefined;
         this.current = null;
         this.currentLibId = null;
@@ -1707,6 +1709,14 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         goBack(refresh) {
             browseGoBack(this, refresh);
+        },
+        checkDepth() {
+            let prevDepth = this.historyDepth;
+            this.historyDepth = this.history.length;
+            // page-slide.js, or page-zoom.js, might not be loaded yet
+            if (this.$store.state.pageAnimations && undefined!=window.pageSlideBrowse && undefined!=window.pageZoomFrom) {
+                pageSlideBrowse(this, prevDepth);
+            }
         },
         buildCommand(item, commandName, doReplacements) {
             return browseBuildCommand(this, item, commandName, doReplacements);
@@ -2781,7 +2791,11 @@ var lmsBrowse = Vue.component("lms-browse", {
         }
     },
     watch: {
+        'current': function() {
+            this.checkDepth();
+        },
         'items': function() {
+            this.checkDepth(); // Genres and years are cleared first, and only become the current item once their contents are here
             // The first items are set before browse-functions.js is loaded
             if (undefined!=this.itemDrag || Object.keys(this.dragStyles).length>0) {
                 browseDragItemsChanged(this);

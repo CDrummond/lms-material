@@ -7,7 +7,9 @@
 'use strict';
 
 const NP_CARD_FRAME = 1000/60;
-const NP_CARD_SPEED = 0.0175; // How quickly the card settles, per ms
+const NP_CARD_SPEED = 0.0205; // How quickly the card settles, per ms
+const NP_CARD_PAGE_SPEED = 0.0175; // As above, for pages that move sideways
+const NP_CARD_DIM = 0.25; // How dark the page below gets
 const NP_CARD_MIN_DRAG = 10; // px, less is a tap
 const NP_CARD_FLICK = 0.35; // px per ms
 const NP_CARD_FLICK_TIME = 100; // ms before letting go that count for that
@@ -112,7 +114,7 @@ function npCardShow(card, full) {
     card.parts = [[top, pos => ({transform:'translateY('+pos+'px)'})],
                   [top, pos => ({clipPath:'inset('+edge+'px 0 0 0 round '+corner(pos)+corner(pos)+'0 0)'})],
                   [bar, pos => ({transform:'translateY('+(pos-card.height)+'px)', opacity:Math.max(0, 1-((card.height-pos)/NP_CARD_FADE))})],
-                  [card.dim, pos => ({opacity:0.5*(1-(pos/card.height))})]];
+                  [card.dim, pos => ({opacity:NP_CARD_DIM*(1-(pos/card.height))})]];
 
     // Cover grows from its place in the mini-player to that in the full view. Both have one, these stay on top of each other.
     let image = top.querySelector('.np-image, .np-image-landscape');
@@ -161,15 +163,15 @@ function npCardFollow() {
 }
 
 // Positions, one for each frame, of a spring that starts with the speed of the finger and does not go past the end
-function npCardPath(from, to, speed) {
+function npCardPath(from, to, speed, rate) {
     let dist = from-to;
-    let pull = speed+(NP_CARD_SPEED*dist);
+    let pull = speed+(rate*dist);
     if (dist*pull<0) {
         pull = 0;
     }
     let path = [from];
     for (let t=NP_CARD_FRAME; t<1000; t+=NP_CARD_FRAME) {
-        let left = Math.exp(-NP_CARD_SPEED*t)*(dist+(pull*t));
+        let left = Math.exp(-rate*t)*(dist+(pull*t));
         if (Math.abs(left)<0.5) {
             break;
         }
@@ -181,7 +183,7 @@ function npCardPath(from, to, speed) {
 
 // Move to where the page change leads to (forward), or back to where it came from
 function npCardSettle(card, forward, speed) {
-    let path = npCardPath(card.pos, card.opening==forward ? 0 : card.height, speed).map(pos => Math.max(0, Math.min(card.height, pos)));
+    let path = npCardPath(card.pos, card.opening==forward ? 0 : card.height, speed, card.dir ? NP_CARD_PAGE_SPEED : NP_CARD_SPEED).map(pos => Math.max(0, Math.min(card.height, pos)));
     card.forward = forward;
     card.anims = card.parts.map(([elem, style]) => elem.animate(path.map(style), {duration:(path.length-1)*NP_CARD_FRAME, fill:'both'}));
     card.anims[0].onfinish = npCardStop;

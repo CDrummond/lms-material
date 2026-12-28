@@ -86,7 +86,7 @@ test('all of the first move counts', () => {
 
 test('it keeps the speed of the finger, and never goes past the end', () => {
     const { context } = load('browse');
-    const path = (from, to, speed) => Array.from(vm.runInContext(`npCardPath(${from}, ${to}, ${speed})`, context));
+    const path = (from, to, speed, rate='NP_CARD_SPEED') => Array.from(vm.runInContext(`npCardPath(${from}, ${to}, ${speed}, ${rate})`, context));
     for (const speed of [0, 1, 5, 50]) {
         const p = path(100, 700, speed);
         assert.equal(p[0], 100);
@@ -95,6 +95,7 @@ test('it keeps the speed of the finger, and never goes past the end', () => {
     }
     assert.ok(path(100, 700, 5)[1] > path(100, 700, 0)[1]);
     assert.ok(path(300, 0, 0).length < 40);
+    assert.ok(path(300, 0, 0).length < path(300, 0, 0, 'NP_CARD_PAGE_SPEED').length);
 });
 
 test('an interrupted drag goes back at once', () => {

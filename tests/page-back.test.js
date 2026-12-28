@@ -114,6 +114,16 @@ test('from the back button this is only a tap on that', () => {
     }
 });
 
+test('not from the navigation buttons, as these are for the other pages', () => {
+    const t = load(2);
+    t.touched.inside = '#nav-bar';
+    assert.equal(t.drag(300, 35), false); // Nor to another page, this close to the edge
+    t.touch('touchend');
+    t.settle();
+    assert.equal(t.view.history.length, 2);
+    assertClean(t);
+});
+
 test('not from other controls, or rows that can scroll back', () => {
     const drags = change => {
         const t = load(2);

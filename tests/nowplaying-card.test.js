@@ -480,6 +480,86 @@ test('swiping moves the pages with the finger, next to each other', () => {
     }
 });
 
+test('navigation buttons move the pages sideways, in the order of these buttons', () => {
+    const pages = ['browse', 'now-playing', 'queue'];
+    for (const mobileBar of [1, 2]) {
+        for (const from of pages) {
+            for (const to of pages.filter(page => page != from)) {
+                const t = load(from, { mobileBar });
+                t.tab(to);
+                assert.equal(t.context.npCard.dir, pages.indexOf(to) > pages.indexOf(from) ? -1 : 1);
+                assert.equal(t.wrap.children.length, [from, to].includes('now-playing') ? 2 : 1); // Now playing is not shown between the others
+                t.frame();
+                t.frame();
+                t.finish();
+                assert.equal(t.state.page, to);
+                assertClean(t);
+            }
+        }
+    }
+});
+
+test('another button can be used before the pages have settled', () => {
+    const t = load('browse', { mobileBar: 2, touched: '#nav-bar' });
+    t.tab('now-playing');
+    t.frame();
+    t.frame();
+    t.touch('touchstart', 800, 330);
+    assert.notEqual(t.context.app.touch, undefined); // Others see it as well, as the button has a long press
+    t.touch('touchend', 800, 330);
+    t.tick();
+    assertClean(t);
+    t.tab('queue');
+    assert.deepEqual([t.context.npCard.page, t.context.npCard.dir], ['queue', -1]);
+    t.frame();
+    t.frame();
+    t.finish();
+    assert.equal(t.state.page, 'queue');
+    assertClean(t);
+});
+
+test('only buttons do that', () => {
+    const t = load('browse', { mobileBar: 2 });
+    t.commit('queue');
+    assert.equal(t.context.npCard, undefined);
+    t.state.openDialogs.push('info');
+    t.tab('browse');
+    assert.equal(t.context.npCard, undefined);
+    t.state.openDialogs.pop();
+    t.commit('now-playing'); // Was not from a button
+    assert.equal(t.context.npCard, undefined);
+    t.state.pageAnimations = false;
+    t.tab('queue');
+    assert.equal(t.state.page, 'queue');
+    assert.deepEqual([t.context.npCard, t.context.npCardTab], [undefined, false]);
+});
+
+test('a button of which nobody has seen the end is not part of the next swipe', () => {
+    const t = load('browse', { mobileBar: 2, touched: '#nav-bar' });
+    t.touch('touchstart', 800, 65); // Its touchend is stopped by the button
+    t.touch('touchstart', 800, 195);
+    t.touch('touchend', 800, 195);
+    assert.deepEqual([t.swipes, t.context.app.touch], [[], undefined]);
+});
+
+test('swiping can start on a navigation button, and is not a tap on it', () => {
+    const swipe = inside => {
+        const t = load('browse', { mobileBar: 2, touched: '.v-btn' });
+        t.touched.inside.push(...inside);
+        t.touched.longpress = { moved: false };
+        t.touch('touchstart', 800, 195);
+        t.touch('touchmove', 800, 180);
+        return t;
+    };
+    assert.equal(swipe([]).context.npCard, undefined);
+    const t = swipe(['#nav-bar']);
+    assert.deepEqual([t.state.page, t.context.npCard.dir, t.touched.longpress.moved], ['now-playing', -1, true]);
+    t.touch('touchend', 800, 30);
+    t.finish();
+    assert.equal(t.state.page, 'now-playing');
+    assertClean(t);
+});
+
 test('a short or interrupted swipe goes back', () => {
     for (const page of ['browse', 'now-playing', 'queue']) {
         for (const end of [t => { t.time += 500; t.touch('touchend', 402, 135); t.finish(); }, t => { t.touch('touchcancel', 402, 135); t.finish(); },
@@ -745,6 +825,13 @@ function load(page, options = {}) {
     context.Vue = { use: plugin => plugin.install(context.Vue), directive: (name, d) => { context.Vue[name] = d; } };
     vm.runInContext(read('../lib/vue-touch-events.js'), context);
     ['Start', 'End'].forEach(name => context.Vue.touch.bind(material, { arg: name.toLowerCase(), modifiers: {}, value: ev => t.app['touch' + name](ev) }));
+
+    const nav = methods('bottomnav.js', /^        tabPressed\(page, longPress\)[\s\S]*?^        }/m);
+    t.tab = page => {
+        state.lastSetPage = undefined;
+        nav.tabPressed.call(view, page, false);
+        t.tick();
+    };
 
     t.tick = () => { while (ticks.length) { ticks.shift()(); } };
     t.frame = () => frames.splice(0).forEach(f => f());

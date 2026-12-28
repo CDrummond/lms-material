@@ -295,8 +295,9 @@
  will-change:transform;
 }
 
+/* Above what catches touches, so that its buttons always work */
 [data-np-card] #nav-bar {
- z-index:3;
+ z-index:6;
  transition:background-color 0.25s;
 }
 

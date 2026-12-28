@@ -18,6 +18,7 @@ const NP_CARD_FADE = 70; // px over which the mini-player fades
 const NP_CARD_CORNER = 12; // px
 const NP_CARD_CORNER_FADE = 100; // px from the top over which the corners become square
 const NP_CARD_NO_DRAG = '.np-slider, .v-slider, .v-btn, .v-rating, input';
+const NP_CARD_TABS = ['browse', 'now-playing', 'queue']; // Order of the navigation buttons
 const NP_CARD_PAGE_PART = 0.33; // As above, for pages that move sideways
 const NP_CARD_EDGE = 50; // px from the left where a swipe goes back in browse
 const NP_CARD_HOLD = 250; // ms after which list items are dragged instead. Same as holdToDrag in index.html
@@ -25,6 +26,7 @@ const NP_CARD_LISTENER = {passive:false, capture:true};
 
 var npCard = undefined; // Now playing, as a card that moves over the page below it. There is only ever one
 var npCardTouch = undefined; // Touch that might drag the card, or does so
+var npCardTab = false; // Has a navigation button changed the page?
 
 function npCardAllowed(state, dir) {
     return state.pageAnimations && undefined!=window.pageSlideCopy && !state.desktopLayout && !document.hidden && undefined!=document.documentElement.animate &&
@@ -36,6 +38,8 @@ function npCardAllowed(state, dir) {
 // The page has changed, but the now playing view still shows what it did before. Vue replaces the mini-player with the
 // full view (or the other way round), so a copy of the old one is used for the other half.
 function npCardPageChanged(view, page, prevPage) {
+    let isTab = npCardTab;
+    npCardTab = false;
     if (undefined!=npCard && undefined!=npCard.end) {
         npCardStop();
     }
@@ -47,11 +51,12 @@ function npCardPageChanged(view, page, prevPage) {
     let state = view.$store.state;
     let opening = 'now-playing'==page;
     let isDrag = undefined!=npCardTouch && npCardTouch.dragging;
-    let dir = isDrag ? npCardTouch.dir : 0; // -1 if the pages move to the left, 1 to the right, 0 for the card
+    // -1 if the pages move to the left, 1 to the right, 0 for the card
+    let dir = isDrag ? npCardTouch.dir : !isTab ? 0 : NP_CARD_TABS.indexOf(page)>NP_CARD_TABS.indexOf(prevPage) ? -1 : 1;
     let hasNp = opening || 'now-playing'==prevPage;
     if (view.info.show || !npCardAllowed(state, dir) || (!dir && (!hasNp ||
         null==view.$el.querySelector(opening ? '.np-bar' : '.np-page') ||
-        // With navigation buttons these switch at once, as they do for the other pages
+        // With navigation buttons it is only a card if opened from the mini-player
         !(isDrag || MBAR_REP_NAV==state.mobileBar || view.barOpened)))) {
         return;
     }
@@ -281,14 +286,22 @@ function npCardTouchStart(event) {
     if (1!=event.touches.length) {
         return;
     }
+    // Others have not seen how the last one ended, e.g. on a navigation button. They would take both as one swipe.
+    if (undefined!=app.touch) {
+        event.target.dispatchEvent(new Event('touchcancel', {bubbles:true}));
+        app.touch = undefined;
+    }
     let pos = getTouchPos(event);
-    let touch = {elem:event.target, x:pos.x, y:pos.y, time:event.timeStamp, last:[[event.timeStamp, pos]]};
+    let touch = {elem:event.target, x:pos.x, y:pos.y, time:event.timeStamp, last:[[event.timeStamp, pos]],
+                 nav:null!=event.target.closest('#nav-bar')};
     if (undefined!=npCard) {
         if (0==npCard.anims.length) {
             return;
         }
-        event.stopPropagation(); // Others will not see how this touch ends
-        if (npCard.dir) { // Pages can be swiped again before they have settled
+        if (!touch.nav) { // As its buttons have a long press
+            event.stopPropagation(); // Others will not see how this touch ends
+        }
+        if (npCard.dir || touch.nav) { // Pages can be swiped, or changed, again before they have settled
             npCardStop();
             touch.again = true;
         } else { // Take hold of it
@@ -321,7 +334,7 @@ function npCardTouchMove(event) {
         }
         let store = bus.$store;
         let dir = Math.abs(diffX)>1.3*Math.abs(diffY) ? (diffX<0 ? -1 : 1) : 0;
-        let back = dir>0 && touch.x<=NP_CARD_EDGE && 'browse'==store.state.page && pageBackAllowed();
+        let back = dir>0 && !touch.nav && touch.x<=NP_CARD_EDGE && 'browse'==store.state.page && pageBackAllowed();
         if (back) {
             pageSlideStop();
         }
@@ -331,13 +344,16 @@ function npCardTouchMove(event) {
         let page = dir ? app.swipePage(dir<0 ? 'left' : 'right') : onBar ? 'now-playing' : 'queue'==store.state.prevPage ? 'queue' : 'browse';
         let scrolls = npCardScrolls(elem, dir);
         npCardDrop();
-        if (!event.cancelable || (!back && page==store.state.page) || !npCardAllowed(store.state, dir) || null!=elem.closest(NP_CARD_NO_DRAG) ||
+        if (!event.cancelable || (!back && page==store.state.page) || !npCardAllowed(store.state, dir) || (!touch.nav && null!=elem.closest(NP_CARD_NO_DRAG)) ||
             (undefined!=scrolls && (!back || scrolls.scrollLeft>0)) ||
             (dir ? (!back && !app.canSwipeFrom(touch)) || (store.state.swipeChangeTrack && isCover) ||
                    (event.timeStamp-touch.time>=NP_CARD_HOLD && null!=elem.closest('[draggable=true]'))
                  : Math.abs(diffX)>=Math.abs(diffY) || onBar!=(diffY<0) || (!onBar && null==elem.closest('.np-page, .mobile-np-view-controls')) ||
                    (store.state.swipeVolume && isCover && !onBar))) {
             return;
+        }
+        if (undefined!=touch.elem.longpress) {
+            touch.elem.longpress.moved = true; // Not a tap
         }
         // Others will not see how this touch ends
         touch.elem.dispatchEvent(new Event('touchcancel', {bubbles:true}));

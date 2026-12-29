@@ -30,6 +30,16 @@ test('the queue page opens the desktop queue and respects closing it', () => {
     assert.equal(view.state.page, 'browse');
 });
 
+test('an already visible queue skips the slide until it is closed', () => {
+    for (const shown of [false, true]) {
+        const view = setup('queue', shown);
+        view.resize(true);
+        assert.equal(view.viewElement.style.animationDuration, '0s');
+        component.watch['$store.state.showQueue'].call(view, false);
+        assert.equal(view.viewElement.style.animationDuration, '');
+    }
+});
+
 test('a side-by-side queue does not replace Browse or lose its pin', () => {
     const view = setup('browse', true, true);
     view.resize(false);
@@ -55,7 +65,7 @@ test('a queue behind Now Playing does not take over the mobile page', () => {
 function setup(page, showQueue, pinQueue = false) {
     const state = {page, showQueue, pinQueue};
     return {
-        state, windowWide: 2,
+        state, windowWide: 2, viewElement: {style: {}}, visibilityToggled() {},
         get pinQueue() { return component.computed.pinQueue.call(this); },
         $store: {state, commit(name, value) {
             if (name == 'setPage') state.page = value;

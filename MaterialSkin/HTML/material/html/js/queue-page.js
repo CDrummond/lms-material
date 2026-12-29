@@ -2001,6 +2001,8 @@ var lmsQueue = Vue.component("lms-queue", {
             let state = this.$store.state;
             let queuePage = state.page=='queue';
             if (desktop) {
+                // The queue is already visible. Finish pqSlideIn in place.
+                this.viewElement.style.animationDuration = queuePage ? '0s' : '';
                 if (queuePage!=state.showQueue && (queuePage || !state.pinQueue)) {
                     this.$store.commit('setShowQueue', queuePage);
                 }
@@ -2014,6 +2016,9 @@ var lmsQueue = Vue.component("lms-queue", {
             }
         },
         '$store.state.showQueue': function(shown) {
+            if (!shown) {
+                this.viewElement.style.animationDuration = '';
+            }
             this.visibilityToggled(shown);
         },
         '$store.state.showQueueNp': function(shown) {

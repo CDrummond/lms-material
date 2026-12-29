@@ -23,6 +23,7 @@
     pages with the finger. Thanks to mtxmiller.
 14. Fix potential incorrect page switch on mobile layout due to touch events -
     thanks to herr kaste.
+15. Fix icons flickering when going back to a list - thanks to herr kaste.
 
 6.5.2
 -----

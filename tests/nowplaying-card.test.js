@@ -652,9 +652,23 @@ test('only buttons do that', () => {
     assert.deepEqual([t.context.npCard, t.context.npCardTab], [undefined, false]);
 });
 
-test('a button of which nobody has seen the end is not part of the next swipe', () => {
+test('tapping Browse again and then Playing is not a swipe to Queue', () => {
     const t = load('browse', { mobileBar: 2, touched: '#nav-bar' });
-    t.touch('touchstart', 800, 65); // Its touchend is stopped by the button
+    t.state.pageAnimations = false;
+    t.nav.items = [{ page: 'browse' }];
+    t.touched.id = 'navbtn-0';
+    t.touched.listeners.touchend = event => t.nav.icnPressed(false, t.touched, event);
+    t.touch('touchstart', 800, 65);
+    assert.equal(t.touch('touchend', 800, 65), true); // No click on the button underneath
+    t.touched = t.other;
+    t.touch('touchstart', 800, 195);
+    t.touch('touchend', 800, 195);
+    assert.deepEqual(t.swipes, []);
+});
+
+test('an interrupted touch is not part of the next swipe', () => {
+    const t = load('browse', { mobileBar: 2, touched: '#nav-bar' });
+    t.touch('touchstart', 800, 65); // No touchend
     t.touch('touchstart', 800, 195);
     t.touch('touchend', 800, 195);
     assert.deepEqual([t.swipes, t.context.app.touch], [[], undefined]);
@@ -1003,10 +1017,11 @@ function load(page, options = {}) {
     vm.runInContext(read('../lib/vue-touch-events.js'), context);
     ['Start', 'End'].forEach(name => context.Vue.touch.bind(material, { arg: name.toLowerCase(), modifiers: {}, value: ev => t.app['touch' + name](ev) }));
 
-    const nav = methods('bottomnav.js', /^        tabPressed\(page, longPress\)[\s\S]*?^        }/m);
+    t.nav = methods('bottomnav.js', /^        icnPressed\([\s\S]*?^        tabPressed\([\s\S]*?^        }/m);
+    t.nav.$store = view.$store;
     t.tab = page => {
         state.lastSetPage = undefined;
-        nav.tabPressed.call(view, page, false);
+        t.nav.tabPressed(page, false);
         t.tick();
     };
 

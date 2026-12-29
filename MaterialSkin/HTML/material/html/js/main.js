@@ -631,7 +631,7 @@ var app = new Vue({
             let page = this.$store.state.page;
             if (this.$store.state.mobileBar==MBAR_REP_NAV) {
                 // Pages that move with the finger have browse to the left of now-playing
-                let toBrowse = 'right'==direction && 'now-playing'==page && this.$store.state.pageAnimations;
+                let toBrowse = 'right'==direction && 'now-playing'==page && this.$store.state.animations;
                 return this.queueEmpty || 'queue'==page || toBrowse ? 'browse' : 'queue';
             }
             let pages = ['browse', 'now-playing', 'queue'];

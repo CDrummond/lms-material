@@ -29,7 +29,7 @@ var npCardTouch = undefined; // Touch that might drag the card, or does so
 var npCardTab = false; // Has a navigation button changed the page?
 
 function npCardAllowed(state, dir) {
-    return state.pageAnimations && undefined!=window.pageSlideCopy && !document.hidden && undefined!=document.documentElement.animate &&
+    return state.animations && undefined!=window.pageSlideCopy && !document.hidden && undefined!=document.documentElement.animate &&
            0==state.openDialogs.length && 0==state.visibleMenus.size &&
            (dir || state.desktopLayout || (parseInt(document.documentElement.style.getPropertyValue('--mobile-npbar-height')) || 0)>0) && // Have mini-player?
            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -330,7 +330,7 @@ function npCardScrolls(elem, sideways) {
 
 function npCardTouchStart(event) {
     let state = bus.$store.state;
-    if (!state.pageAnimations || state.desktopLayout) {
+    if (!state.animations || state.desktopLayout) {
         return;
     }
     if (undefined!=npCardTouch && npCardTouch.dragging) { // Second finger

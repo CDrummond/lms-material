@@ -88,7 +88,7 @@ Vue.component('lms-bottomnav', {
         tabPressed(page, longPress) {
             if (page!=this.$store.state.page) {
                 this.$store.commit('setPage', page);
-                window.npCardTab = this.$store.state.pageAnimations && page==this.$store.state.page; // See nowplaying-card.js
+                window.npCardTab = this.$store.state.animations && page==this.$store.state.page; // See nowplaying-card.js
             } else {
                 bus.$emit('nav', page, longPress);
             }

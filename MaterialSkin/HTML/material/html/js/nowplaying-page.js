@@ -1475,7 +1475,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         'largeView': function(val) {
             // nowplaying-card.js, or page-slide.js, might not be loaded yet
-            if (this.$store.state.pageAnimations && undefined!=window.npCardExpanded && undefined!=window.pageSlideTry) {
+            if (this.$store.state.animations && undefined!=window.npCardExpanded && undefined!=window.pageSlideTry) {
                 pageSlideTry(() => npCardExpanded(this, val), npCardStop);
             }
             if (val) {
@@ -1519,7 +1519,7 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
         },
         '$store.state.page': function(page, prevPage) {
             // nowplaying-card.js might not be loaded yet
-            if (this.$store.state.pageAnimations && undefined!=window.npCardPageChanged) {
+            if (this.$store.state.animations && undefined!=window.npCardPageChanged) {
                 npCardPageChanged(this, page, prevPage);
             }
             this.barOpened = false;

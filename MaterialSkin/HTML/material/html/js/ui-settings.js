@@ -80,11 +80,11 @@ Vue.component('lms-ui-settings', {
     <v-divider v-if="advanced"></v-divider>
 
     <v-list-tile>
-     <v-list-tile-content @click="pageAnimations = !pageAnimations" class="switch-label">
-      <v-list-tile-title>{{i18n('Page animations')}}</v-list-tile-title>
-      <v-list-tile-sub-title>{{i18n('Slide pages when browsing or swiping, and now playing up and down.')}}</v-list-tile-sub-title>
+     <v-list-tile-content @click="animations = !animations" class="switch-label">
+      <v-list-tile-title>{{i18n('Animations')}}</v-list-tile-title>
+      <v-list-tile-sub-title>{{i18n('Animate page changes whilst browsing, mobile view changes, and expanding/collapsing of now playing.')}}</v-list-tile-sub-title>
      </v-list-tile-content>
-     <v-list-tile-action><m3-switch v-model="pageAnimations"></m3-switch></v-list-tile-action>
+     <v-list-tile-action><m3-switch v-model="animations"></m3-switch></v-list-tile-action>
     </v-list-tile>
     <v-divider></v-divider>
 
@@ -527,7 +527,7 @@ Vue.component('lms-ui-settings', {
             homeButtonValues: [],
             gridPerView: true,
             browseSearch: true,
-            pageAnimations: true,
+            animations: true,
             width: 500,
             mediaControls: false,
             mediaControlsSupported: !queryParams.hide.has('mediaControls') && ('mediaSession' in navigator),
@@ -726,7 +726,7 @@ Vue.component('lms-ui-settings', {
             this.homeButton = this.$store.state.homeButton;
             this.gridPerView = this.$store.state.gridPerView;
             this.browseSearch = this.$store.state.browseSearch;
-            this.pageAnimations = this.$store.state.pageAnimations;
+            this.animations = this.$store.state.animations;
             this.mediaControls = this.$store.state.mediaControls;
             this.moveDialogs = this.$store.state.moveDialogs;
             this.autoCloseQueue = this.$store.state.autoCloseQueue;
@@ -861,7 +861,7 @@ Vue.component('lms-ui-settings', {
                       homeButton:this.homeButton,
                       gridPerView:this.gridPerView,
                       browseSearch:this.browseSearch,
-                      pageAnimations:this.pageAnimations,
+                      animations:this.animations,
                       showRating:this.showRating,
                       mediaControls:this.mediaControls,
                       moveDialogs:this.moveDialogs,

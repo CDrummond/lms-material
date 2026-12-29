@@ -1174,7 +1174,7 @@ function browseClick(view, item, index, event, ignoreOpenMenu) {
         }
         return;
     }
-    if (view.$store.state.pageAnimations && undefined!=window.pageZoomClicked) {
+    if (view.$store.state.animations && undefined!=window.pageZoomClicked) {
         pageZoomClicked(item, event);
     }
     let browseAlbumId = undefined; // Used in call to 'browseLibraryAlbumId' below...

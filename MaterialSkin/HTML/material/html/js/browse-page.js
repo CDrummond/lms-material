@@ -936,7 +936,7 @@ var lmsBrowse = Vue.component("lms-browse", {
         },
         browseSearch() {
             return this.$store.state.browseSearch && (this.$store.state.desktopLayout ? !this.nowPlayingExpanded && !this.maiShown && !this.unpinnedQueueVisible
-                           : (this.$store.state.page=='browse' || this.$store.state.pageAnimations)); // Can still be seen below now-playing
+                           : (this.$store.state.page=='browse' || this.$store.state.animations)); // Can still be seen below now-playing
         }
     },
     created() {
@@ -1714,7 +1714,7 @@ var lmsBrowse = Vue.component("lms-browse", {
             let prevDepth = this.historyDepth;
             this.historyDepth = this.history.length;
             // page-slide.js, or page-zoom.js, might not be loaded yet
-            if (this.$store.state.pageAnimations && undefined!=window.pageSlideBrowse && undefined!=window.pageZoomFrom) {
+            if (this.$store.state.animations && undefined!=window.pageSlideBrowse && undefined!=window.pageZoomFrom) {
                 pageSlideBrowse(this, prevDepth);
             }
         },

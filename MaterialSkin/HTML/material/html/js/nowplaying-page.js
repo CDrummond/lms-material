@@ -1529,7 +1529,18 @@ var lmsNowPlaying = Vue.component("lms-now-playing", {
                 npCardStop();
             }
         },
-        '$store.state.desktopLayout': function(newVal) {
+        '$store.state.desktopLayout': function(desktop) {
+            // Now Playing is an expanded bar on desktop, but a page on mobile.
+            let state = this.$store.state;
+            if (desktop) {
+                this.largeView = state.page=='now-playing' && !this.info.show && window.innerHeight>=LMS_MIN_NP_LARGE_INFO_HEIGHT;
+            } else if (this.largeView || this.info.show) {
+                this.largeView = false;
+                this.$store.commit('setPage', 'now-playing');
+            } else if (state.page=='now-playing') {
+                // It was closed while in the desktop layout.
+                this.$store.commit('setPage', state.prevPage);
+            }
             this.controlBar(true);
         }
     },

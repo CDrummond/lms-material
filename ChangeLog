@@ -21,6 +21,8 @@
     now playing in mobile layout is a card that can be dragged up from the
     mini-player, and down again, swiping between browse/playing/queue moves the
     pages with the finger. Thanks to mtxmiller.
+14. Fix potential incorrect page switch on mobile layout due to touch events -
+    thanks to herr kaste.
 
 6.5.2
 -----

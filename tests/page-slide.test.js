@@ -165,7 +165,7 @@ test('only slide if enabled, and shown', () => {
         return parent.children.length > 1;
     };
     assert.equal(slides(() => {}), true);
-    assert.equal(slides(state => { state.pageAnimations = false; }), false);
+    assert.equal(slides(state => { state.animations = false; }), false);
     assert.equal(slides(state => { state.page = 'queue'; }), false);
     assert.equal(slides((state, page, context) => { context.events.pageChanged(); }), false);
     assert.equal(slides((state, page) => { page.animate = undefined; }), false);
@@ -187,7 +187,7 @@ test('in the desktop layout browse is always shown, unless now playing is above 
     assert.equal(slides(view => { view.nowPlayingExpanded = true; }), false);
     assert.equal(slides(view => { view.maiShown = true; }), false);
     assert.equal(slides((view, context) => { context.npCard = {}; }), false);
-    assert.equal(slides(view => { view.$store.state.pageAnimations = false; }), false);
+    assert.equal(slides(view => { view.$store.state.animations = false; }), false);
 });
 
 test('only slide from what was shown before', () => {
@@ -270,7 +270,7 @@ function load(depth = 0) {
     const page = makePage(300, []);
     parent.appendChild(page);
 
-    const view = { $store: { state: { pageAnimations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [] }, commit() {} },
+    const view = { $store: { state: { animations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [] }, commit() {} },
                    pageElement: page, scrollElement: page.lists[0], history: Array.from({ length: depth }, () => ({ grid: {}, items: [] })), items: [], top: [], historyDepth: depth,
                    current: null, grid: {}, $nextTick() {}, setLayoutAction() {}, refreshList() {}, nextReqId() {} };
     const context = vm.createContext({

@@ -165,7 +165,7 @@ test('nothing if turned off, or with less motion', () => {
         assertClean(t);
         assert.equal(t.page.anims.length, 0);
     };
-    opens(t => { t.state.pageAnimations = false; });
+    opens(t => { t.state.animations = false; });
     opens(t => { t.context.reducedMotion = true; });
 });
 
@@ -301,7 +301,7 @@ function load(depth = 0) {
     const page = makePage([makeImage('a', 0, 300), makeImage('b', 200, 300), makeImage('c', 0, 500)]);
     parent.appendChild(page);
 
-    const state = { pageAnimations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [], visibleMenus: new Set() };
+    const state = { animations: true, desktopLayout: false, page: 'browse', detailedHomeItems: [], visibleMenus: new Set() };
     const view = { $store: { state, commit() {} }, pageElement: page, scrollElement: { getBoundingClientRect: () => ({ right: 400 }) }, select() {}, history: Array.from({ length: depth }, () => ({ grid: {}, items: [] })), items: [], top: [], historyDepth: depth,
                    current: null, grid: {}, menu: {}, selection: new Set(), $nextTick() {}, setLayoutAction() {}, refreshList() {}, nextReqId() {} };
     const context = vm.createContext({

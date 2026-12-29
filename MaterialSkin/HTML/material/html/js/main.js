@@ -300,6 +300,9 @@ var app = new Vue({
                                 document.documentElement.style.setProperty(list[v][0], keyboardShown ? '0px' : list[v][1]);
                             }
                         }
+                        if (!keyboardShown) {
+                            bus.$emit('mobileBarChanged'); // Queue might have been cleared, or filled, whilst keyboard was shown
+                        }
                     }
                     if (document.activeElement.tagName=="INPUT" || document.activeElement.tagName=="TEXTAREA") {
                         let elem = document.activeElement;

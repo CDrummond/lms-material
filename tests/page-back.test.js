@@ -161,7 +161,7 @@ test('nothing on home, if turned off, in the desktop layout, or with less motion
         return t.view.history.length;
     };
     assert.equal(ignored(load(0), () => {}), 0);
-    assert.equal(ignored(load(2), t => { t.state.pageAnimations = false; }), 2);
+    assert.equal(ignored(load(2), t => { t.state.animations = false; }), 2);
     assert.equal(ignored(load(2), t => { t.state.desktopLayout = true; }), 2);
     assert.equal(ignored(load(2), t => { t.context.reducedMotion = true; }), 2);
 });
@@ -255,7 +255,7 @@ function load(levels, options = {}) {
     t.touched = makeElem();
     t.backButton = makeElem({ inside: '.v-btn' });
 
-    const state = t.state = { pageAnimations: true, desktopLayout: false, darkUi: true, page: 'browse', openDialogs: [], visibleMenus: new Set(), detailedHomeItems: [] };
+    const state = t.state = { animations: true, desktopLayout: false, darkUi: true, page: 'browse', openDialogs: [], visibleMenus: new Set(), detailedHomeItems: [] };
     const top = [{ id: 'page 0', title: 'Home' }];
     const view = t.view = { $store: { state }, pageElement: t.page, scrollElement: {}, history: [], historyDepth: 0, current: null, grid: {}, items: top, top, selection: new Set(),
                             $nextTick: f => { ticks.push(f); }, setLayoutAction() {}, nextReqId() {}, refreshList() {}, setBgndCover() {}, filterJumplist() {}, layoutGrid() {},

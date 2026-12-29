@@ -42,10 +42,15 @@ test('the album of a track is found, even if it has the name of the artist', () 
         assert.deepEqual(titles(browseArtistEntries, details(artist, album), artist + ' - ' + album), [artist]);
         assert.deepEqual(titles(browseAlbumEntries, details(artist, album), artist + ' - ' + album), [album]);
     }
-    const tidal = [{ title: 'Album: Goo', actions: { go: { params: { type: 'album' } } } }, { title: 'Artist: Goo', actions: { go: { params: { type: 'artist' } } } }];
-    assert.deepEqual([...browseArtistEntries(tidal, 'Goo')].map(a => a.entry), [tidal[1]]);
-    assert.deepEqual([...browseAlbumEntries(tidal, 'Goo')], []); // Not shown, so a click is for the artist
-    assert.deepEqual([...browseAlbumEntries(tidal)].map(a => a.entry), [tidal[0]]);
+    const entry = (title, params) => ({ title, actions: { go: { params } } });
+    for (const tidal of [
+        [entry('Album: Goo', { type: 'album', id: 1 }), entry('Artist: Goo', { type: 'artist', id: 2 })],
+        [entry('Album: Goo', { link: 'tidal:album:1' }), entry('Artist: Goo', { link: 'tidal:artist:2' })],
+    ]) {
+        assert.deepEqual([...browseArtistEntries(tidal, 'Goo')].map(a => a.entry), [tidal[1]]);
+        assert.deepEqual([...browseAlbumEntries(tidal, 'Goo')], []); // Not shown, so a click is for the artist
+        assert.deepEqual([...browseAlbumEntries(tidal)].map(a => a.entry), [tidal[0]]);
+    }
 });
 
 test('the subtitle is a link for albums, and for tracks that have details', () => {

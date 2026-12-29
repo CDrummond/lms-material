@@ -623,7 +623,7 @@ function parseBrowseResp(data, parent, options, cacheKey) {
 
                 let isOnlineTrack = false;
                 // Check for online artist, album, or tracks
-                if (undefined!=i.metadata) { // LMS 9.1+
+                if (undefined!=i.metadata && undefined!=i.metadata.type) { // LMS 9.1+
                     if ("artist"==i.metadata.type) {
                         i.stdItem = STD_ITEM_ONLINE_ARTIST;
                     } else if ("album"==i.metadata.type) {

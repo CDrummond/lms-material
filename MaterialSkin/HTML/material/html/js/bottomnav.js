@@ -79,7 +79,10 @@ Vue.component('lms-bottomnav', {
                 return;
             }
             try { ev.preventDefault(); } catch(e) { }
-            try { ev.stopPropagation();} catch(e) { }
+            // Don't also click the button, but let touchend finish the swipe gesture.
+            if ('click'==ev.type) {
+                ev.stopPropagation();
+            }
             this.tabPressed(this.items[idx].page, longPress);
         },
         tabPressed(page, longPress) {

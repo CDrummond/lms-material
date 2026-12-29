@@ -192,7 +192,7 @@ test('desktop layout: Material goes on if turning round fails', () => {
 });
 
 test('desktop layout: what does not move it', () => {
-    for (const change of [t => { t.state.pageAnimations = false; }, t => { t.state.desktopLayout = false; t.context.barHeight = '0px'; }, t => { t.view.info.show = true; },
+    for (const change of [t => { t.state.animations = false; }, t => { t.state.desktopLayout = false; t.context.barHeight = '0px'; }, t => { t.view.info.show = true; },
                           t => { t.state.openDialogs.push('sleep'); }, t => { t.context.reducedMotion = true; }, t => { t.context.innerHeight = 200; }]) {
         const t = desktop();
         change(t);
@@ -364,7 +364,7 @@ test('only move if enabled, in mobile layout, and nothing is in front', () => {
         return prevented;
     };
     assert.equal(moves(() => {}), true);
-    assert.equal(moves(t => { t.state.pageAnimations = false; }), false);
+    assert.equal(moves(t => { t.state.animations = false; }), false);
     assert.equal(moves(t => { t.state.desktopLayout = true; }), false);
     assert.equal(moves(t => { t.state.openDialogs.push('sleep'); }), false);
     assert.equal(moves(t => { t.state.visibleMenus.add('browse'); }), false);
@@ -646,7 +646,7 @@ test('only buttons do that', () => {
     t.state.openDialogs.pop();
     t.commit('now-playing'); // Was not from a button
     assert.equal(t.context.npCard, undefined);
-    t.state.pageAnimations = false;
+    t.state.animations = false;
     t.tab('queue');
     assert.equal(t.state.page, 'queue');
     assert.deepEqual([t.context.npCard, t.context.npCardTab], [undefined, false]);
@@ -654,7 +654,7 @@ test('only buttons do that', () => {
 
 test('tapping Browse again and then Playing is not a swipe to Queue', () => {
     const t = load('browse', { mobileBar: 2, touched: '#nav-bar' });
-    t.state.pageAnimations = false;
+    t.state.animations = false;
     t.nav.items = [{ page: 'browse' }];
     t.touched.id = 'navbtn-0';
     t.touched.listeners.touchend = event => t.nav.icnPressed(false, t.touched, event);
@@ -755,7 +755,7 @@ test('Material swipes to the same pages, if it is not done here', () => {
     for (const [from, left, right] of [['browse', 'now-playing', 'queue'], ['now-playing', 'queue', 'browse'], ['queue', 'browse', 'now-playing']]) {
         assert.deepEqual([page(from, 'left', { mobileBar: 2 }), page(from, 'right', { mobileBar: 2 })], [left, right]);
     }
-    const off = t => { t.state.pageAnimations = false; };
+    const off = t => { t.state.animations = false; };
     for (const [from, left, right] of [['browse', 'queue', 'queue'], ['now-playing', 'queue', 'queue'], ['queue', 'browse', 'browse']]) { // As before
         assert.deepEqual([page(from, 'left', {}, off), page(from, 'right', {}, off)], [left, right]);
     }
@@ -865,7 +865,7 @@ test('what does not swipe the pages', () => {
     assert.equal(swipes('browse', t => { t.touched.inside.push('.v-slider'); }), false);
     assert.equal(swipes('browse', t => { t.state.visibleMenus.add('browse'); }), false);
     assert.equal(swipes('browse', t => { t.state.openDialogs.push('sleep'); }), false);
-    assert.equal(swipes('browse', t => { t.state.pageAnimations = false; }), false);
+    assert.equal(swipes('browse', t => { t.state.animations = false; }), false);
     assert.equal(swipes('browse', t => { t.context.barHeight = '0px'; }), true); // Does not need the mini-player
     assert.equal(swipes('browse', t => { t.app.queueEmpty = true; }), false);
     assert.equal(swipes('browse', t => { t.app.queueEmpty = true; }, { mobileBar: 2 }), true);
@@ -919,7 +919,7 @@ function assertClean(t) {
 function load(page, options = {}) {
     const frames = [], ticks = [], wrap = { children: [], scrollHeight: 0, clientHeight: 0 };
     const t = { events: {}, time: 0, wrap };
-    const state = t.state = { pageAnimations: true, desktopLayout: false, page, prevPage: options.prevPage || 'browse', mobileBar: options.mobileBar || 3,
+    const state = t.state = { animations: true, desktopLayout: false, page, prevPage: options.prevPage || 'browse', mobileBar: options.mobileBar || 3,
                               nowPlayingFull: true, nowPlayingBackdrop: true, openDialogs: [], visibleMenus: new Set(), detailedHomeItems: [], swipeVolume: false };
 
     const makeElem = more => {

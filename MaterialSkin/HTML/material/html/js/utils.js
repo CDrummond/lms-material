@@ -1462,7 +1462,7 @@ function numScrollItems(view, elem) {
 }
 
 // Browsers drop an image from memory soon after the last page showing it is gone. Loading it again, even from the disk
-// cache, takes a frame or two, and so icons flicker when going back to a list. Keep the 25 most recently used icons.
+// cache, takes a frame or two, and so icons flicker when going back to a list. Keep the 48 most recently used icons.
 const keptSvgs = new Map();
 
 function keepSvg(url) {
@@ -1472,7 +1472,7 @@ function keepSvg(url) {
     } else {
         img = new Image();
         img.src = url;
-        if (keptSvgs.size>=25) {
+        if (keptSvgs.size>=48) {
             keptSvgs.delete(keptSvgs.keys().next().value);
         }
     }

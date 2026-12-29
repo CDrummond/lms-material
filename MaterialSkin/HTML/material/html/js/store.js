@@ -410,8 +410,7 @@ const store = new Vuex.Store({
         browseSearch: true,
         pageAnimations: true,
         cMixSupported: 1==parseInt(getComputedStyle(document.documentElement).getPropertyValue('--color-mix-supported')),
-        detailedHomeItems: [DETAILED_HOME_STD_PREFIX+"new", DETAILED_HOME_STD_PREFIX+"radios", DETAILED_HOME_EXPLORE],
-        user: {id:-1, name:undefined, avatar:undefined}
+        detailedHomeItems: [DETAILED_HOME_STD_PREFIX+"new", DETAILED_HOME_STD_PREFIX+"radios", DETAILED_HOME_EXPLORE]
     },
     mutations: {
         updatePlayer(state, player) {

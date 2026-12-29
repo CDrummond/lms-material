@@ -1997,6 +1997,22 @@ var lmsQueue = Vue.component("lms-queue", {
                 }
             }
         },
+        '$store.state.desktopLayout': function(desktop) {
+            let state = this.$store.state;
+            let queuePage = state.page=='queue';
+            if (desktop) {
+                if (queuePage!=state.showQueue && (queuePage || !state.pinQueue)) {
+                    this.$store.commit('setShowQueue', queuePage);
+                }
+            } else if (!this.nowPlayingExpanded && !this.maiShown) {
+                // Only an overlay takes the place of Browse, not a side-by-side queue.
+                if (state.showQueue && !this.pinQueue && !queuePage) {
+                    this.$store.commit('setPage', 'queue');
+                } else if (!state.showQueue && queuePage) {
+                    this.$store.commit('setPage', 'browse');
+                }
+            }
+        },
         '$store.state.showQueue': function(shown) {
             this.visibilityToggled(shown);
         },

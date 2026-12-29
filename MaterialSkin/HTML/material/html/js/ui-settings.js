@@ -527,7 +527,7 @@ Vue.component('lms-ui-settings', {
             homeButtonValues: [],
             gridPerView: true,
             browseSearch: true,
-            pageAnimations: false,
+            pageAnimations: true,
             width: 500,
             mediaControls: false,
             mediaControlsSupported: !queryParams.hide.has('mediaControls') && ('mediaSession' in navigator),

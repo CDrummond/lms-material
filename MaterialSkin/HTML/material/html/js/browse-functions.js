@@ -1845,14 +1845,10 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
             var itemIndex = undefined;
             for (var i=0, len=list.length; i<len; ++i) {
                 if ((isFilter ? list[i].filter==check : list[i].id.startsWith(check))) {
-                    if (INSERT_ALL_ACTION==act) {
-                        itemList.unshift(list[i]);
-                    } else {
-                        if (PLAY_DISC_ACTION == act && list[i].id == item.id) {
-                            itemIndex = itemList.length;
-                        }
-                        itemList.push(list[i]);
+                    if (PLAY_DISC_ACTION == act && list[i].id == item.id) {
+                        itemIndex = itemList.length;
                     }
+                    itemList.push(list[i]);
                 } else if (itemList.length>0) {
                     break;
                 }
@@ -2067,11 +2063,7 @@ function browseItemAction(view, act, origItem, index, event, slimBrowseBaseActio
                                 tracks = loop[i].allItems;
                                 break;
                             } else if (!loop[i].header && (undefined==choice.id || loop[i].filter==choice.id)) {
-                                if (INSERT_ACTION==act) {
-                                    tracks.unshift(loop[i]);
-                                } else {
-                                    tracks.push(loop[i]);
-                                }
+                                tracks.push(loop[i]);
                             }
                         }
                         if (tracks.length>0) {
@@ -3281,11 +3273,6 @@ function browseDoListAction(view, list, act, index) {
     // Perform an action on a list of items. If these are tracks, then we can use 1 command...
     if (list[0].id.startsWith("track_id:")) {
         var ids="";
-        // for 'insert' the list has been inverted (so that adding one by one works). But
-        // as this command will send an ID list we need to revert to original order.
-        if (INSERT_ACTION==act) {
-            list=list.reverse();
-        }
         for (var i=0, len=list.length; i<len; ++i) {
             if (ids.length<1) {
                 ids+=originalId(list[i].id);
@@ -3328,6 +3315,9 @@ function browseDoListAction(view, list, act, index) {
             if (list[i].stdItem || (list[i].menu && list[i].menu.length>0 && list[i].menu[0]==PLAY_ACTION)) {
                 commands.push({act:PLAY_ACTION==act ? (0==commands.length ? PLAY_ACTION : ADD_ACTION) : act, item:list[i]});
             }
+        }
+        if (INSERT_ACTION==act) { // Each single insert goes immediately after the playing track.
+            commands.reverse();
         }
         browseDoCommands(view, commands, PLAY_ACTION==act, 'refreshStatus');
     }

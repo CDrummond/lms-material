@@ -2010,10 +2010,14 @@ var lmsBrowse = Vue.component("lms-browse", {
             } else {
                 let iconOnly = this.isTop || this.items.length<=200;
                 if (iconOnly && !this.isTop) {
-                    for (let i=0, len=this.items.length; i<len && iconOnly; ++i) {
-                        // ihe == is home extra item (e.g recentply layed list, etc...)
-                        if (undefined==this.items[i].ihe && undefined==this.items[i].icon && undefined==this.items[i].svg) {
-                            iconOnly = false;
+                    if (undefined!=this.current && undefined!=this.current.id && this.current.id.startsWith(DETAILED_HOME_STD_PREFIX)) {
+                        iconOnly = false;
+                    } else {
+                        for (let i=0, len=this.items.length; i<len && iconOnly; ++i) {
+                            // ihe == is home extra item (e.g recentply layed list, etc...)
+                            if (undefined==this.items[i].ihe && undefined==this.items[i].icon && undefined==this.items[i].svg) {
+                                iconOnly = false;
+                            }
                         }
                     }
                 }

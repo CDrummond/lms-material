@@ -346,12 +346,22 @@ var app = new Vue({
 
         if (!queryParams.dontTrapBack) {
             window.mskHistoryLen = 0;
+            window.mskHistoryPos = historyStatePos(window.history.state); // Not 0 after a reload
             // https://stackoverflow.com/questions/43329654/android-back-button-on-a-progressive-web-application-closes-de-app
             window.addEventListener('load', function() {
                 addBrowserHistoryItem();
             }, false);
             window.addEventListener('popstate', function(event) {
+                let prevPos = window.mskHistoryPos;
+                window.mskHistoryPos = historyStatePos(event.state);
+                if (window.mskHistoryPos>prevPos) {
+                    bus.$emit('browserForward', window.mskHistoryPos);
+                    event.preventDefault();
+                    return;
+                }
+                window.mskBackFrom = prevPos; // Only set while going back, see browseGoBack
                 bus.$emit('esc');
+                window.mskBackFrom = undefined;
                 window.mskHistoryLen--;
                 if (window.mskHistoryLen<0) {
                     window.mskHistoryLen=0;

@@ -275,14 +275,16 @@ function load(levels, options = {}) {
 
     const read = file => fs.readFileSync(path.join(html, file), 'utf8').replace(/\r\n/g, '\n');
     const functions = read('js/browse-functions.js'), main = read('js/main.js');
-    const code = ['browseAddHistory', 'browseGoHome', 'browseGoBack'].map(name => functions.match(new RegExp('^function ' + name + '\\([\\s\\S]*?\\n\\}$', 'm'))[0]);
+    const code = ['browseAddHistory', 'browseGoHome', 'browseGoBack', 'browseSnapshot', 'browseRestore', 'browseRestoreScroll'].map(name => functions.match(new RegExp('^function ' + name + '\\([\\s\\S]*?\\n\\}$', 'm'))[0]);
     const checkDepth = read('js/browse-page.js').match(/^        (checkDepth\(\) \{[\s\S]*?\n        \}),$/m)[1];
     vm.runInContext([read('js/utils.js').match(/^function getTouchPos[\s\S]*?^}/m)[0], read('js/page-slide.js'), read('js/page-zoom.js'), read('js/nowplaying-card.js'),
                      read('lib/longpress.js'), read('js/utils-deferred.js').match(/^function navigateBack[\s\S]*?^}/m)[0], 'Object.assign(view, {' + checkDepth + '})', ...code].join('\n'), context);
     t.app = context.app = vm.runInContext('({' + main.match(/^        canSwipeFrom\(pos\)[\s\S]*?(?=^        swipe\()/m)[0] + main.match(/^        handleEsc\(\)[\s\S]*?^        }/m)[0] + '})', context);
     t.app.$store = view.$store;
+    vm.runInContext(read('js/utils.js').match(/^function historyStatePos[\s\S]*?^}/m)[0], context);
+    context.forwardLists = {};
     const popstate = vm.runInContext('(' + main.match(/'popstate', (function[\s\S]*?\n            \})/)[1] + ')', context);
-    t.popstate = () => popstate({ preventDefault() {} });
+    t.popstate = () => popstate({ state: { pos: 0 }, preventDefault() {} });
     on('esc', () => t.app.handleEsc());
     on('escPressed', () => view.goBack()); // As browse does
     context.Vue.longpress.bind(t.backButton, { value: () => view.goBack(), arg: 'stop', modifiers: {} }, {});

@@ -890,8 +890,9 @@ function usePages(t, depth) {
     const views = [['browse', browse], ['queue', { $store: t.view.$store, selection: new Set() }], ['nowplaying', t.view]];
     const escs = views.map(([name, view]) => run(name + '-page.js', /'escPressed', (function\(\) \{[\s\S]*?\n        \})\.bind/).bind(view));
     t.context.bus.$emit = name => { 'esc' == name ? t.app.handleEsc() : 'escPressed' == name && escs.forEach(f => f()); };
+    t.context.historyStatePos = run('utils.js', /^(function historyStatePos[\s\S]*?^\})/m);
     const popstate = run('main.js', /'popstate', (function[\s\S]*?\n            \})/);
-    t.popstate = () => popstate({ preventDefault() {} });
+    t.popstate = () => popstate({ state: { pos: 0 }, preventDefault() {} });
     t.navigateBack = run('utils-deferred.js', /^(function navigateBack[\s\S]*?^\})/m);
     return browse;
 }

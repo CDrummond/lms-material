@@ -401,7 +401,7 @@ Vue.component('lms-information-dialog', {
             bus.$emit('dlg.open', 'playersettings', player, undefined, 2);
         },
         openPluginSettings() {
-            openServerSettings(this.serverName, IFRAME_HOME_CLOSES_DIALOGS, '/material/plugins/Extensions/settings/basic.html');
+            openServerSettings(this.serverName, 0, '/material/plugins/Extensions/settings/basic.html');
             this.close();
         },
         openHelp() {
@@ -420,7 +420,7 @@ Vue.component('lms-information-dialog', {
                       i18n('Update information'), undefined, IFRAME_HOME_CLOSES_DIALOGS, undefined, true);
         },
         showScanDetails() {
-            openServerSettings(this.serverName, IFRAME_HOME_CLOSES_DIALOGS, '/material/settings/server/status.html');
+            openServerSettings(this.serverName, 0, '/material/settings/server/status.html');
         },
         mouseDown(ev) {
             toolbarMouseDown(ev);

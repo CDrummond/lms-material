@@ -12,6 +12,99 @@ const LMS_STD_SETTINGS_PAGES =  new Set(['server', 'player']);
 
 let useDefaultSkinForServerSettings = true;
 
+// Path and query of a page on this server, without the player and with it as 'player'. Settings forms use 'playerid'
+// where links use 'player', so the same page has a different URL once it has been saved. Undefined for other servers.
+function iframePageInfo(url) {
+    try {
+        let u = new URL(url, window.location.href);
+        if (u.origin!=window.location.origin) {
+            return undefined;
+        }
+        let info = {page:u.pathname, player:undefined};
+        let params = u.search.substring(1).split('&').filter(p => {
+            let name = p.split('=')[0];
+            if ('player'==name || 'playerid'==name) {
+                info.player = info.player || decodeURIComponent(p.substring(name.length+1));
+                return false;
+            }
+            return p.length>0;
+        });
+        if (params.length>0) {
+            info.page += '?'+params.join('&');
+        }
+        return info;
+    } catch (e) {
+        return undefined;
+    }
+}
+
+function isSameIframePage(a, b) {
+    let infoA = iframePageInfo(a);
+    let infoB = iframePageInfo(b);
+    return undefined==infoA || undefined==infoB ? a==b : infoA.page==infoB.page;
+}
+
+function iframePageUrl(url, keepPlayer) {
+    let info = iframePageInfo(url);
+    if (undefined==info) {
+        return undefined;
+    }
+    return keepPlayer && undefined!=info.player ? info.page+(info.page.indexOf('?')<0 ? '?' : '&')+'player='+info.player : info.page;
+}
+
+// Show page that is open in the dialog in the address bar, so that reloading (or a bookmark) opens it again.
+//   #page=<shown page>[&base=<page dialog was opened with>&title=<title>]    base is not set for server settings
+var pageUrlHash = undefined; // Last value set, undefined until dialog has been opened
+
+function setPageUrlHash(url, base, title) {
+    let encode = val => encodeURIComponent(val).replace(/%2F/g, '/').replace(/%3A/g, ':');
+    pageUrlHash = undefined==url
+                ? ''
+                : PAGE_URL_HASH+encode(url)+(undefined==base ? '' : ('&base='+encode(base)+'&title='+encode(title)));
+    showPageUrlHash();
+}
+
+function showPageUrlHash() {
+    if (undefined!=pageUrlHash && pageUrlHash!=window.location.hash && (pageUrlHash.length>0 || window.location.hash.startsWith(PAGE_URL_HASH))) {
+        try {
+            window.history.replaceState(window.history.state, '', window.location.pathname+window.location.search+pageUrlHash);
+        } catch (e) {
+        }
+    }
+}
+
+// Open page given in the address bar, see setPageUrlHash
+function openPageFromUrlHash(started) {
+    let params = {};
+    try {
+        window.location.hash.substring(1).split('&').forEach(p => {
+            let pos = p.indexOf('=');
+            params[p.substring(0, pos)] = decodeURIComponent(p.substring(pos+1));
+        });
+    } catch (e) {
+        return;
+    }
+    if (undefined==params.page || !params.page.startsWith('/') || undefined==iframePageInfo(params.page) ||
+        (undefined!=params.base && undefined==iframePageInfo(params.base))) {
+        return;
+    }
+    // 'Extras' are for all, whereas settings are hidden if locked. Both this, and list of players, are set after start-up.
+    let isExtra = undefined!=params.base && params.base.startsWith('plugins/');
+    if (undefined==params.base || !isExtra ? !store.state.unlockAll : undefined==store.state.player) {
+        let start = undefined==started ? new Date().getTime() : started;
+        if (new Date().getTime()-start<10000) {
+            setTimeout(function() { openPageFromUrlHash(start) }, 100);
+        }
+        return;
+    }
+    if (undefined==params.base) {
+        bus.$emit('dlg.open', 'serversettings', params.page);
+    } else {
+        let info = iframePageInfo(params.base);
+        bus.$emit('dlg.open', 'iframe', params.base, params.title, undefined, IFRAME_HOME_NAVIGATES_BROWSE_HOME, info.player, undefined, params.page);
+    }
+}
+
 function remapClassicSkinIcons(doc, col) {
     const ICONS = ["play", "add", "edit", "favorite", "favorite_remove", "delete", "delete_white", "first", "last", "up", "down", "mix", "mmix", "next", "prev", "queue", "mmmix"];
     const OTHER_EXT = [".png", ".gif"];
@@ -765,7 +858,7 @@ Vue.component('lms-iframe-dialog', {
    </v-card-title>
    <v-card-text class="embedded-page">
     <div v-if="showLoading" class="iframe-loading">{{i18n('Loading...')}}</div>
-    <iframe id="embeddedIframe" v-on:load="applyModifications(page, svgCol, darkUi, src)" :src="src" frameborder="0" v-bind:class="{'iframe-text':'other'==page,'transparent':showLoading}"></iframe>
+    <iframe id="embeddedIframe" v-on:load="applyModifications(page, svgCol, darkUi, url); iframeLoaded()" :src="src" frameborder="0" v-bind:class="{'iframe-text':'other'==page,'transparent':showLoading}"></iframe>
    </v-card-text>
   </v-card>
  </v-dialog>
@@ -796,13 +889,17 @@ Vue.component('lms-iframe-dialog', {
             actions: [],
             customActions: [],
             history: [],
+            url: undefined, // Page last asked for, src is not changed when going back
+            current: undefined, // Page shown in iframe, may differ from url if changed from within iframe
             showHome:0,
             svgCol: undefined,
             playerId: undefined
         }
     },
     mounted() {
-        bus.$on('iframe.open', function(page, title, actions, showHome, playerId, isLmsPage) {
+        // Items in browser's history have the hash of when they were added, which might be for a page that has since been closed.
+        window.addEventListener('popstate', showPageUrlHash, false);
+        bus.$on('iframe.open', function(page, title, actions, showHome, playerId, isLmsPage, subPage) {
             iframeInitInfo();
             this.title = title;
             // Delay setting URL for 50ms - otherwise get two requests, first is cancelled...
@@ -813,7 +910,6 @@ Vue.component('lms-iframe-dialog', {
                     page+="?player="+this.$store.state.player.id;
                 }
             }
-            setTimeout(function() {this.src = page}.bind(this), 50);
             this.page = page.indexOf("player/basic.html")>0
                             ? "player"
                             : page.indexOf("server/basic.html")>0 || page.indexOf("plugins/Extensions/settings/basic.html")>0
@@ -835,11 +931,23 @@ Vue.component('lms-iframe-dialog', {
             this.actions = undefined==actions ? [] : actions;
             this.customActions = getCustomActions(( "dserver"==this.page || "dlserver"==this.page ? "server" : this.page)+"-dialog", this.$store.state.unlockAll);
             this.history = [];
+            this.current = undefined;
+            this.basePage = page;
+            this.dialogId = new Date().getTime();
+            this.historyPos = -1;
+            this.historyUpdated = this.historyReplaced = false;
+            if (undefined!=subPage && LMS_PAGES.has(this.page) && !isSameIframePage(page, subPage)) {
+                // Page from address bar, so page that dialog is usually opened with is its history
+                this.history.push(page);
+                page = subPage;
+            }
+            this.url = page;
+            setTimeout(function() {this.src = page}.bind(this), 50);
             this.showHome = showHome;
             this.svgCol = this.darkUi ? LMS_DARK_SVG : LMS_LIGHT_SVG;
             this.playerId = playerId;
             if (undefined==this.playerId && 'extras'==this.page) {
-                let parts = page.split("player=");
+                let parts = this.basePage.split("player=");
                 if (parts.length==2) {
                     this.playerId = parts[1].substring(0, 17);
                 }
@@ -872,9 +980,9 @@ Vue.component('lms-iframe-dialog', {
                     this.history.pop();
                 }
             } else if (undefined==addToHistory || addToHistory) {
-                this.history.push(undefined==urlToAdd ? this.src : urlToAdd);
+                this.history.push(undefined==urlToAdd ? this.shownPage() : urlToAdd);
             }
-            this.src = ref;
+            this.navigate(ref);
         }.bind(this));
         bus.$on('iframe-close', function() {
             this.close();
@@ -884,7 +992,18 @@ Vue.component('lms-iframe-dialog', {
         }.bind(this));
         bus.$on('closeDialog', function(dlg) {
             if (dlg == 'iframe') {
-                this.close();
+                // 'esc', or browser's back button, only closes dialog on its first page
+                if (this.history.length>0) {
+                    if (undefined!=window.mskBackFrom) {
+                        // Browser's back button used the item added when dialog was opened, so add another
+                        addBrowserHistoryItem();
+                    }
+                    if (this.canClose()) { // Asks if there are unsaved changes
+                        this.goBack(false);
+                    }
+                } else {
+                    this.close();
+                }
             }
         }.bind(this));
         bus.$on('windowHeightChanged', function() {
@@ -925,10 +1044,93 @@ Vue.component('lms-iframe-dialog', {
             if (this.history.length<1) {
                 this.close();
             } else {
+                let page = this.history.pop();
+                this.updateUrlHash(page);
                 this.loaded = false;
                 this.startLoadTimer();
-                this.src = this.history.pop();
+                this.navigate(page, true);
             }
+        },
+        shownPage() {
+            return undefined==this.current || isSameIframePage(this.current, this.url) ? this.url : this.current;
+        },
+        // Change page, where this.history has already been updated. Going back must not add to browser's history, otherwise
+        // its back button would return to the page that was just left.
+        navigate(url, isBack) {
+            let changeSrc = !isBack && url!=this.src;
+            this.historyUpdated = true;
+            this.historyReplaced = isBack;
+            this.url = url;
+            if (changeSrc) {
+                this.src = url;
+            } else {
+                let location = document.getElementById("embeddedIframe").contentWindow.location;
+                let href = new URL(url, window.location.href).href;
+                if (isBack) {
+                    location.replace(href);
+                } else {
+                    location.href = href;
+                }
+            }
+        },
+        updateUrlHash(url) {
+            if (LMS_PAGES.has(this.page)) {
+                let isServer = 'server'==this.page;
+                setPageUrlHash(iframePageUrl(url, !isServer), isServer ? undefined : this.basePage, this.title);
+            }
+        },
+        iframeLoaded() {
+            let url = undefined;
+            let pos = undefined;
+            let win = undefined;
+            try {
+                win = document.getElementById("embeddedIframe").contentWindow;
+                url = 'about:blank'==win.location.href ? undefined : win.location.href;
+                let mark = win.history.state && win.history.state.mskPage ? win.history.state.mskPage : undefined;
+                pos = undefined==mark ? undefined : mark.dialog==this.dialogId ? mark.pos : -1;
+            } catch (e) { // Page from another server
+            }
+            let historyUpdated = this.historyUpdated;
+            let historyReplaced = this.historyReplaced;
+            this.historyUpdated = this.historyReplaced = false;
+            if (!this.show || undefined==url) {
+                this.current = undefined;
+                return;
+            }
+            if (undefined==pos) {
+                // Mark each item that iframe adds to browser's history, to notice when browser goes back to it. This also makes
+                // browser forget that page is the result of saving a form, so that form is not sent again when going back.
+                if (!historyReplaced) {
+                    this.historyPos++;
+                }
+                win.history.replaceState({mskPage:{dialog:this.dialogId, pos:this.historyPos}}, '');
+            } else if (pos<this.historyPos) {
+                // Browser's back button. This might be the same page, as each save adds an item, so go to the previous *page*
+                this.historyPos = pos;
+                if (this.history.length<1) {
+                    this.close();
+                } else if (isSameIframePage(url, this.history[this.history.length-1])) {
+                    this.history.pop();
+                    this.current = url;
+                    this.updateUrlHash(url);
+                } else {
+                    this.goBack(false);
+                }
+                return;
+            } else {
+                this.historyPos = pos;
+            }
+
+            if (!historyUpdated && undefined!=this.current && !isSameIframePage(url, this.current)) {
+                // Changed from within iframe (settings drop-down, links on a page), or browser's forward button
+                if (this.history.length>0 && isSameIframePage(url, this.history[this.history.length-1])) {
+                    this.history.pop();
+                } else {
+                    this.history.push(this.current);
+                }
+            }
+            this.current = url;
+            this.updateUrlHash(url);
         },
         goHome(forceClose) {
             if (!forceClose && !this.canClose()) {
@@ -989,6 +1191,9 @@ Vue.component('lms-iframe-dialog', {
             this.choiceMenu.show = false;
             this.history = [];
             this.src = undefined;
+            this.url = undefined;
+            this.current = undefined;
+            setPageUrlHash(undefined);
             iframeInfo.content=undefined;
             bus.$emit('iframeClosed', this.page=='player');
             if (this.page=='server' || this.page=='dserver' || this.page=='dlserver') {
@@ -1010,8 +1215,8 @@ Vue.component('lms-iframe-dialog', {
             storeClickOrTouchPos(event);
             if (act.link) {
                 if (act.follow) {
-                    this.history.push(this.src);
-                    this.src = act.link;
+                    this.history.push(this.shownPage());
+                    this.navigate(act.link);
                 } else {
                     bus.$emit('dlg.open', 'iframe', act.link, act.text, undefined, IFRAME_HOME_CLOSES_DIALOGS);
                 }
@@ -1041,11 +1246,14 @@ Vue.component('lms-iframe-dialog', {
             let parts = this.title.split(SEPARATOR);
             parts[1]=player.name;
             this.title=parts.join(SEPARATOR);
+            this.basePage = this.basePage.replaceAll("%3A", ":").replaceAll(this.playerId, player.id);
+            this.historyUpdated = true;
             if (undefined!=iframeInfo && undefined!=iframeInfo.content && undefined!=iframeInfo.content.URL) {
                 this.src = iframeInfo.content.URL.replaceAll("%3A", ":").replaceAll(this.playerId, player.id);
             } else {
-                this.src = this.src.replaceAll(this.playerId, player.id);
+                this.src = this.url.replaceAll(this.playerId, player.id);
             }
+            this.url = this.src;
 
             this.show = true;
             this.choiceMenu = {show:false, x:this.choiceMenu.x};

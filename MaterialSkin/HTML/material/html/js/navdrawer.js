@@ -20,7 +20,7 @@ const TB_CUSTOM_SETTINGS_ACTIONS = {id:20};
 
 Vue.component('lms-navdrawer', {
     template: `
-<v-navigation-drawer v-model="show" app temporary :width="maxWidth" style="display:flex;flex-direction:column">
+<v-navigation-drawer v-model="show" app temporary :touchless="IS_IOS && 0==queryParams.nativePlayer" :width="maxWidth" style="display:flex;flex-direction:column">
  <div class="nd-top"></div>
  <div class="nd-header">
   <v-menu v-if="enableMenuButton" bottom left v-model="showMenu" style="position:absolute; right:40px; z-index:5">

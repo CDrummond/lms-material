@@ -967,7 +967,7 @@ function load(page, options = {}) {
     const root = t.root = makeElem({ dataset: {}, style: { setProperty() {}, getPropertyValue: () => context.barHeight } });
     t.toolbar = makeElem();
     t.touched = makeElem({ className: '', inside: [options.touched || ('now-playing' == page ? '.np-page' : '.np-bar')] });
-    const context = t.context = vm.createContext({ barHeight: '60px', devicePixelRatio: options.pixelRatio || 1, reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
+    const context = t.context = vm.createContext({ barHeight: '60px', devicePixelRatio: options.pixelRatio || 1, IS_IOS: false, reducedMotion: false, MBAR_REP_NAV: 3, colorRead() {},
         setTimeout() {}, clearTimeout() {}, MBAR_NONE: 0, IGNORE_SWIPE_START_ON: new Set(), intersect: () => new Set(), innerWidth: 390, innerHeight: 844,
         requestAnimationFrame: f => { frames.push(f); }, Event: class { constructor(type) { this.type = type; } },
         DOMMatrix: class { constructor() { this.m42 = context.at; } }, LMS_MIN_NP_LARGE_INFO_HEIGHT: 250,

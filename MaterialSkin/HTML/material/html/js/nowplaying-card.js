@@ -330,7 +330,7 @@ function npCardScrolls(elem, sideways) {
 
 function npCardTouchStart(event) {
     let state = bus.$store.state;
-    if (!state.animations || state.desktopLayout) {
+    if (!state.animations || (state.desktopLayout && (!IS_IOS || (undefined!=npCard && !npCard.dir)))) {
         return;
     }
     if (undefined!=npCardTouch && npCardTouch.dragging) { // Second finger
@@ -390,7 +390,7 @@ function npCardTouchMove(event) {
         }
         let store = bus.$store;
         let dir = Math.abs(diffX)>1.3*Math.abs(diffY) ? (diffX<0 ? -1 : 1) : 0;
-        let back = dir>0 && !touch.nav && touch.x<=NP_CARD_EDGE && 'browse'==store.state.page && pageBackAllowed();
+        let back = dir>0 && !touch.nav && touch.x<=NP_CARD_EDGE && pageBackAllowed();
         if (back) {
             pageSlideStop();
         }
@@ -400,7 +400,7 @@ function npCardTouchMove(event) {
         let page = dir ? app.swipePage(dir<0 ? 'left' : 'right') : onBar ? 'now-playing' : 'queue'==store.state.prevPage ? 'queue' : 'browse';
         let scrolls = npCardScrolls(elem, dir);
         npCardDrop();
-        if (!event.cancelable || (!back && page==store.state.page) || !npCardAllowed(store.state, dir) || (!touch.nav && null!=elem.closest(NP_CARD_NO_DRAG)) ||
+        if (!event.cancelable || (!back && (store.state.desktopLayout || page==store.state.page)) || !npCardAllowed(store.state, dir) || (!touch.nav && null!=elem.closest(NP_CARD_NO_DRAG)) ||
             (undefined!=scrolls && (!back || scrolls.scrollLeft>0)) ||
             (dir ? (!back && !app.canSwipeFrom(touch)) || (store.state.swipeChangeTrack && isCover) ||
                    (event.timeStamp-touch.time>=NP_CARD_HOLD && null!=elem.closest('[draggable=true]'))

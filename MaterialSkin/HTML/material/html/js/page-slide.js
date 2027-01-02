@@ -68,7 +68,7 @@ function pageSlideBrowse(view, prevDepth) {
     pageSlideLateReq = undefined;
     // Without contents yet, or home whilst something is opened from there. Not for others, they are shown and then refreshed.
     let isLoading = () => undefined!=view.fetchingItem && (!back || 0==depth);
-    if (isSearch || fromOther || isBelow || isLate || (0==depth && view.homeTimeout) || !pageSlideAllowed(view.$store.state, view.pageElement)) {
+    if (isSearch || fromOther || isBelow || isLate || (window.event && window.event.hasUAVisualTransition) || (0==depth && view.homeTimeout) || !pageSlideAllowed(view.$store.state, view.pageElement)) {
         pageSlideStop();
         return;
     }
@@ -77,7 +77,7 @@ function pageSlideBrowse(view, prevDepth) {
     }
     let isCopied = undefined!=pageSlide && !pageSlide.started;
     pageSlideTry(() => pageSlideStart(view.pageElement, back, isLoading, () => { pageSlideLateReq = 0==depth ? view.reqId : undefined; }, from), pageSlideStop);
-    if (PAGE_BACK_SWIPE && !desktop && !back && !isCopied && undefined!=pageSlide) {
+    if (PAGE_BACK_SWIPE && (!desktop || IS_IOS) && !back && !isCopied && undefined!=pageSlide) {
         pageBackCopies[prevDepth] = pageSlide.copy;
         pageSlide.copy.look = pageBackLook(view, view.history[prevDepth].items);
         delete pageBackCopies[prevDepth-PAGE_BACK_COPIES];
@@ -94,7 +94,8 @@ function pageBackLook(view, items) {
 function pageBackAllowed() {
     let view = pageSlideView;
     return PAGE_BACK_SWIPE && undefined!=view && view.history.length>0 && 0==view.selection.size && !view.dragActive && window.getSelection().isCollapsed &&
-           !document.activeElement.matches('input, textarea');
+           !document.activeElement.matches('input, textarea') &&
+           (view.$store.state.desktopLayout ? !view.nowPlayingExpanded && !view.maiShown && !view.unpinnedQueueVisible : 'browse'==view.$store.state.page);
 }
 
 // The page follows the finger, with the previous one below it. Undefined if it is not known what that looks like.
